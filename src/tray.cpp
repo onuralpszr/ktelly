@@ -1,6 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "tray.h"
 #include "backend.h"
 
+#include <KLocalizedString>
 #include <KStatusNotifierItem>
 
 #include <QApplication>
@@ -16,7 +20,7 @@ Tray::Tray(Backend *backend, QObject *parent)
 {
     m_item->setCategory(KStatusNotifierItem::ApplicationStatus);
     m_item->setStatus(KStatusNotifierItem::Active);
-    m_item->setTitle(QStringLiteral("Ktelly"));
+    m_item->setTitle(i18n("Ktelly"));
     m_item->setStandardActionsEnabled(false);
     m_item->setContextMenu(m_menu);
 
@@ -59,8 +63,7 @@ void Tray::updateIcon()
     const bool casting = m_backend->state() == QLatin1String("casting");
     m_item->setIconByName(QStringLiteral("video-display"));
     m_item->setOverlayIconByName(casting ? QStringLiteral("media-playback-start") : QString());
-    m_item->setToolTip(QStringLiteral("video-display"), QStringLiteral("Ktelly"),
-                       casting ? m_backend->message() : QStringLiteral("Share your screen to a TV or another display"));
+    m_item->setToolTip(QStringLiteral("video-display"), i18n("Ktelly"), casting ? m_backend->message() : i18n("Share your screen to a TV or another display"));
 }
 
 void Tray::rebuild()
@@ -73,43 +76,44 @@ void Tray::rebuild()
     if (!idle) {
         QAction *status = m_menu->addAction(QIcon::fromTheme(QStringLiteral("video-display")), m_backend->message());
         status->setEnabled(false);
-        m_menu->addAction(QIcon::fromTheme(QStringLiteral("media-playback-stop")), QStringLiteral("Stop sharing"),
-                          m_backend, &Backend::stop);
+        m_menu->addAction(QIcon::fromTheme(QStringLiteral("media-playback-stop")), i18n("Stop sharing"), m_backend, &Backend::stop);
         m_menu->addSeparator();
     }
 
-    m_menu->addSection(QStringLiteral("Share to"));
+    m_menu->addSection(i18nc("@title:menu followed by a list of devices", "Share to"));
     if (m_backend->deviceCount() == 0) {
-        QAction *none = m_menu->addAction(m_backend->searching() ? QStringLiteral("Looking for devices...")
-                                                                 : QStringLiteral("No devices found yet"));
+        QAction *none = m_menu->addAction(m_backend->searching() ? i18n("Looking for devices...") : i18n("No devices found yet"));
         none->setEnabled(false);
     }
     for (int i = 0; i < m_backend->deviceCount(); ++i) {
         const Device d = m_backend->device(i);
         QString label = d.name;
         if (!m_backend->isOnline(i) && !m_backend->searching())
-            label += QStringLiteral(" (not seen)");
+            label = i18nc("@action:inmenu a device that did not answer the last search", "%1 (not seen)", d.name);
         QAction *a = m_menu->addAction(QIcon::fromTheme(d.icon), label);
         a->setToolTip(d.address);
         a->setEnabled(idle);
-        connect(a, &QAction::triggered, m_backend, [this, i] { m_backend->cast(i); });
+        connect(a, &QAction::triggered, m_backend, [this, i] {
+            m_backend->cast(i);
+        });
     }
 
     m_menu->addSeparator();
     QAction *search = m_menu->addAction(QIcon::fromTheme(QStringLiteral("view-refresh")),
-                                        m_backend->searching() ? QStringLiteral("Searching...") : QStringLiteral("Search for devices"),
-                                        m_backend, &Backend::search);
+                                        m_backend->searching() ? i18n("Searching...") : i18n("Search for devices"),
+                                        m_backend,
+                                        &Backend::search);
     search->setEnabled(!m_backend->searching());
 
-    QAction *remember = m_menu->addAction(QStringLiteral("Remember what I share"));
+    QAction *remember = m_menu->addAction(i18n("Remember what I share"));
     remember->setCheckable(true);
     remember->setChecked(m_backend->rememberChoice());
-    remember->setToolTip(QStringLiteral("Skip the screen picker next time and share the same screen or window"));
+    remember->setToolTip(i18n("Skip the screen picker next time and share the same screen or window"));
     connect(remember, &QAction::toggled, m_backend, &Backend::setRememberChoice);
 
     m_menu->addSeparator();
-    m_menu->addAction(QIcon::fromTheme(QStringLiteral("window")), QStringLiteral("Open Ktelly"), this, &Tray::showWindow);
-    m_menu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")), QStringLiteral("Quit"), qApp, [this] {
+    m_menu->addAction(QIcon::fromTheme(QStringLiteral("window")), i18n("Open Ktelly"), this, &Tray::showWindow);
+    m_menu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")), i18n("Quit"), qApp, [this] {
         m_backend->stop();
         qApp->quit();
     });

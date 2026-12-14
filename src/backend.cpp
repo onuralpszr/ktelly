@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "backend.h"
 #include "portal.h"
 #include "renderer.h"
@@ -6,7 +9,10 @@
 #include <QSettings>
 #include <QUrl>
 
-namespace {
+#include <KLocalizedString>
+
+namespace
+{
 
 constexpr int SEARCH_SECONDS = 20;
 // The screen may close and reopen the stream while it starts, so wait before calling it gone.
@@ -31,7 +37,7 @@ Backend::Backend(QObject *parent)
             addDevice(dev);
             setState(m_state);
         } else {
-            setState(m_state, QStringLiteral("Nothing answered at %1. Check the address and that the device is on.").arg(ip));
+            setState(m_state, i18n("Nothing answered at %1. Check the address and that the device is on.", ip), true);
         }
     });
 
@@ -39,7 +45,7 @@ Backend::Backend(QObject *parent)
     m_gone.setInterval(GONE_AFTER_MS);
     connect(&m_gone, &QTimer::timeout, this, [this] {
         if (m_state == QLatin1String("casting"))
-            fail(QStringLiteral("%1 stopped playing").arg(m_current.name));
+            fail(i18n("%1 stopped playing", m_current.name));
     });
 
     // Devices from earlier sessions show up at once, so the tray works before a search ends.
@@ -94,10 +100,11 @@ void Backend::save() const
     QSettings().setValue(QStringLiteral("devices"), list);
 }
 
-void Backend::setState(const QString &state, const QString &message)
+void Backend::setState(const QString &state, const QString &message, bool warning)
 {
     m_state = state;
     m_message = message;
+    m_warning = warning;
     Q_EMIT stateChanged();
 }
 
@@ -134,7 +141,7 @@ void Backend::addAddress(const QString &text)
     const QString host = hostOf(text);
     if (host.isEmpty())
         return;
-    setState(m_state, QStringLiteral("Checking %1...").arg(host));
+    setState(m_state, i18n("Checking %1...", host));
     m_discovery.lookup(host);
 }
 
@@ -157,7 +164,7 @@ void Backend::cast(int index)
         startStream(-1, 0);
         return;
     }
-    setState(QStringLiteral("picking"), QStringLiteral("Choose what to show on %1").arg(m_current.name));
+    setState(QStringLiteral("picking"), i18n("Choose what to show on %1", m_current.name));
     m_portal = new Portal(this);
     connect(m_portal, &Portal::ready, this, [this](int fd, uint node, const QString &token) {
         if (rememberChoice() && !token.isEmpty())
@@ -169,7 +176,7 @@ void Backend::cast(int index)
             cleanup();
             setState(QStringLiteral("idle"));
         } else {
-            fail(QStringLiteral("Screen sharing failed: %1").arg(error));
+            fail(i18n("Screen sharing failed: %1", error));
         }
     });
     const bool remember = rememberChoice();
@@ -178,14 +185,16 @@ void Backend::cast(int index)
 
 void Backend::startStream(int fd, uint node)
 {
-    setState(QStringLiteral("connecting"), QStringLiteral("Connecting to %1...").arg(m_current.name));
+    setState(QStringLiteral("connecting"), i18n("Connecting to %1...", m_current.name));
 
     StreamOptions options;
     options.pipewireFd = fd;
     options.pipewireNode = node;
     options.audio = true;
     m_stream = new Stream(options, this);
-    connect(m_stream, &Stream::failed, this, [this](const QString &error) { fail(error); });
+    connect(m_stream, &Stream::failed, this, [this](const QString &error) {
+        fail(error);
+    });
     connect(m_stream, &Stream::viewerOpened, &m_gone, qOverload<>(&QTimer::stop));
     connect(m_stream, &Stream::viewerClosed, this, [this] {
         if (m_stream && m_stream->viewerCount() == 0)
@@ -194,12 +203,12 @@ void Backend::startStream(int fd, uint node)
 
     QString error;
     if (!m_stream->start(&error)) {
-        fail(QStringLiteral("Could not start the video: %1").arg(error));
+        fail(i18n("Could not start the video: %1", error));
         return;
     }
     const QString local = Stream::localAddressFor(m_current.address);
     if (local.isEmpty()) {
-        fail(QStringLiteral("%1 is not reachable from this computer").arg(m_current.name));
+        fail(i18n("%1 is not reachable from this computer", m_current.name));
         return;
     }
     const QString url = QStringLiteral("http://%1:%2/screen.ts").arg(local).arg(m_stream->port());
@@ -208,10 +217,10 @@ void Backend::startStream(int fd, uint node)
     m_renderer = new Renderer(m_current.control, this);
     connect(m_renderer, &Renderer::done, this, [this](bool ok, const QString &error) {
         if (!ok) {
-            fail(QStringLiteral("%1 did not start playing: %2").arg(m_current.name, error));
+            fail(i18n("%1 did not start playing: %2", m_current.name, error));
             return;
         }
-        setState(QStringLiteral("casting"), QStringLiteral("Showing on %1").arg(m_current.name));
+        setState(QStringLiteral("casting"), i18n("Showing on %1", m_current.name));
         // If the screen never opens the stream, treat it like it stopped.
         if (m_stream && m_stream->viewerCount() == 0)
             m_gone.start();
@@ -225,8 +234,8 @@ void Backend::fail(const QString &message)
     if (m_renderer)
         m_renderer->stop();
     cleanup();
-    setState(QStringLiteral("idle"), message);
-    Q_EMIT notify(QStringLiteral("Ktelly"), message);
+    setState(QStringLiteral("idle"), message, true);
+    Q_EMIT notify(i18n("Ktelly"), message);
 }
 
 void Backend::stop()

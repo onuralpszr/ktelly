@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -5,7 +8,7 @@ import org.kde.kirigami as Kirigami
 
 Kirigami.ApplicationWindow {
     id: root
-    title: "Ktelly"
+    title: i18n("Ktelly")
     width: Kirigami.Units.gridUnit * 26
     height: Kirigami.Units.gridUnit * 32
     minimumWidth: Kirigami.Units.gridUnit * 20
@@ -14,22 +17,22 @@ Kirigami.ApplicationWindow {
 
     pageStack.initialPage: Kirigami.ScrollablePage {
         id: page
-        title: "Share your screen"
+        title: i18n("Share your screen")
 
         actions: [
             Kirigami.Action {
-                text: ktelly.searching ? "Searching" : "Search again"
+                text: ktelly.searching ? i18n("Searching") : i18n("Search again")
                 icon.name: "view-refresh"
                 enabled: !ktelly.searching
                 onTriggered: ktelly.search()
             },
             Kirigami.Action {
-                text: "Remember what I share"
+                text: i18n("Remember what I share")
                 icon.name: "bookmark-new"
                 checkable: true
                 checked: ktelly.rememberChoice
                 displayHint: Kirigami.DisplayHint.AlwaysHide
-                tooltip: "Skip the screen picker next time and share the same screen or window"
+                tooltip: i18n("Skip the screen picker next time and share the same screen or window")
                 onToggled: ktelly.rememberChoice = checked
             }
         ]
@@ -44,7 +47,7 @@ Kirigami.ApplicationWindow {
                 icon.name: "video-display"
                 text: ktelly.message
                 actions: Kirigami.Action {
-                    text: "Stop"
+                    text: i18n("Stop")
                     icon.name: "media-playback-stop"
                     onTriggered: ktelly.stop()
                 }
@@ -53,12 +56,11 @@ Kirigami.ApplicationWindow {
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 visible: ktelly.state !== "casting" && ktelly.message !== ""
-                type: ktelly.state === "idle" && ktelly.message.indexOf("Checking") !== 0
-                      ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                type: ktelly.messageIsWarning ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
                 text: ktelly.message
                 actions: Kirigami.Action {
                     visible: ktelly.state !== "idle"
-                    text: "Cancel"
+                    text: i18n("Cancel")
                     icon.name: "dialog-cancel"
                     onTriggered: ktelly.stop()
                 }
@@ -76,7 +78,7 @@ Kirigami.ApplicationWindow {
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
-                    text: "Looking for TVs and other displays on your network..."
+                    text: i18n("Looking for TVs and other displays on your network...")
                     wrapMode: Text.WordWrap
                     color: Kirigami.Theme.disabledTextColor
                 }
@@ -123,20 +125,20 @@ Kirigami.ApplicationWindow {
                                 if (item.modelData.model)
                                     parts.push(item.modelData.model)
                                 if (!item.modelData.online && !ktelly.searching)
-                                    parts.push("not seen right now")
-                                return parts.join(", ")
+                                    parts.push(i18n("not seen right now"))
+                                return parts.join(i18nc("separator between address and model", ", "))
                             }
                         }
                     }
                     QQC2.Button {
-                        text: "Share"
+                        text: i18nc("@action:button share the screen to this device", "Share")
                         icon.name: "media-playback-start"
                         onClicked: ktelly.cast(item.index)
                     }
                     QQC2.ToolButton {
                         icon.name: "edit-delete-remove"
                         display: QQC2.AbstractButton.IconOnly
-                        text: "Forget this device"
+                        text: i18n("Forget this device")
                         QQC2.ToolTip.text: text
                         QQC2.ToolTip.visible: hovered
                         onClicked: ktelly.forget(item.index)
@@ -149,10 +151,10 @@ Kirigami.ApplicationWindow {
                 width: parent.width - Kirigami.Units.gridUnit * 4
                 visible: list.count === 0
                 icon.name: ktelly.searching ? "network-wireless" : "video-display"
-                text: ktelly.searching ? "Searching..." : "Nothing found"
+                text: ktelly.searching ? i18n("Searching...") : i18n("Nothing found")
                 explanation: ktelly.searching
-                    ? "Displays show up here as soon as they answer."
-                    : "Make sure the TV or display is on and on the same network, or type its IP address below."
+                    ? i18n("Displays show up here as soon as they answer.")
+                    : i18n("Make sure the TV or display is on and on the same network, or type its IP address below.")
             }
         }
 
@@ -161,13 +163,13 @@ Kirigami.ApplicationWindow {
                 QQC2.TextField {
                     id: ipField
                     Layout.fillWidth: true
-                    placeholderText: "IP address, for example 192.168.1.9"
+                    placeholderText: i18n("IP address, for example 192.168.1.9")
                     inputMethodHints: Qt.ImhPreferNumbers
                     onAccepted: addButton.clicked()
                 }
                 QQC2.Button {
                     id: addButton
-                    text: "Add"
+                    text: i18n("Add")
                     icon.name: "list-add"
                     enabled: ipField.text.length > 0
                     onClicked: {
