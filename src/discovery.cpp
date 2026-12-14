@@ -1,0 +1,230 @@
+#include "discovery.h"
+
+#include <QNetworkReply>
+#include <QUrl>
+#include <QXmlStreamReader>
+
+#include <functional>
+
+namespace {
+
+const QHostAddress SSDP_GROUP(QStringLiteral("239.255.255.250"));
+constexpr quint16 SSDP_PORT = 1900;
+const QByteArray AVTRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1";
+
+// Common description URLs for TVs that do not answer SSDP sent straight to them.
+const QList<QPair<int, QString>> KNOWN_PORTS = {
+    {9197, QStringLiteral("/dmr")},                      // Samsung
+    {7676, QStringLiteral("/smp_4_")},                   // older Samsung
+    {1157, QStringLiteral("/")},                         // LG
+    {49152, QStringLiteral("/description.xml")},
+    {52235, QStringLiteral("/dmr/SamsungMRDesc.xml")},
+    {1400, QStringLiteral("/xml/device_description.xml")}, // Sonos
+};
+
+using DescribeDone = std::function<void(bool, const Device &)>;
+
+QString pickIcon(const QString &text)
+{
+    const QString t = text.toLower();
+    for (const char *word : {"tv", "samsung", "lg", "sony", "philips", "panasonic", "hisense", "tcl", "bravia", "vestel"}) {
+        if (t.contains(QLatin1String(word)))
+            return QStringLiteral("video-television");
+    }
+    if (t.contains(QLatin1String("projector")))
+        return QStringLiteral("video-projector");
+    return QStringLiteral("video-display");
+}
+
+// Read friendlyName, model and the AVTransport control URL out of a UPnP description.
+bool parseDescription(const QByteArray &xml, const QUrl &base, Device &dev)
+{
+    QXmlStreamReader r(xml);
+    QString serviceType, controlUrl, manufacturer;
+    bool inService = false;
+    while (!r.atEnd()) {
+        r.readNext();
+        if (r.isStartElement()) {
+            const auto name = r.name();
+            if (name == QLatin1String("service")) {
+                inService = true;
+                serviceType.clear();
+                controlUrl.clear();
+            } else if (inService && name == QLatin1String("serviceType")) {
+                serviceType = r.readElementText();
+            } else if (inService && name == QLatin1String("controlURL")) {
+                controlUrl = r.readElementText();
+            } else if (name == QLatin1String("friendlyName") && dev.name.isEmpty()) {
+                dev.name = r.readElementText().trimmed();
+            } else if (name == QLatin1String("manufacturer") && manufacturer.isEmpty()) {
+                manufacturer = r.readElementText().trimmed();
+            } else if (name == QLatin1String("modelName") && dev.model.isEmpty()) {
+                dev.model = r.readElementText().trimmed();
+            }
+        } else if (r.isEndElement() && r.name() == QLatin1String("service")) {
+            inService = false;
+            if (serviceType.toUtf8() == AVTRANSPORT && dev.control.isEmpty())
+                dev.control = base.resolved(QUrl(controlUrl.trimmed())).toString();
+        }
+    }
+    if (!manufacturer.isEmpty() && !dev.model.startsWith(manufacturer))
+        dev.model = (manufacturer + QLatin1Char(' ') + dev.model).trimmed();
+    dev.icon = pickIcon(dev.name + QLatin1Char(' ') + dev.model);
+    if (dev.name.isEmpty())
+        dev.name = base.host();
+    return !dev.control.isEmpty();
+}
+
+void fetchDescription(QNetworkAccessManager &net, const QString &location, const QString &address, DescribeDone done)
+{
+    QNetworkRequest req{QUrl(location)};
+    req.setTransferTimeout(4000);
+    QNetworkReply *reply = net.get(req);
+    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, location, address, done] {
+        reply->deleteLater();
+        Device dev;
+        dev.location = location;
+        dev.address = address.isEmpty() ? QUrl(location).host() : address;
+        bool ok = reply->error() == QNetworkReply::NoError && parseDescription(reply->readAll(), QUrl(location), dev);
+        done(ok, dev);
+    });
+}
+
+} // namespace
+
+QVariantMap Device::toMap() const
+{
+    return {{QStringLiteral("name"), name},
+            {QStringLiteral("address"), address},
+            {QStringLiteral("location"), location},
+            {QStringLiteral("control"), control},
+            {QStringLiteral("model"), model},
+            {QStringLiteral("icon"), icon}};
+}
+
+Device Device::fromMap(const QVariantMap &m)
+{
+    Device d;
+    d.name = m.value(QStringLiteral("name")).toString();
+    d.address = m.value(QStringLiteral("address")).toString();
+    d.location = m.value(QStringLiteral("location")).toString();
+    d.control = m.value(QStringLiteral("control")).toString();
+    d.model = m.value(QStringLiteral("model")).toString();
+    d.icon = m.value(QStringLiteral("icon"), QStringLiteral("video-display")).toString();
+    return d;
+}
+
+Discovery::Discovery(QObject *parent)
+    : QObject(parent)
+{
+    m_socket.bind(QHostAddress::AnyIPv4, 0);
+    connect(&m_socket, &QUdpSocket::readyRead, this, &Discovery::readReplies);
+
+    m_timer.setSingleShot(true);
+    connect(&m_timer, &QTimer::timeout, this, &Discovery::searchingChanged);
+
+    // Some devices miss the first query, so ask again every few seconds while searching.
+    m_resend.setInterval(4000);
+    connect(&m_resend, &QTimer::timeout, this, [this] {
+        if (m_timer.isActive())
+            sendQuery(SSDP_GROUP);
+        else
+            m_resend.stop();
+    });
+
+    m_lookupTimer.setSingleShot(true);
+    connect(&m_lookupTimer, &QTimer::timeout, this, [this] {
+        const QString ip = m_lookupIp;
+        if (!ip.isEmpty())
+            probePorts(ip, 0);
+    });
+}
+
+void Discovery::sendQuery(const QHostAddress &to)
+{
+    const QString host = to == SSDP_GROUP ? QStringLiteral("239.255.255.250") : to.toString();
+    const QByteArray query = "M-SEARCH * HTTP/1.1\r\nHOST: " + host.toUtf8()
+        + ":1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n";
+    m_socket.writeDatagram(query, to, SSDP_PORT);
+}
+
+void Discovery::search(int seconds)
+{
+    m_seen.clear();
+    m_timer.start(seconds * 1000);
+    Q_EMIT searchingChanged();
+    sendQuery(SSDP_GROUP);
+    sendQuery(SSDP_GROUP);
+    m_resend.start();
+}
+
+void Discovery::lookup(const QString &ip)
+{
+    m_lookupIp = ip;
+    // Ask the device directly and on the multicast group, since some TVs only answer the latter.
+    sendQuery(QHostAddress(ip));
+    sendQuery(SSDP_GROUP);
+    m_lookupTimer.start(2500);
+}
+
+void Discovery::readReplies()
+{
+    while (m_socket.hasPendingDatagrams()) {
+        QHostAddress from;
+        QByteArray data(int(m_socket.pendingDatagramSize()), Qt::Uninitialized);
+        m_socket.readDatagram(data.data(), data.size(), &from);
+        QString location;
+        for (const QByteArray &line : data.split('\n')) {
+            const int colon = line.indexOf(':');
+            if (colon > 0 && line.left(colon).trimmed().toLower() == "location")
+                location = QString::fromUtf8(line.mid(colon + 1).trimmed());
+        }
+        if (location.isEmpty())
+            continue;
+        const QString ip = QHostAddress(from.toIPv4Address()).toString();
+
+        if (!m_lookupIp.isEmpty() && ip == m_lookupIp) {
+            m_lookupTimer.stop();
+            m_lookupIp.clear();
+            fetchDescription(m_net, location, ip, [this, ip](bool ok, const Device &dev) {
+                if (ok)
+                    Q_EMIT lookupDone(true, dev, ip);
+                else
+                    probePorts(ip, 0);
+            });
+            continue;
+        }
+        if (!m_timer.isActive() || m_seen.contains(location))
+            continue;
+        m_seen.insert(location);
+        fetchDescription(m_net, location, ip, [this](bool ok, const Device &dev) {
+            if (ok)
+                Q_EMIT found(dev);
+        });
+    }
+}
+
+void Discovery::probePorts(const QString &ip, int index)
+{
+    m_lookupIp.clear();
+    if (index >= KNOWN_PORTS.size()) {
+        Q_EMIT lookupDone(false, Device{}, ip);
+        return;
+    }
+    const auto &[port, path] = KNOWN_PORTS.at(index);
+    const QString url = QStringLiteral("http://%1:%2%3").arg(ip).arg(port).arg(path);
+    fetchDescription(m_net, url, ip, [this, ip, index](bool ok, const Device &dev) {
+        if (ok)
+            Q_EMIT lookupDone(true, dev, ip);
+        else
+            probePorts(ip, index + 1);
+    });
+}
+
+void Discovery::describe(const QString &location, const QString &address)
+{
+    fetchDescription(m_net, location, address, [this](bool ok, const Device &dev) {
+        if (ok)
+            Q_EMIT found(dev);
+    });
+}

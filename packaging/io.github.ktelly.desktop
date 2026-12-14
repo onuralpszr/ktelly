@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ktelly
+GenericName=Screen Sharing
+Comment=Share your screen to a TV or another display on your network
+Exec=ktelly
+Icon=video-display
+Terminal=false
+Categories=Qt;KDE;Network;AudioVideo;
+Keywords=cast;mirror;screen;tv;dlna;display;share;
+StartupNotify=true

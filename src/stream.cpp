@@ -1,0 +1,326 @@
+#include "stream.h"
+#include "renderer.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QTcpSocket>
+
+#include <gst/app/gstappsink.h>
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+namespace {
+
+constexpr int TS = 188;
+
+// How far a viewer may fall behind before we give up on it. Screens pause reading
+// while they fill their own buffer, so this covers several seconds of video.
+constexpr qint64 MAX_BEHIND = 10 * 1024 * 1024;
+
+// Keep the kernel from holding seconds of video on its side of the connection.
+constexpr int SEND_BUFFER = 64 * 1024;
+
+} // namespace
+
+Stream::Stream(const StreamOptions &options, QObject *parent)
+    : QObject(parent)
+    , m_options(options)
+{
+    connect(&m_server, &QTcpServer::newConnection, this, &Stream::onConnection);
+}
+
+Stream::~Stream()
+{
+    stop();
+    if (m_options.pipewireFd >= 0)
+        ::close(m_options.pipewireFd);
+}
+
+QString Stream::pipewireSerial(uint node)
+{
+    // PipeWire 1.x picks streams by serial, but the portal hands out a node id, so look it up.
+    QProcess p;
+    p.start(QStringLiteral("pw-dump"), {QString::number(node)});
+    if (p.waitForFinished(5000)) {
+        const QJsonArray objects = QJsonDocument::fromJson(p.readAllStandardOutput()).array();
+        for (const QJsonValue &v : objects) {
+            const QJsonObject o = v.toObject();
+            if (o.value(QStringLiteral("id")).toInteger() == node) {
+                const QJsonValue serial = o.value(QStringLiteral("info")).toObject().value(QStringLiteral("props")).toObject().value(QStringLiteral("object.serial"));
+                if (!serial.isUndefined())
+                    return QString::number(serial.toInteger());
+            }
+        }
+    }
+    return QString::number(node);
+}
+
+QString Stream::localAddressFor(const QString &remote)
+{
+    // Connecting a UDP socket sends nothing but tells us which local address reaches the remote.
+    int fd = ::socket(AF_INET, SOCK_DGRAM, 0);
+    sockaddr_in to{};
+    to.sin_family = AF_INET;
+    to.sin_port = htons(9);
+    QString result;
+    if (fd >= 0 && ::inet_pton(AF_INET, remote.toUtf8().constData(), &to.sin_addr) == 1
+        && ::connect(fd, reinterpret_cast<sockaddr *>(&to), sizeof(to)) == 0) {
+        sockaddr_in local{};
+        socklen_t len = sizeof(local);
+        if (::getsockname(fd, reinterpret_cast<sockaddr *>(&local), &len) == 0) {
+            char buf[INET_ADDRSTRLEN] = {};
+            ::inet_ntop(AF_INET, &local.sin_addr, buf, sizeof(buf));
+            result = QString::fromLatin1(buf);
+        }
+    }
+    if (fd >= 0)
+        ::close(fd);
+    return result;
+}
+
+bool Stream::start(QString *error)
+{
+    const auto &o = m_options;
+    QString src;
+    if (o.pipewireFd < 0) {
+        src = QStringLiteral("videotestsrc is-live=true pattern=smpte ! clockoverlay time-format=\"%H:%M:%S\" "
+                             "font-desc=\"Sans 120\" halignment=center valignment=center");
+    } else {
+        src = QStringLiteral("pipewiresrc fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 ! videoconvert")
+                  .arg(o.pipewireFd)
+                  .arg(pipewireSerial(o.pipewireNode));
+    }
+    QString desc = QStringLiteral(
+        "%1 ! videoscale ! videorate ! video/x-raw,width=%2,height=%3,framerate=%4/1,pixel-aspect-ratio=1/1 "
+        "! videoconvert ! video/x-raw,format=I420 ! queue leaky=downstream max-size-buffers=2 "
+        "! x264enc tune=zerolatency speed-preset=veryfast bitrate=%5 key-int-max=%4 "
+        "! video/x-h264,profile=high,stream-format=byte-stream ! h264parse config-interval=-1 ! queue ! mux. "
+        "mpegtsmux name=mux alignment=7 ! appsink name=out sync=false max-buffers=200 drop=true ")
+        .arg(src).arg(o.width).arg(o.height).arg(o.fps).arg(o.bitrate);
+    if (o.audio) {
+        desc += QStringLiteral(
+            "pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true ! audioconvert ! audioresample "
+            "! audio/x-raw,rate=48000,channels=2 ! fdkaacenc bitrate=160000 ! aacparse ! queue ! mux. ");
+    }
+
+    GError *err = nullptr;
+    m_pipeline = gst_parse_launch(desc.toUtf8().constData(), &err);
+    if (!m_pipeline || err) {
+        if (error)
+            *error = err ? QString::fromUtf8(err->message) : QStringLiteral("Could not build the video pipeline");
+        if (err)
+            g_error_free(err);
+        if (m_pipeline) {
+            gst_object_unref(m_pipeline);
+            m_pipeline = nullptr;
+        }
+        return false;
+    }
+
+    GstElement *sink = gst_bin_get_by_name(GST_BIN(m_pipeline), "out");
+    GstAppSinkCallbacks callbacks{};
+    callbacks.new_sample = &Stream::onSample;
+    gst_app_sink_set_callbacks(GST_APP_SINK(sink), &callbacks, this, nullptr);
+    gst_object_unref(sink);
+
+    GstBus *bus = gst_pipeline_get_bus(GST_PIPELINE(m_pipeline));
+    m_busWatch = gst_bus_add_watch(bus, &Stream::onBus, this);
+    gst_object_unref(bus);
+
+    if (!m_server.listen(QHostAddress::AnyIPv4, 0)) {
+        if (error)
+            *error = m_server.errorString();
+        stop();
+        return false;
+    }
+    if (gst_element_set_state(m_pipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
+        if (error)
+            *error = QStringLiteral("The video pipeline did not start");
+        stop();
+        return false;
+    }
+    return true;
+}
+
+void Stream::stop()
+{
+    if (m_pipeline) {
+        // Setting NULL waits for the streaming threads, so no callback runs after this.
+        gst_element_set_state(m_pipeline, GST_STATE_NULL);
+        if (m_busWatch)
+            g_source_remove(m_busWatch);
+        m_busWatch = 0;
+        gst_object_unref(m_pipeline);
+        m_pipeline = nullptr;
+    }
+    m_server.close();
+    const auto viewers = m_viewers;
+    m_viewers.clear();
+    for (const Viewer &v : viewers) {
+        v.socket->disconnect(this);
+        v.socket->abort();
+        v.socket->deleteLater();
+    }
+}
+
+GstFlowReturn Stream::onSample(GstAppSink *sink, gpointer self)
+{
+    GstSample *sample = gst_app_sink_pull_sample(sink);
+    if (!sample)
+        return GST_FLOW_OK;
+    GstBuffer *buf = gst_sample_get_buffer(sample);
+    GstMapInfo map;
+    if (buf && gst_buffer_map(buf, &map, GST_MAP_READ)) {
+        QByteArray data(reinterpret_cast<const char *>(map.data), qsizetype(map.size));
+        gst_buffer_unmap(buf, &map);
+        auto *stream = static_cast<Stream *>(self);
+        // Hand the data to the Qt thread, where the sockets live.
+        QMetaObject::invokeMethod(stream, [stream, data] { stream->onData(data); }, Qt::QueuedConnection);
+    }
+    gst_sample_unref(sample);
+    return GST_FLOW_OK;
+}
+
+gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
+{
+    if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_EOS) {
+        auto *stream = static_cast<Stream *>(self);
+        QMetaObject::invokeMethod(stream, [stream] { Q_EMIT stream->failed(QStringLiteral("Screen sharing ended")); }, Qt::QueuedConnection);
+    } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_ERROR) {
+        GError *err = nullptr;
+        gst_message_parse_error(msg, &err, nullptr);
+        const QString text = err ? QString::fromUtf8(err->message) : QStringLiteral("unknown error");
+        if (err)
+            g_error_free(err);
+        auto *stream = static_cast<Stream *>(self);
+        QMetaObject::invokeMethod(stream, [stream, text] { Q_EMIT stream->failed(text); }, Qt::QueuedConnection);
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+// Remember the PAT and PMT packets and return the offset of the first keyframe packet, or -1.
+int Stream::scan(const QByteArray &data)
+{
+    const auto *d = reinterpret_cast<const uchar *>(data.constData());
+    int found = -1;
+    for (qsizetype i = 0; i + TS <= data.size(); i += TS) {
+        const uchar *p = d + i;
+        if (p[0] != 0x47)
+            continue;
+        const int pid = ((p[1] & 0x1F) << 8) | p[2];
+        const bool adaptation = p[3] & 0x20;
+        if (pid == 0) {
+            m_pat = data.mid(i, TS);
+            // The payload starts after the header, the adaptation field and the pointer field.
+            int start = 4 + (adaptation ? 1 + p[4] : 0);
+            start += 1 + p[start];
+            const int program = start + 8; // first entry: program number, then the PMT PID
+            if (program + 3 < TS)
+                m_pmtPid = ((p[program + 2] & 0x1F) << 8) | p[program + 3];
+        } else if (pid == m_pmtPid) {
+            m_pmt = data.mid(i, TS);
+        } else if (found < 0 && adaptation && p[4] > 0 && (p[5] & 0x40)) {
+            found = int(i); // random access indicator: a keyframe starts here
+        }
+    }
+    return (!m_pat.isEmpty() && !m_pmt.isEmpty()) ? found : -1;
+}
+
+void Stream::onData(const QByteArray &data)
+{
+    bool waiting = false;
+    for (const Viewer &v : std::as_const(m_viewers))
+        waiting |= !v.ready;
+    const int start = waiting ? scan(data) : -1;
+
+    QList<QTcpSocket *> drop;
+    for (Viewer &v : m_viewers) {
+        if (!v.ready) {
+            if (start < 0)
+                continue;
+            v.ready = true;
+            v.socket->write(m_pat + m_pmt + data.mid(start));
+            continue;
+        }
+        if (v.socket->bytesToWrite() > MAX_BEHIND) {
+            drop.append(v.socket);
+            continue;
+        }
+        v.socket->write(data);
+    }
+    for (QTcpSocket *s : drop) {
+        qInfo("dropped a viewer that stopped reading");
+        dropViewer(s);
+    }
+}
+
+void Stream::onConnection()
+{
+    while (QTcpSocket *socket = m_server.nextPendingConnection()) {
+        socket->setParent(this);
+        connect(socket, &QTcpSocket::readyRead, this, [this, socket] { onRequest(socket); });
+        connect(socket, &QTcpSocket::disconnected, this, [this, socket] { dropViewer(socket); });
+    }
+}
+
+void Stream::onRequest(QTcpSocket *socket)
+{
+    for (const Viewer &v : std::as_const(m_viewers)) {
+        if (v.socket == socket) {
+            socket->readAll(); // nothing more to read from a viewer
+            return;
+        }
+    }
+    QByteArray head = socket->property("head").toByteArray() + socket->readAll();
+    if (!head.contains("\r\n\r\n")) {
+        if (head.size() > 16384)
+            socket->abort();
+        else
+            socket->setProperty("head", head);
+        return;
+    }
+    const bool isHead = head.startsWith("HEAD ");
+    const bool isGet = head.startsWith("GET ");
+    if (!isHead && !isGet) {
+        socket->write("HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\n\r\n");
+        socket->disconnectFromHost();
+        return;
+    }
+    const QByteArray headers = QByteArrayLiteral("HTTP/1.1 200 OK\r\nContent-Type: ") + Renderer::mime()
+        + "\r\ntransferMode.dlna.org: Streaming\r\ncontentFeatures.dlna.org: " + Renderer::features()
+        + "\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n";
+    socket->write(headers);
+    if (isHead) {
+        socket->disconnectFromHost();
+        return;
+    }
+    socket->setSocketOption(QAbstractSocket::SendBufferSizeSocketOption, SEND_BUFFER);
+    socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
+    m_viewers.append({socket, false});
+    qInfo("viewer opened the stream: %s", qPrintable(socket->peerAddress().toString()));
+    Q_EMIT viewerOpened(socket->peerAddress().toString());
+}
+
+void Stream::dropViewer(QTcpSocket *socket)
+{
+    bool wasViewer = false;
+    for (qsizetype i = 0; i < m_viewers.size(); ++i) {
+        if (m_viewers[i].socket == socket) {
+            m_viewers.removeAt(i);
+            wasViewer = true;
+            break;
+        }
+    }
+    socket->disconnect(this);
+    socket->abort();
+    socket->deleteLater();
+    if (wasViewer) {
+        qInfo("viewer closed the stream");
+        Q_EMIT viewerClosed();
+    }
+}

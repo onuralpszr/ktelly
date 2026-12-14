@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ktelly</id>
+  <name>Ktelly</name>
+  <summary>Share your screen to a TV or another display</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>Ktelly finds TVs and other displays on your home network and shows your screen or a single window on them. Pick a device first, then choose what to share. You can also share straight from the tray icon.</p>
+  </description>
+  <launchable type="desktop-id">io.github.ktelly.desktop</launchable>
+  <categories>
+    <category>Network</category>
+    <category>AudioVideo</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>
