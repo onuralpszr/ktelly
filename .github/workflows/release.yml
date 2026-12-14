@@ -1,0 +1,79 @@
+# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-License-Identifier: CC0-1.0
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag, CMake, spec and AppStream must agree
+        run: |
+          tag=${GITHUB_REF_NAME#v}
+          cmake=$(sed -n 's/^project(ktelly VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          spec=$(sed -n 's/^Version: *//p' packaging/rpm/ktelly.spec)
+          grep -q "<release version=\"$tag\"" packaging/io.github.ktelly.metainfo.xml || { echo "AppStream has no release $tag"; exit 1; }
+          [ "$tag" = "$cmake" ] || { echo "CMakeLists.txt says $cmake, tag says $tag"; exit 1; }
+          [ "$tag" = "$spec" ] || { echo "ktelly.spec says $spec, tag says $tag"; exit 1; }
+          echo "Version $tag everywhere"
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish the release
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Collect files
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          mkdir dist
+          git archive --prefix="ktelly-$version/" -o "dist/ktelly-$version.tar.gz" "$GITHUB_REF_NAME"
+          for f in artifacts/rpm-fedora/*.rpm; do
+            case $f in *.src.rpm) cp "$f" dist/ ;; *) cp "$f" "dist/$(basename "${f%.rpm}").fedora.rpm" ;; esac
+          done
+          for f in artifacts/rpm-opensuse/*.rpm; do
+            case $f in *.src.rpm) ;; *) cp "$f" "dist/$(basename "${f%.rpm}").opensuse.rpm" ;; esac
+          done
+          find artifacts -name '*.flatpak' -exec cp {} dist/ktelly.flatpak \;
+          (cd dist && sha256sum * > SHA256SUMS)
+          ls -l dist
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Ktelly ${GITHUB_REF_NAME#v}" \
+            --generate-notes \
+            --verify-tag
+
+  distros:
+    name: Start COPR and openSUSE builds
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      COPR_WEBHOOK_URL: ${{ secrets.COPR_WEBHOOK_URL }}
+      OBS_TOKEN: ${{ secrets.OBS_TOKEN }}
+    steps:
+      - name: COPR
+        if: env.COPR_WEBHOOK_URL != ''
+        run: curl -fsS -X POST "$COPR_WEBHOOK_URL"
+      - name: openSUSE Build Service
+        if: env.OBS_TOKEN != ''
+        run: curl -fsS -X POST -H "Authorization: Token $OBS_TOKEN" https://api.opensuse.org/trigger/runservice

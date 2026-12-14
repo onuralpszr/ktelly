@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Install tools
         run: |
-          dnf -y install --setopt=install_weak_deps=False git rpm-build dnf-plugins-core
+          dnf -y install --setopt=install_weak_deps=False git rpm-build dnf-plugins-core ninja-build
       - uses: actions/checkout@v7
       - name: Install build dependencies
         run: |
@@ -40,7 +40,7 @@ jobs:
             clang-tools-extra appstream desktop-file-utils python3 ffmpeg-free \
             gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-openh264
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo || cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - name: Build
         run: cmake --build build -j
       - name: Check formatting

@@ -28,7 +28,8 @@ class Backend : public QObject
     Q_PROPERTY(bool rememberChoice READ rememberChoice WRITE setRememberChoice NOTIFY rememberChoiceChanged)
 
 public:
-    explicit Backend(QObject *parent = nullptr);
+    // keepDevices: load and save the device list. The command line modes leave it alone.
+    explicit Backend(bool keepDevices = true, QObject *parent = nullptr);
     ~Backend() override;
 
     QVariantList devices() const;
@@ -105,4 +106,5 @@ private:
     QPointer<Renderer> m_renderer;
     QTimer m_gone; // fires when the screen stopped reading for a while
     bool m_testPattern = false;
+    bool m_keepDevices = true;
 };
