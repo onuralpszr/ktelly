@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-License-Identifier: CC0-1.0
+id: io.github.ktelly
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: ktelly
+finish-args:
+  # Find TVs and send them the video
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Send the computer's sound along with the picture
+  - --socket=pulseaudio
+  # The tray icon
+  - --talk-name=org.kde.StatusNotifierWatcher
+modules:
+  - name: ktelly
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
+    sources:
+      - type: dir
+        path: ../..

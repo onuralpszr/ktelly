@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# One spec for Fedora, COPR and openSUSE (OBS).
+
+Name:           ktelly
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Share your screen to a TV or another display
+License:        GPL-3.0-or-later
+URL:            https://github.com/onuralpszr/ktelly
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+
+BuildRequires:  cmake >= 3.22
+BuildRequires:  gcc-c++
+BuildRequires:  cmake(Qt6Core)
+BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  cmake(Qt6Gui)
+BuildRequires:  cmake(Qt6Network)
+BuildRequires:  cmake(Qt6Qml)
+BuildRequires:  cmake(Qt6Quick)
+BuildRequires:  cmake(Qt6QuickControls2)
+BuildRequires:  cmake(Qt6Widgets)
+BuildRequires:  cmake(KF6CoreAddons)
+BuildRequires:  cmake(KF6I18n)
+BuildRequires:  cmake(KF6StatusNotifierItem)
+BuildRequires:  pkgconfig(gstreamer-1.0)
+BuildRequires:  pkgconfig(gstreamer-app-1.0)
+BuildRequires:  pkgconfig(libpipewire-0.3)
+BuildRequires:  desktop-file-utils
+%if 0%{?suse_version}
+BuildRequires:  kf6-extra-cmake-modules
+BuildRequires:  appstream-glib
+%else
+BuildRequires:  extra-cmake-modules
+BuildRequires:  libappstream-glib
+%endif
+
+# Runtime pieces: the window, screen capture and the video pipeline
+%if 0%{?suse_version}
+Requires:       kf6-kirigami-imports
+Requires:       qt6-declarative-imports
+Requires:       xdg-desktop-portal
+Requires:       pipewire
+Requires:       gstreamer-plugin-pipewire
+Requires:       gstreamer-plugins-base
+Requires:       gstreamer-plugins-good
+Requires:       gstreamer-plugins-bad
+Recommends:     gstreamer-plugin-openh264
+Recommends:     xdg-desktop-portal-kde
+%else
+Requires:       kf6-kirigami
+Requires:       qt6-qtdeclarative
+Requires:       xdg-desktop-portal
+Requires:       pipewire-gstreamer
+Requires:       gstreamer1-plugins-base
+Requires:       gstreamer1-plugins-good
+Requires:       gstreamer1-plugins-bad-free
+Recommends:     gstreamer1-plugin-openh264
+Recommends:     xdg-desktop-portal-kde
+%endif
+
+%description
+Ktelly finds TVs and other displays on your home network and shows your
+screen or a single window on them. Pick a device first, then choose what to
+share. You can also share straight from the tray icon.
+
+%prep
+%autosetup -p1
+
+%build
+%cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF
+%cmake_build
+
+%install
+%cmake_install
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.ktelly.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.ktelly.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
+
+%files
+%license LICENSES/GPL-3.0-or-later.txt
+%doc README.md
+%{_bindir}/ktelly
+%{_datadir}/applications/io.github.ktelly.desktop
+%{_datadir}/metainfo/io.github.ktelly.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
+
+%changelog
+* Tue Dec 15 2026 Ktelly contributors - 0.1.0-1
+- First release

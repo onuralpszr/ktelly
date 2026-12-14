@@ -4,15 +4,14 @@
 #include "stream.h"
 #include "renderer.h"
 
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QProcess>
 #include <QTcpSocket>
 
 #include <KLocalizedString>
 
 #include <gst/app/gstappsink.h>
+#include <pipewire/pipewire.h>
+
+#include <fcntl.h>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -91,24 +90,67 @@ Stream::~Stream()
         ::close(m_options.pipewireFd);
 }
 
-QString Stream::pipewireSerial(uint node)
+QString Stream::pipewireSerial(int fd, uint node)
 {
-    // PipeWire 1.x picks streams by serial, but the portal hands out a node id, so look it up.
-    QProcess p;
-    p.start(QStringLiteral("pw-dump"), {QString::number(node)});
-    if (p.waitForFinished(5000)) {
-        const QJsonArray objects = QJsonDocument::fromJson(p.readAllStandardOutput()).array();
-        for (const QJsonValue &v : objects) {
-            const QJsonObject o = v.toObject();
-            if (o.value(QStringLiteral("id")).toInteger() == node) {
-                const QJsonValue serial =
-                    o.value(QStringLiteral("info")).toObject().value(QStringLiteral("props")).toObject().value(QStringLiteral("object.serial"));
-                if (!serial.isUndefined())
-                    return QString::number(serial.toInteger());
+    // PipeWire 1.x picks streams by serial, but the portal hands out a node id. Ask PipeWire
+    // over the portal connection for the serial of that node.
+    struct Lookup {
+        pw_main_loop *loop = nullptr;
+        uint node = 0;
+        int seq = 0;
+        QString serial;
+    } lookup;
+    lookup.node = node;
+
+    pw_init(nullptr, nullptr);
+    lookup.loop = pw_main_loop_new(nullptr);
+    pw_context *context = pw_context_new(pw_main_loop_get_loop(lookup.loop), nullptr, 0);
+    pw_core *core = pw_context_connect_fd(context, fcntl(fd, F_DUPFD_CLOEXEC, 3), nullptr, 0);
+    if (core) {
+        pw_registry *registry = pw_core_get_registry(core, PW_VERSION_REGISTRY, 0);
+
+        pw_registry_events registryEvents{};
+        registryEvents.version = PW_VERSION_REGISTRY_EVENTS;
+        registryEvents.global = [](void *data, uint32_t id, uint32_t, const char *, uint32_t, const spa_dict *props) {
+            auto *l = static_cast<Lookup *>(data);
+            const char *serial = props ? spa_dict_lookup(props, PW_KEY_OBJECT_SERIAL) : nullptr;
+            if (id == l->node && serial) {
+                l->serial = QString::fromUtf8(serial);
             }
-        }
+        };
+        pw_core_events coreEvents{};
+        coreEvents.version = PW_VERSION_CORE_EVENTS;
+        coreEvents.done = [](void *data, uint32_t id, int seq) {
+            auto *l = static_cast<Lookup *>(data);
+            if (id == PW_ID_CORE && seq == l->seq) {
+                pw_main_loop_quit(l->loop);
+            }
+        };
+
+        spa_hook registryListener{}, coreListener{};
+        pw_registry_add_listener(registry, &registryListener, &registryEvents, &lookup);
+        pw_core_add_listener(core, &coreListener, &coreEvents, &lookup);
+        // The sync answer comes after every object the registry already knows about.
+        lookup.seq = pw_core_sync(core, PW_ID_CORE, 0);
+
+        timespec timeout{3, 0};
+        spa_source *timer = pw_loop_add_timer(
+            pw_main_loop_get_loop(lookup.loop),
+            [](void *data, uint64_t) {
+                pw_main_loop_quit(static_cast<Lookup *>(data)->loop);
+            },
+            &lookup);
+        pw_loop_update_timer(pw_main_loop_get_loop(lookup.loop), timer, &timeout, nullptr, false);
+        pw_main_loop_run(lookup.loop);
+
+        spa_hook_remove(&registryListener);
+        spa_hook_remove(&coreListener);
+        pw_proxy_destroy(reinterpret_cast<pw_proxy *>(registry));
+        pw_core_disconnect(core);
     }
-    return QString::number(node);
+    pw_context_destroy(context);
+    pw_main_loop_destroy(lookup.loop);
+    return lookup.serial.isEmpty() ? QString::number(node) : lookup.serial;
 }
 
 QString Stream::localAddressFor(const QString &remote)
@@ -144,7 +186,7 @@ bool Stream::start(QString *error)
     } else {
         src = QStringLiteral("pipewiresrc fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 ! videoconvert")
                   .arg(o.pipewireFd)
-                  .arg(pipewireSerial(o.pipewireNode));
+                  .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
     }
     const QString encoder = videoEncoder(o.bitrate, o.fps);
     if (encoder.isEmpty()) {
@@ -164,10 +206,11 @@ bool Stream::start(QString *error)
                        .arg(o.fps)
                        .arg(encoder);
     if (o.audio && !audioEncoder().isEmpty()) {
-        desc += QStringLiteral(
-                    "pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true ! audioconvert ! audioresample "
-                    "! audio/x-raw,rate=48000,channels=2 ! %1 ! aacparse ! queue ! mux. ")
-                    .arg(audioEncoder());
+        // The test picture comes with a ticking tone, the screen with whatever the computer plays.
+        const QString audioSrc = o.pipewireFd < 0 ? QStringLiteral("audiotestsrc is-live=true wave=ticks volume=0.4")
+                                                  : QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true");
+        desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %2 ! aacparse ! queue ! mux. ")
+                    .arg(audioSrc, audioEncoder());
     }
 
     GError *err = nullptr;

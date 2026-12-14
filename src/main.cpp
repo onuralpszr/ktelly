@@ -125,7 +125,7 @@ int main(int argc, char *argv[])
     about.setDesktopFileName(APP_ID);
     about.setOrganizationDomain("github.io");
     KAboutData::setApplicationData(about);
-    QApplication::setWindowIcon(QIcon::fromTheme(u"video-display"_s));
+    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.ktelly"_s, QIcon::fromTheme(u"video-display"_s)));
 
     QCommandLineParser parser;
     about.setupCommandLine(&parser);

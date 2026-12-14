@@ -1,17 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Ktelly contributors
+SPDX-License-Identifier: CC0-1.0
+-->
 <component type="desktop-application">
   <id>io.github.ktelly</id>
   <name>Ktelly</name>
   <summary>Share your screen to a TV or another display</summary>
+  <developer id="io.github.ktelly">
+    <name>Ktelly contributors</name>
+  </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>Ktelly finds TVs and other displays on your home network and shows your screen or a single window on them. Pick a device first, then choose what to share. You can also share straight from the tray icon.</p>
+    <p>Ktelly finds TVs and other displays on your home network and shows your screen or a single window on them.</p>
+    <ul>
+      <li>Pick the device first, then choose what to share</li>
+      <li>Share straight from the tray icon without opening the window</li>
+      <li>Type an address when a device does not show up on its own</li>
+      <li>Sound from your computer plays on the TV too</li>
+    </ul>
+    <p>Ktelly works with smart TVs and other players that support DLNA.</p>
   </description>
   <launchable type="desktop-id">io.github.ktelly.desktop</launchable>
+  <url type="homepage">https://github.com/onuralpszr/ktelly</url>
+  <url type="bugtracker">https://github.com/onuralpszr/ktelly/issues</url>
+  <url type="vcs-browser">https://github.com/onuralpszr/ktelly</url>
   <categories>
     <category>Network</category>
     <category>AudioVideo</category>
   </categories>
+  <keywords>
+    <keyword>cast</keyword>
+    <keyword>mirror</keyword>
+    <keyword>screen</keyword>
+    <keyword>TV</keyword>
+    <keyword>DLNA</keyword>
+  </keywords>
+  <provides>
+    <binary>ktelly</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
   <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-15">
+      <description>
+        <p>First release with device search, sharing to DLNA TVs and a tray menu for quick sharing.</p>
+      </description>
+    </release>
+  </releases>
 </component>

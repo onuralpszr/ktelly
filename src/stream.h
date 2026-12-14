@@ -43,7 +43,7 @@ public:
         return int(m_viewers.size());
     }
 
-    static QString pipewireSerial(uint node);
+    static QString pipewireSerial(int fd, uint node);
     static QString localAddressFor(const QString &remote);
 
 Q_SIGNALS:
