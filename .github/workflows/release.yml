@@ -76,4 +76,5 @@ jobs:
         run: curl -fsS -X POST "$COPR_WEBHOOK_URL"
       - name: openSUSE Build Service
         if: env.OBS_TOKEN != ''
-        run: curl -fsS -X POST -H "Authorization: Token $OBS_TOKEN" https://api.opensuse.org/trigger/runservice
+        run: |
+          curl -fsS -X POST -H "Authorization: Token $OBS_TOKEN" https://api.opensuse.org/trigger/runservice
