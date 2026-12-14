@@ -55,7 +55,7 @@ private:
 // ktelly --list: search for a few seconds and print what answers.
 int listDevices(QApplication &app, int seconds)
 {
-    Backend backend;
+    Backend backend(false);
     QTextStream out(stdout);
     QSet<QString> printed;
     out << i18n("Looking for devices...") << Qt::endl;
@@ -144,7 +144,7 @@ int main(int argc, char *argv[])
         return listDevices(app, 8);
     }
 
-    Backend backend;
+    Backend backend(!parser.isSet(cast));
     backend.setTestPattern(parser.isSet(test));
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &backend, &Backend::stop);
 

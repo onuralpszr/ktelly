@@ -1,0 +1,97 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ktelly contributors
+SPDX-License-Identifier: CC0-1.0
+-->
+
+<div align="center">
+
+<img src="packaging/io.github.ktelly.svg" width="96" alt="Ktelly icon">
+
+# Ktelly
+
+Share your screen to a TV or another display, right from KDE Plasma.
+
+[![CI](https://github.com/onuralpszr/ktelly/actions/workflows/ci.yml/badge.svg)](https://github.com/onuralpszr/ktelly/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/onuralpszr/ktelly?sort=semver)](https://github.com/onuralpszr/ktelly/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSES/GPL-3.0-or-later.txt)
+[![REUSE status](https://api.reuse.software/badge/github.com/onuralpszr/ktelly)](https://api.reuse.software/info/github.com/onuralpszr/ktelly)
+[![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma-6-1d99f3?logo=kde&logoColor=white)](https://kde.org/plasma-desktop/)
+[![Qt 6](https://img.shields.io/badge/Qt-6-41cd52?logo=qt&logoColor=white)](https://www.qt.io/)
+
+</div>
+
+## What it does
+
+Ktelly finds the TVs and other displays on your home network and shows your screen or a single window on them, sound included.
+
+You pick the device first and then choose what to share, so you always know where your screen is going. If a device does not show up on its own, type its IP address and Ktelly will find it.
+
+The tray icon lets you share in two clicks without opening the window. Right click it, pick a device and choose a screen or window.
+
+## Works with
+
+Ktelly talks to devices that support DLNA, which most smart TVs from Samsung, LG, Sony, Philips and others do. It was tested on a Samsung 7 Series TV.
+
+Chromecast and Miracast are not supported yet.
+
+There is a delay of a few seconds between your screen and the TV, because the TV buffers the video before it plays it. That is fine for videos and slides, but not for games.
+
+## Install
+
+### Fedora (COPR)
+
+```bash
+sudo dnf copr enable onuralpszr/ktelly
+sudo dnf install ktelly
+```
+
+### openSUSE
+
+Add the repository for your release from the [Open Build Service](https://software.opensuse.org/download/package?package=ktelly&project=home%3Aonuralpszr) page, then install `ktelly`.
+
+### Flatpak
+
+Download `ktelly.flatpak` from the [latest release](https://github.com/onuralpszr/ktelly/releases/latest), then:
+
+```bash
+flatpak install ./ktelly.flatpak
+```
+
+### Video encoder
+
+Ktelly needs an H.264 encoder for GStreamer. It uses x264 when it is installed and falls back to OpenH264, which Fedora and openSUSE ship by default.
+
+## Build from source
+
+You need CMake, Extra CMake Modules, Qt 6, KDE Frameworks 6 (CoreAddons, I18n, StatusNotifierItem and Kirigami), GStreamer and PipeWire development files.
+
+```bash
+cmake -S . -B build
+cmake --build build
+./build/bin/ktelly
+```
+
+Some handy options:
+
+```bash
+ktelly --list                # print the devices on your network
+ktelly --cast 192.168.1.9    # share to a device without the window
+ktelly --cast 192.168.1.9 --test   # send a test picture with a clock
+ktelly --hidden              # start in the tray
+```
+
+To run the same test CI runs, which shares a test picture to a pretend TV on your own machine:
+
+```bash
+tests/smoke-test.sh build/bin/ktelly
+```
+
+## Contributing
+
+Bug reports and pull requests are welcome. The code follows the KDE style, and `cmake --build build --target clang-format` formats it for you. Every file carries an SPDX license header, which the [REUSE](https://reuse.software) check in CI looks for.
+
+Releases and packaging are described in [docs/releasing.md](docs/releasing.md).
+
+## License
+
+Ktelly is free software under the [GNU General Public License v3.0 or later](LICENSES/GPL-3.0-or-later.txt).

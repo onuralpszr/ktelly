@@ -78,7 +78,6 @@ share. You can also share straight from the tray icon.
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.ktelly.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.ktelly.metainfo.xml
-%{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
 
 %files
 %license LICENSES/GPL-3.0-or-later.txt

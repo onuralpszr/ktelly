@@ -7,6 +7,7 @@
 #include "stream.h"
 
 #include <QSettings>
+#include <QStandardPaths>
 #include <QUrl>
 
 #include <KLocalizedString>
@@ -18,6 +19,16 @@ constexpr int SEARCH_SECONDS = 20;
 // The screen may close and reopen the stream while it starts, so wait before calling it gone.
 constexpr int GONE_AFTER_MS = 8000;
 
+// ~/.config/ktellyrc, a plain text file like other KDE apps use.
+std::unique_ptr<QSettings> settings()
+{
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ktellyrc");
+    return std::make_unique<QSettings>(path, QSettings::IniFormat);
+}
+
+const QStringList DEVICE_KEYS =
+    {QStringLiteral("name"), QStringLiteral("address"), QStringLiteral("location"), QStringLiteral("control"), QStringLiteral("model"), QStringLiteral("icon")};
+
 QString hostOf(const QString &text)
 {
     const QString t = text.trimmed();
@@ -27,8 +38,9 @@ QString hostOf(const QString &text)
 
 } // namespace
 
-Backend::Backend(QObject *parent)
+Backend::Backend(bool keepDevices, QObject *parent)
     : QObject(parent)
+    , m_keepDevices(keepDevices)
 {
     connect(&m_discovery, &Discovery::found, this, &Backend::addDevice);
     connect(&m_discovery, &Discovery::searchingChanged, this, &Backend::searchingChanged);
@@ -49,12 +61,20 @@ Backend::Backend(QObject *parent)
     });
 
     // Devices from earlier sessions show up at once, so the tray works before a search ends.
-    QSettings settings;
-    for (const QVariant &v : settings.value(QStringLiteral("devices")).toList()) {
-        const Device d = Device::fromMap(v.toMap());
+    if (!m_keepDevices)
+        return;
+    auto config = settings();
+    const int count = config->beginReadArray(QStringLiteral("Devices"));
+    for (int i = 0; i < count; ++i) {
+        config->setArrayIndex(i);
+        QVariantMap m;
+        for (const QString &key : DEVICE_KEYS)
+            m.insert(key, config->value(key));
+        const Device d = Device::fromMap(m);
         if (!d.location.isEmpty() && !d.control.isEmpty())
             m_devices.append(d);
     }
+    config->endArray();
 }
 
 Backend::~Backend()
@@ -80,24 +100,32 @@ bool Backend::isOnline(int index) const
 
 bool Backend::rememberChoice() const
 {
-    return QSettings().value(QStringLiteral("rememberChoice"), false).toBool();
+    return settings()->value(QStringLiteral("Sharing/RememberChoice"), false).toBool();
 }
 
 void Backend::setRememberChoice(bool on)
 {
-    QSettings settings;
-    settings.setValue(QStringLiteral("rememberChoice"), on);
+    auto config = settings();
+    config->setValue(QStringLiteral("Sharing/RememberChoice"), on);
     if (!on)
-        settings.remove(QStringLiteral("restoreToken"));
+        config->remove(QStringLiteral("Sharing/RestoreToken"));
     Q_EMIT rememberChoiceChanged();
 }
 
 void Backend::save() const
 {
-    QVariantList list;
-    for (const Device &d : m_devices)
-        list.append(d.toMap());
-    QSettings().setValue(QStringLiteral("devices"), list);
+    if (!m_keepDevices)
+        return;
+    auto config = settings();
+    config->remove(QStringLiteral("Devices"));
+    config->beginWriteArray(QStringLiteral("Devices"), int(m_devices.size()));
+    for (int i = 0; i < m_devices.size(); ++i) {
+        config->setArrayIndex(i);
+        const QVariantMap m = m_devices[i].toMap();
+        for (const QString &key : DEVICE_KEYS)
+            config->setValue(key, m.value(key));
+    }
+    config->endArray();
 }
 
 void Backend::setState(const QString &state, const QString &message, bool warning)
@@ -168,7 +196,7 @@ void Backend::cast(int index)
     m_portal = new Portal(this);
     connect(m_portal, &Portal::ready, this, [this](int fd, uint node, const QString &token) {
         if (rememberChoice() && !token.isEmpty())
-            QSettings().setValue(QStringLiteral("restoreToken"), token);
+            settings()->setValue(QStringLiteral("Sharing/RestoreToken"), token);
         startStream(fd, node);
     });
     connect(m_portal, &Portal::failed, this, [this](bool cancelled, const QString &error) {
@@ -180,7 +208,7 @@ void Backend::cast(int index)
         }
     });
     const bool remember = rememberChoice();
-    m_portal->start(remember ? QSettings().value(QStringLiteral("restoreToken")).toString() : QString(), remember);
+    m_portal->start(remember ? settings()->value(QStringLiteral("Sharing/RestoreToken")).toString() : QString(), remember);
 }
 
 void Backend::startStream(int fd, uint node)
