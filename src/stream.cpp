@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "stream.h"
 #include "renderer.h"
 
@@ -7,6 +10,8 @@
 #include <QProcess>
 #include <QTcpSocket>
 
+#include <KLocalizedString>
+
 #include <gst/app/gstappsink.h>
 
 #include <arpa/inet.h>
@@ -14,7 +19,8 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-namespace {
+namespace
+{
 
 constexpr int TS = 188;
 
@@ -24,6 +30,50 @@ constexpr qint64 MAX_BEHIND = 10 * 1024 * 1024;
 
 // Keep the kernel from holding seconds of video on its side of the connection.
 constexpr int SEND_BUFFER = 64 * 1024;
+
+bool hasElement(const char *name)
+{
+    GstElementFactory *factory = gst_element_factory_find(name);
+    if (factory) {
+        gst_object_unref(factory);
+    }
+    return factory != nullptr;
+}
+
+// The first H.264 encoder that is installed. x264 looks best but distributions often leave it out,
+// OpenH264 ships almost everywhere. KTELLY_ENCODER picks one by name, for testing.
+QString videoEncoder(int kbps, int fps)
+{
+    const QByteArray forced = qgetenv("KTELLY_ENCODER");
+    auto wanted = [&](const char *name) {
+        return (forced.isEmpty() || forced == name) && hasElement(name);
+    };
+    if (wanted("x264enc")) {
+        return QStringLiteral(
+                   "x264enc tune=zerolatency speed-preset=veryfast bitrate=%1 key-int-max=%2 "
+                   "! video/x-h264,profile=high,stream-format=byte-stream")
+            .arg(kbps)
+            .arg(fps);
+    }
+    if (wanted("openh264enc")) {
+        return QStringLiteral(
+                   "openh264enc bitrate=%1 rate-control=bitrate complexity=low usage-type=screen gop-size=%2 "
+                   "! video/x-h264,stream-format=byte-stream")
+            .arg(kbps * 1000)
+            .arg(fps);
+    }
+    return {};
+}
+
+QString audioEncoder()
+{
+    for (const char *name : {"fdkaacenc", "avenc_aac", "voaacenc", "faac"}) {
+        if (hasElement(name)) {
+            return QStringLiteral("%1 bitrate=160000").arg(QLatin1String(name));
+        }
+    }
+    return {}; // no AAC encoder: share the picture without sound
+}
 
 } // namespace
 
@@ -51,7 +101,8 @@ QString Stream::pipewireSerial(uint node)
         for (const QJsonValue &v : objects) {
             const QJsonObject o = v.toObject();
             if (o.value(QStringLiteral("id")).toInteger() == node) {
-                const QJsonValue serial = o.value(QStringLiteral("info")).toObject().value(QStringLiteral("props")).toObject().value(QStringLiteral("object.serial"));
+                const QJsonValue serial =
+                    o.value(QStringLiteral("info")).toObject().value(QStringLiteral("props")).toObject().value(QStringLiteral("object.serial"));
                 if (!serial.isUndefined())
                     return QString::number(serial.toInteger());
             }
@@ -68,8 +119,7 @@ QString Stream::localAddressFor(const QString &remote)
     to.sin_family = AF_INET;
     to.sin_port = htons(9);
     QString result;
-    if (fd >= 0 && ::inet_pton(AF_INET, remote.toUtf8().constData(), &to.sin_addr) == 1
-        && ::connect(fd, reinterpret_cast<sockaddr *>(&to), sizeof(to)) == 0) {
+    if (fd >= 0 && ::inet_pton(AF_INET, remote.toUtf8().constData(), &to.sin_addr) == 1 && ::connect(fd, reinterpret_cast<sockaddr *>(&to), sizeof(to)) == 0) {
         sockaddr_in local{};
         socklen_t len = sizeof(local);
         if (::getsockname(fd, reinterpret_cast<sockaddr *>(&local), &len) == 0) {
@@ -88,31 +138,43 @@ bool Stream::start(QString *error)
     const auto &o = m_options;
     QString src;
     if (o.pipewireFd < 0) {
-        src = QStringLiteral("videotestsrc is-live=true pattern=smpte ! clockoverlay time-format=\"%H:%M:%S\" "
-                             "font-desc=\"Sans 120\" halignment=center valignment=center");
+        src = QStringLiteral(
+            "videotestsrc is-live=true pattern=smpte ! clockoverlay time-format=\"%H:%M:%S\" "
+            "font-desc=\"Sans 120\" halignment=center valignment=center");
     } else {
         src = QStringLiteral("pipewiresrc fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 ! videoconvert")
                   .arg(o.pipewireFd)
                   .arg(pipewireSerial(o.pipewireNode));
     }
+    const QString encoder = videoEncoder(o.bitrate, o.fps);
+    if (encoder.isEmpty()) {
+        if (error) {
+            *error = i18n("No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin.");
+        }
+        return false;
+    }
     QString desc = QStringLiteral(
-        "%1 ! videoscale ! videorate ! video/x-raw,width=%2,height=%3,framerate=%4/1,pixel-aspect-ratio=1/1 "
-        "! videoconvert ! video/x-raw,format=I420 ! queue leaky=downstream max-size-buffers=2 "
-        "! x264enc tune=zerolatency speed-preset=veryfast bitrate=%5 key-int-max=%4 "
-        "! video/x-h264,profile=high,stream-format=byte-stream ! h264parse config-interval=-1 ! queue ! mux. "
-        "mpegtsmux name=mux alignment=7 ! appsink name=out sync=false max-buffers=200 drop=true ")
-        .arg(src).arg(o.width).arg(o.height).arg(o.fps).arg(o.bitrate);
-    if (o.audio) {
+                       "%1 ! videoscale ! videorate ! video/x-raw,width=%2,height=%3,framerate=%4/1,pixel-aspect-ratio=1/1 "
+                       "! videoconvert ! video/x-raw,format=I420 ! queue leaky=downstream max-size-buffers=2 "
+                       "! %5 ! h264parse config-interval=-1 ! queue ! mux. "
+                       "mpegtsmux name=mux alignment=7 ! appsink name=out sync=false max-buffers=200 drop=true ")
+                       .arg(src)
+                       .arg(o.width)
+                       .arg(o.height)
+                       .arg(o.fps)
+                       .arg(encoder);
+    if (o.audio && !audioEncoder().isEmpty()) {
         desc += QStringLiteral(
-            "pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true ! audioconvert ! audioresample "
-            "! audio/x-raw,rate=48000,channels=2 ! fdkaacenc bitrate=160000 ! aacparse ! queue ! mux. ");
+                    "pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true ! audioconvert ! audioresample "
+                    "! audio/x-raw,rate=48000,channels=2 ! %1 ! aacparse ! queue ! mux. ")
+                    .arg(audioEncoder());
     }
 
     GError *err = nullptr;
     m_pipeline = gst_parse_launch(desc.toUtf8().constData(), &err);
     if (!m_pipeline || err) {
         if (error)
-            *error = err ? QString::fromUtf8(err->message) : QStringLiteral("Could not build the video pipeline");
+            *error = err ? QString::fromUtf8(err->message) : i18n("Could not build the video pipeline");
         if (err)
             g_error_free(err);
         if (m_pipeline) {
@@ -140,7 +202,7 @@ bool Stream::start(QString *error)
     }
     if (gst_element_set_state(m_pipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
         if (error)
-            *error = QStringLiteral("The video pipeline did not start");
+            *error = i18n("The video pipeline did not start");
         stop();
         return false;
     }
@@ -180,7 +242,12 @@ GstFlowReturn Stream::onSample(GstAppSink *sink, gpointer self)
         gst_buffer_unmap(buf, &map);
         auto *stream = static_cast<Stream *>(self);
         // Hand the data to the Qt thread, where the sockets live.
-        QMetaObject::invokeMethod(stream, [stream, data] { stream->onData(data); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(
+            stream,
+            [stream, data] {
+                stream->onData(data);
+            },
+            Qt::QueuedConnection);
     }
     gst_sample_unref(sample);
     return GST_FLOW_OK;
@@ -190,7 +257,12 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
 {
     if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_EOS) {
         auto *stream = static_cast<Stream *>(self);
-        QMetaObject::invokeMethod(stream, [stream] { Q_EMIT stream->failed(QStringLiteral("Screen sharing ended")); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(
+            stream,
+            [stream] {
+                Q_EMIT stream->failed(i18n("Screen sharing ended"));
+            },
+            Qt::QueuedConnection);
     } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_ERROR) {
         GError *err = nullptr;
         gst_message_parse_error(msg, &err, nullptr);
@@ -198,7 +270,12 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
         if (err)
             g_error_free(err);
         auto *stream = static_cast<Stream *>(self);
-        QMetaObject::invokeMethod(stream, [stream, text] { Q_EMIT stream->failed(text); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(
+            stream,
+            [stream, text] {
+                Q_EMIT stream->failed(text);
+            },
+            Qt::QueuedConnection);
     }
     return G_SOURCE_CONTINUE;
 }
@@ -263,8 +340,12 @@ void Stream::onConnection()
 {
     while (QTcpSocket *socket = m_server.nextPendingConnection()) {
         socket->setParent(this);
-        connect(socket, &QTcpSocket::readyRead, this, [this, socket] { onRequest(socket); });
-        connect(socket, &QTcpSocket::disconnected, this, [this, socket] { dropViewer(socket); });
+        connect(socket, &QTcpSocket::readyRead, this, [this, socket] {
+            onRequest(socket);
+        });
+        connect(socket, &QTcpSocket::disconnected, this, [this, socket] {
+            dropViewer(socket);
+        });
     }
 }
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 
 #include <QHostAddress>
@@ -13,7 +16,7 @@ struct Device {
     QString name;
     QString address;
     QString location; // UPnP description URL
-    QString control;  // AVTransport control URL
+    QString control; // AVTransport control URL
     QString model;
     QString icon;
 
@@ -30,7 +33,10 @@ public:
 
     // Search the whole network for a while. found() fires for each device that answers.
     void search(int seconds);
-    bool searching() const { return m_timer.isActive(); }
+    bool searching() const
+    {
+        return m_timer.isActive();
+    }
 
     // Look up one device typed in by IP. Ends with lookupDone().
     void lookup(const QString &ip);

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "portal.h"
 
 #include <QDBusArgument>
@@ -7,9 +10,12 @@
 #include <QDBusVariant>
 #include <QRandomGenerator>
 
+#include <KLocalizedString>
+
 #include <unistd.h>
 
-namespace {
+namespace
+{
 
 const QString SERVICE = QStringLiteral("org.freedesktop.portal.Desktop");
 const QString PATH = QStringLiteral("/org/freedesktop/portal/desktop");
@@ -48,8 +54,7 @@ QVariant Portal::property(const QString &name) const
 }
 
 // Portal calls answer later with a Response signal on a request object whose path we can predict.
-bool Portal::request(const QString &method, const QVariantList &args, QVariantMap options,
-                     std::function<void(const QVariantMap &)> next)
+bool Portal::request(const QString &method, const QVariantList &args, QVariantMap options, std::function<void(const QVariantMap &)> next)
 {
     const QString token = QStringLiteral("ktelly%1").arg(QRandomGenerator::global()->bounded(1 << 30));
     QString sender = bus().baseService().mid(1);
@@ -76,11 +81,11 @@ void Portal::onResponse(uint code, const QVariantMap &results)
     auto next = std::move(m_next);
     m_next = nullptr;
     if (code == 1) {
-        Q_EMIT failed(true, QStringLiteral("Sharing was cancelled"));
+        Q_EMIT failed(true, i18n("Sharing was cancelled"));
         return;
     }
     if (code != 0) {
-        Q_EMIT failed(false, QStringLiteral("The screen sharing service refused"));
+        Q_EMIT failed(false, i18n("The screen sharing service refused"));
         return;
     }
     if (next)
@@ -92,13 +97,15 @@ void Portal::start(const QString &restoreToken, bool remember)
     const uint types = property(QStringLiteral("AvailableSourceTypes")).toUInt();
     const uint cursors = property(QStringLiteral("AvailableCursorModes")).toUInt();
     if (types == 0) {
-        Q_EMIT failed(false, QStringLiteral("Screen sharing is not available. Is xdg-desktop-portal-kde installed?"));
+        Q_EMIT failed(false, i18n("Screen sharing is not available. Is xdg-desktop-portal-kde installed?"));
         return;
     }
     const uint wanted = (MONITOR | WINDOW | VIRTUAL) & types;
     const uint cursor = (cursors & CURSOR_EMBEDDED) ? CURSOR_EMBEDDED : CURSOR_HIDDEN;
 
-    request(QStringLiteral("CreateSession"), {}, {{QStringLiteral("session_handle_token"), QStringLiteral("ktellysession")}},
+    request(QStringLiteral("CreateSession"),
+            {},
+            {{QStringLiteral("session_handle_token"), QStringLiteral("ktellysession")}},
             [this, wanted, cursor, restoreToken, remember](const QVariantMap &results) {
                 m_session = results.value(QStringLiteral("session_handle")).toString();
                 QVariantMap opts{{QStringLiteral("types"), QVariant::fromValue(wanted)},
@@ -125,7 +132,7 @@ void Portal::start(const QString &restoreToken, bool remember)
                             break;
                         }
                         if (!any) {
-                            Q_EMIT failed(false, QStringLiteral("Nothing was shared"));
+                            Q_EMIT failed(false, i18n("Nothing was shared"));
                             return;
                         }
                         openRemote(node, results.value(QStringLiteral("restore_token")).toString());
@@ -145,6 +152,13 @@ void Portal::openRemote(uint node, const QString &token)
     }
     const auto fd = reply.arguments().first().value<QDBusUnixFileDescriptor>();
     Q_EMIT ready(::dup(fd.fileDescriptor()), node, token);
+}
+
+void Portal::registerApp(const QString &appId)
+{
+    auto msg = QDBusMessage::createMethodCall(SERVICE, PATH, QStringLiteral("org.freedesktop.host.portal.Registry"), QStringLiteral("Register"));
+    msg.setArguments({appId, QVariantMap{}});
+    bus().call(msg, QDBus::Block, 3000); // older portals lack this; they find the name another way
 }
 
 void Portal::close()

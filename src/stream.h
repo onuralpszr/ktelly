@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 
 #include <QByteArray>
@@ -11,12 +14,12 @@
 class QTcpSocket;
 
 struct StreamOptions {
-    int pipewireFd = -1;  // -1 means a test pattern with a clock
+    int pipewireFd = -1; // -1 means a test pattern with a clock
     uint pipewireNode = 0;
     int width = 1920;
     int height = 1080;
     int fps = 30;
-    int bitrate = 6000;   // kbit/s
+    int bitrate = 6000; // kbit/s
     bool audio = true;
 };
 
@@ -31,8 +34,14 @@ public:
 
     bool start(QString *error);
     void stop();
-    quint16 port() const { return m_server.serverPort(); }
-    int viewerCount() const { return int(m_viewers.size()); }
+    quint16 port() const
+    {
+        return m_server.serverPort();
+    }
+    int viewerCount() const
+    {
+        return int(m_viewers.size());
+    }
 
     static QString pipewireSerial(uint node);
     static QString localAddressFor(const QString &remote);

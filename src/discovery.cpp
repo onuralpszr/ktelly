@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "discovery.h"
 
 #include <QNetworkReply>
@@ -6,7 +9,8 @@
 
 #include <functional>
 
-namespace {
+namespace
+{
 
 const QHostAddress SSDP_GROUP(QStringLiteral("239.255.255.250"));
 constexpr quint16 SSDP_PORT = 1900;
@@ -14,9 +18,9 @@ const QByteArray AVTRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1";
 
 // Common description URLs for TVs that do not answer SSDP sent straight to them.
 const QList<QPair<int, QString>> KNOWN_PORTS = {
-    {9197, QStringLiteral("/dmr")},                      // Samsung
-    {7676, QStringLiteral("/smp_4_")},                   // older Samsung
-    {1157, QStringLiteral("/")},                         // LG
+    {9197, QStringLiteral("/dmr")}, // Samsung
+    {7676, QStringLiteral("/smp_4_")}, // older Samsung
+    {1157, QStringLiteral("/")}, // LG
     {49152, QStringLiteral("/description.xml")},
     {52235, QStringLiteral("/dmr/SamsungMRDesc.xml")},
     {1400, QStringLiteral("/xml/device_description.xml")}, // Sonos
@@ -68,7 +72,7 @@ bool parseDescription(const QByteArray &xml, const QUrl &base, Device &dev)
         }
     }
     if (!manufacturer.isEmpty() && !dev.model.startsWith(manufacturer))
-        dev.model = (manufacturer + QLatin1Char(' ') + dev.model).trimmed();
+        dev.model = QString(manufacturer + QLatin1Char(' ') + dev.model).trimmed();
     dev.icon = pickIcon(dev.name + QLatin1Char(' ') + dev.model);
     if (dev.name.isEmpty())
         dev.name = base.host();
@@ -143,8 +147,8 @@ Discovery::Discovery(QObject *parent)
 void Discovery::sendQuery(const QHostAddress &to)
 {
     const QString host = to == SSDP_GROUP ? QStringLiteral("239.255.255.250") : to.toString();
-    const QByteArray query = "M-SEARCH * HTTP/1.1\r\nHOST: " + host.toUtf8()
-        + ":1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n";
+    const QByteArray query =
+        "M-SEARCH * HTTP/1.1\r\nHOST: " + host.toUtf8() + ":1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n";
     m_socket.writeDatagram(query, to, SSDP_PORT);
 }
 

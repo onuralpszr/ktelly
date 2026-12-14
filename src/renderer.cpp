@@ -1,10 +1,14 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "renderer.h"
 
 #include <QNetworkReply>
 #include <QUrl>
 #include <QXmlStreamReader>
 
-namespace {
+namespace
+{
 
 const QString AVT = QStringLiteral("urn:schemas-upnp-org:service:AVTransport:1");
 
@@ -47,11 +51,11 @@ Renderer::Renderer(const QString &controlUrl, QObject *parent)
 void Renderer::call(const QString &action, const QString &args, std::function<void(bool, const QString &)> next)
 {
     const QString body = QStringLiteral(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
-        "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" "
-        "s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\">"
-        "<s:Body><u:%1 xmlns:u=\"%2\"><InstanceID>0</InstanceID>%3</u:%1></s:Body></s:Envelope>")
-        .arg(action, AVT, args);
+                             "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                             "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+                             "s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\">"
+                             "<s:Body><u:%1 xmlns:u=\"%2\"><InstanceID>0</InstanceID>%3</u:%1></s:Body></s:Envelope>")
+                             .arg(action, AVT, args);
 
     QNetworkRequest req{QUrl(m_control)};
     req.setTransferTimeout(8000);
@@ -74,14 +78,13 @@ void Renderer::call(const QString &action, const QString &args, std::function<vo
 void Renderer::play(const QString &url, const QString &title)
 {
     const QString meta = QStringLiteral(
-        "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" "
-        "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">"
-        "<item id=\"ktelly\" parentID=\"0\" restricted=\"1\"><dc:title>%1</dc:title>"
-        "<upnp:class>object.item.videoItem</upnp:class>"
-        "<res protocolInfo=\"http-get:*:%2:%3\">%4</res></item></DIDL-Lite>")
-        .arg(escaped(title), QLatin1String(mime()), QLatin1String(features()), escaped(url));
-    const QString setArgs = QStringLiteral("<CurrentURI>%1</CurrentURI><CurrentURIMetaData>%2</CurrentURIMetaData>")
-                                .arg(escaped(url), escaped(meta));
+                             "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" "
+                             "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">"
+                             "<item id=\"ktelly\" parentID=\"0\" restricted=\"1\"><dc:title>%1</dc:title>"
+                             "<upnp:class>object.item.videoItem</upnp:class>"
+                             "<res protocolInfo=\"http-get:*:%2:%3\">%4</res></item></DIDL-Lite>")
+                             .arg(escaped(title), QLatin1String(mime()), QLatin1String(features()), escaped(url));
+    const QString setArgs = QStringLiteral("<CurrentURI>%1</CurrentURI><CurrentURIMetaData>%2</CurrentURIMetaData>").arg(escaped(url), escaped(meta));
 
     // Stop first and ignore its answer: a screen that plays nothing may refuse it.
     call(QStringLiteral("Stop"), {}, [this, setArgs](bool, const QString &) {
@@ -99,5 +102,5 @@ void Renderer::play(const QString &url, const QString &title)
 
 void Renderer::stop()
 {
-    call(QStringLiteral("Stop"), {}, [](bool, const QString &) {});
+    call(QStringLiteral("Stop"), {}, [](bool, const QString &) { });
 }

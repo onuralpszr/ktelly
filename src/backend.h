@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 
 #include "discovery.h"
@@ -20,6 +23,7 @@ class Backend : public QObject
     Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     Q_PROPERTY(QString message READ message NOTIFY stateChanged)
+    Q_PROPERTY(bool messageIsWarning READ messageIsWarning NOTIFY stateChanged)
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
     Q_PROPERTY(bool rememberChoice READ rememberChoice WRITE setRememberChoice NOTIFY rememberChoiceChanged)
 
@@ -28,18 +32,43 @@ public:
     ~Backend() override;
 
     QVariantList devices() const;
-    int deviceCount() const { return int(m_devices.size()); }
-    Device device(int index) const { return m_devices.value(index); }
+    int deviceCount() const
+    {
+        return int(m_devices.size());
+    }
+    Device device(int index) const
+    {
+        return m_devices.value(index);
+    }
     bool isOnline(int index) const;
-    bool searching() const { return m_discovery.searching(); }
-    QString state() const { return m_state; }
-    QString message() const { return m_message; }
-    QString deviceName() const { return m_current.name; }
+    bool searching() const
+    {
+        return m_discovery.searching();
+    }
+    QString state() const
+    {
+        return m_state;
+    }
+    QString message() const
+    {
+        return m_message;
+    }
+    bool messageIsWarning() const
+    {
+        return m_warning;
+    }
+    QString deviceName() const
+    {
+        return m_current.name;
+    }
     bool rememberChoice() const;
     void setRememberChoice(bool on);
 
     // Used by --test: stream a test pattern instead of asking for the screen.
-    void setTestPattern(bool on) { m_testPattern = on; }
+    void setTestPattern(bool on)
+    {
+        m_testPattern = on;
+    }
 
 public Q_SLOTS:
     void search();
@@ -59,7 +88,7 @@ Q_SIGNALS:
 private:
     void addDevice(const Device &dev);
     void save() const;
-    void setState(const QString &state, const QString &message = {});
+    void setState(const QString &state, const QString &message = {}, bool warning = false);
     void startStream(int fd, uint node);
     void fail(const QString &message);
     void cleanup();
@@ -69,6 +98,7 @@ private:
     QSet<QString> m_online; // locations that answered in this session
     QString m_state = QStringLiteral("idle"); // idle, picking, connecting, casting
     QString m_message;
+    bool m_warning = false;
     Device m_current;
     QPointer<Portal> m_portal;
     QPointer<Stream> m_stream;
