@@ -1,0 +1,259 @@
+#include "backend.h"
+#include "portal.h"
+#include "renderer.h"
+#include "stream.h"
+
+#include <QSettings>
+#include <QUrl>
+
+namespace {
+
+constexpr int SEARCH_SECONDS = 20;
+// The screen may close and reopen the stream while it starts, so wait before calling it gone.
+constexpr int GONE_AFTER_MS = 8000;
+
+QString hostOf(const QString &text)
+{
+    const QString t = text.trimmed();
+    const QUrl url = QUrl::fromUserInput(t.contains(QLatin1String("://")) ? t : QStringLiteral("http://") + t);
+    return url.host().isEmpty() ? t : url.host();
+}
+
+} // namespace
+
+Backend::Backend(QObject *parent)
+    : QObject(parent)
+{
+    connect(&m_discovery, &Discovery::found, this, &Backend::addDevice);
+    connect(&m_discovery, &Discovery::searchingChanged, this, &Backend::searchingChanged);
+    connect(&m_discovery, &Discovery::lookupDone, this, [this](bool ok, const Device &dev, const QString &ip) {
+        if (ok) {
+            addDevice(dev);
+            setState(m_state);
+        } else {
+            setState(m_state, QStringLiteral("Nothing answered at %1. Check the address and that the device is on.").arg(ip));
+        }
+    });
+
+    m_gone.setSingleShot(true);
+    m_gone.setInterval(GONE_AFTER_MS);
+    connect(&m_gone, &QTimer::timeout, this, [this] {
+        if (m_state == QLatin1String("casting"))
+            fail(QStringLiteral("%1 stopped playing").arg(m_current.name));
+    });
+
+    // Devices from earlier sessions show up at once, so the tray works before a search ends.
+    QSettings settings;
+    for (const QVariant &v : settings.value(QStringLiteral("devices")).toList()) {
+        const Device d = Device::fromMap(v.toMap());
+        if (!d.location.isEmpty() && !d.control.isEmpty())
+            m_devices.append(d);
+    }
+}
+
+Backend::~Backend()
+{
+    cleanup();
+}
+
+QVariantList Backend::devices() const
+{
+    QVariantList list;
+    for (const Device &d : m_devices) {
+        QVariantMap m = d.toMap();
+        m.insert(QStringLiteral("online"), m_online.contains(d.location));
+        list.append(m);
+    }
+    return list;
+}
+
+bool Backend::isOnline(int index) const
+{
+    return index >= 0 && index < m_devices.size() && m_online.contains(m_devices[index].location);
+}
+
+bool Backend::rememberChoice() const
+{
+    return QSettings().value(QStringLiteral("rememberChoice"), false).toBool();
+}
+
+void Backend::setRememberChoice(bool on)
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("rememberChoice"), on);
+    if (!on)
+        settings.remove(QStringLiteral("restoreToken"));
+    Q_EMIT rememberChoiceChanged();
+}
+
+void Backend::save() const
+{
+    QVariantList list;
+    for (const Device &d : m_devices)
+        list.append(d.toMap());
+    QSettings().setValue(QStringLiteral("devices"), list);
+}
+
+void Backend::setState(const QString &state, const QString &message)
+{
+    m_state = state;
+    m_message = message;
+    Q_EMIT stateChanged();
+}
+
+void Backend::search()
+{
+    if (m_discovery.searching())
+        return;
+    m_online.clear();
+    Q_EMIT devicesChanged();
+    m_discovery.search(SEARCH_SECONDS);
+}
+
+void Backend::addDevice(const Device &dev)
+{
+    m_online.insert(dev.location);
+    for (Device &d : m_devices) {
+        // The same device may come back with a new address or port, so match on name and model too.
+        if (d.location == dev.location || (d.name == dev.name && d.model == dev.model)) {
+            m_online.remove(d.location);
+            d = dev;
+            m_online.insert(dev.location);
+            save();
+            Q_EMIT devicesChanged();
+            return;
+        }
+    }
+    m_devices.append(dev);
+    save();
+    Q_EMIT devicesChanged();
+}
+
+void Backend::addAddress(const QString &text)
+{
+    const QString host = hostOf(text);
+    if (host.isEmpty())
+        return;
+    setState(m_state, QStringLiteral("Checking %1...").arg(host));
+    m_discovery.lookup(host);
+}
+
+void Backend::forget(int index)
+{
+    if (index < 0 || index >= m_devices.size())
+        return;
+    m_online.remove(m_devices.takeAt(index).location);
+    save();
+    Q_EMIT devicesChanged();
+}
+
+void Backend::cast(int index)
+{
+    if (m_state != QLatin1String("idle") || index < 0 || index >= m_devices.size())
+        return;
+    m_current = m_devices[index];
+
+    if (m_testPattern) {
+        startStream(-1, 0);
+        return;
+    }
+    setState(QStringLiteral("picking"), QStringLiteral("Choose what to show on %1").arg(m_current.name));
+    m_portal = new Portal(this);
+    connect(m_portal, &Portal::ready, this, [this](int fd, uint node, const QString &token) {
+        if (rememberChoice() && !token.isEmpty())
+            QSettings().setValue(QStringLiteral("restoreToken"), token);
+        startStream(fd, node);
+    });
+    connect(m_portal, &Portal::failed, this, [this](bool cancelled, const QString &error) {
+        if (cancelled) {
+            cleanup();
+            setState(QStringLiteral("idle"));
+        } else {
+            fail(QStringLiteral("Screen sharing failed: %1").arg(error));
+        }
+    });
+    const bool remember = rememberChoice();
+    m_portal->start(remember ? QSettings().value(QStringLiteral("restoreToken")).toString() : QString(), remember);
+}
+
+void Backend::startStream(int fd, uint node)
+{
+    setState(QStringLiteral("connecting"), QStringLiteral("Connecting to %1...").arg(m_current.name));
+
+    StreamOptions options;
+    options.pipewireFd = fd;
+    options.pipewireNode = node;
+    options.audio = true;
+    m_stream = new Stream(options, this);
+    connect(m_stream, &Stream::failed, this, [this](const QString &error) { fail(error); });
+    connect(m_stream, &Stream::viewerOpened, &m_gone, qOverload<>(&QTimer::stop));
+    connect(m_stream, &Stream::viewerClosed, this, [this] {
+        if (m_stream && m_stream->viewerCount() == 0)
+            m_gone.start();
+    });
+
+    QString error;
+    if (!m_stream->start(&error)) {
+        fail(QStringLiteral("Could not start the video: %1").arg(error));
+        return;
+    }
+    const QString local = Stream::localAddressFor(m_current.address);
+    if (local.isEmpty()) {
+        fail(QStringLiteral("%1 is not reachable from this computer").arg(m_current.name));
+        return;
+    }
+    const QString url = QStringLiteral("http://%1:%2/screen.ts").arg(local).arg(m_stream->port());
+    qInfo("streaming at %s", qPrintable(url));
+
+    m_renderer = new Renderer(m_current.control, this);
+    connect(m_renderer, &Renderer::done, this, [this](bool ok, const QString &error) {
+        if (!ok) {
+            fail(QStringLiteral("%1 did not start playing: %2").arg(m_current.name, error));
+            return;
+        }
+        setState(QStringLiteral("casting"), QStringLiteral("Showing on %1").arg(m_current.name));
+        // If the screen never opens the stream, treat it like it stopped.
+        if (m_stream && m_stream->viewerCount() == 0)
+            m_gone.start();
+    });
+    m_renderer->play(url, QStringLiteral("Ktelly"));
+}
+
+void Backend::fail(const QString &message)
+{
+    qWarning("%s", qPrintable(message));
+    if (m_renderer)
+        m_renderer->stop();
+    cleanup();
+    setState(QStringLiteral("idle"), message);
+    Q_EMIT notify(QStringLiteral("Ktelly"), message);
+}
+
+void Backend::stop()
+{
+    if (m_state == QLatin1String("idle"))
+        return;
+    if (m_renderer)
+        m_renderer->stop();
+    cleanup();
+    setState(QStringLiteral("idle"));
+}
+
+void Backend::cleanup()
+{
+    m_gone.stop();
+    if (m_stream) {
+        m_stream->stop();
+        m_stream->deleteLater();
+    }
+    if (m_portal) {
+        m_portal->close();
+        m_portal->deleteLater();
+    }
+    // The renderer lives a moment longer so its Stop call can finish.
+    if (m_renderer) {
+        Renderer *r = m_renderer;
+        QTimer::singleShot(10000, r, &QObject::deleteLater);
+        m_renderer = nullptr;
+    }
+}

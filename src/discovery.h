@@ -1,0 +1,58 @@
+#pragma once
+
+#include <QHostAddress>
+#include <QNetworkAccessManager>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+#include <QUdpSocket>
+#include <QVariantMap>
+
+// A screen we can play to over the home network (a DLNA media renderer).
+struct Device {
+    QString name;
+    QString address;
+    QString location; // UPnP description URL
+    QString control;  // AVTransport control URL
+    QString model;
+    QString icon;
+
+    QVariantMap toMap() const;
+    static Device fromMap(const QVariantMap &m);
+};
+
+// Finds media renderers with SSDP and reads their descriptions.
+class Discovery : public QObject
+{
+    Q_OBJECT
+public:
+    explicit Discovery(QObject *parent = nullptr);
+
+    // Search the whole network for a while. found() fires for each device that answers.
+    void search(int seconds);
+    bool searching() const { return m_timer.isActive(); }
+
+    // Look up one device typed in by IP. Ends with lookupDone().
+    void lookup(const QString &ip);
+
+    // Fetch and read a description URL. Ends with described().
+    void describe(const QString &location, const QString &address);
+
+Q_SIGNALS:
+    void found(const Device &device);
+    void searchingChanged();
+    void lookupDone(bool ok, const Device &device, const QString &ip);
+
+private:
+    void sendQuery(const QHostAddress &to);
+    void readReplies();
+    void probePorts(const QString &ip, int index);
+
+    QUdpSocket m_socket;
+    QTimer m_timer;
+    QTimer m_resend;
+    QNetworkAccessManager m_net;
+    QSet<QString> m_seen;
+    QString m_lookupIp;
+    QTimer m_lookupTimer;
+};

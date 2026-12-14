@@ -1,0 +1,78 @@
+#pragma once
+
+#include "discovery.h"
+
+#include <QObject>
+#include <QPointer>
+#include <QSet>
+#include <QTimer>
+#include <QVariantList>
+
+class Portal;
+class Renderer;
+class Stream;
+
+// Everything the window and the tray share: the device list and the casting state.
+class Backend : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
+    Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
+    Q_PROPERTY(QString state READ state NOTIFY stateChanged)
+    Q_PROPERTY(QString message READ message NOTIFY stateChanged)
+    Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
+    Q_PROPERTY(bool rememberChoice READ rememberChoice WRITE setRememberChoice NOTIFY rememberChoiceChanged)
+
+public:
+    explicit Backend(QObject *parent = nullptr);
+    ~Backend() override;
+
+    QVariantList devices() const;
+    int deviceCount() const { return int(m_devices.size()); }
+    Device device(int index) const { return m_devices.value(index); }
+    bool isOnline(int index) const;
+    bool searching() const { return m_discovery.searching(); }
+    QString state() const { return m_state; }
+    QString message() const { return m_message; }
+    QString deviceName() const { return m_current.name; }
+    bool rememberChoice() const;
+    void setRememberChoice(bool on);
+
+    // Used by --test: stream a test pattern instead of asking for the screen.
+    void setTestPattern(bool on) { m_testPattern = on; }
+
+public Q_SLOTS:
+    void search();
+    void addAddress(const QString &text);
+    void forget(int index);
+    void cast(int index);
+    void stop();
+
+Q_SIGNALS:
+    void devicesChanged();
+    void searchingChanged();
+    void stateChanged();
+    void rememberChoiceChanged();
+    // Something the user should hear about even when the window is closed.
+    void notify(const QString &title, const QString &text);
+
+private:
+    void addDevice(const Device &dev);
+    void save() const;
+    void setState(const QString &state, const QString &message = {});
+    void startStream(int fd, uint node);
+    void fail(const QString &message);
+    void cleanup();
+
+    Discovery m_discovery;
+    QList<Device> m_devices;
+    QSet<QString> m_online; // locations that answered in this session
+    QString m_state = QStringLiteral("idle"); // idle, picking, connecting, casting
+    QString m_message;
+    Device m_current;
+    QPointer<Portal> m_portal;
+    QPointer<Stream> m_stream;
+    QPointer<Renderer> m_renderer;
+    QTimer m_gone; // fires when the screen stopped reading for a while
+    bool m_testPattern = false;
+};
