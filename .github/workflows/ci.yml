@@ -1,0 +1,118 @@
+# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-License-Identifier: CC0-1.0
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reuse:
+    name: License check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: fsfe/reuse-action@v6
+
+  build:
+    name: Build and test on Fedora
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install tools
+        run: |
+          dnf -y install --setopt=install_weak_deps=False git rpm-build dnf-plugins-core
+      - uses: actions/checkout@v7
+      - name: Install build dependencies
+        run: |
+          dnf -y builddep packaging/rpm/ktelly.spec
+          dnf -y install --enablerepo=fedora-cisco-openh264 \
+            clang-tools-extra appstream desktop-file-utils python3 ffmpeg-free \
+            gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-openh264
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo || cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - name: Build
+        run: cmake --build build -j
+      - name: Check formatting
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake --build build --target clang-format
+          git diff --exit-code
+      - name: Check AppStream and desktop files
+        run: |
+          appstreamcli validate --no-net packaging/io.github.ktelly.metainfo.xml
+          desktop-file-validate packaging/io.github.ktelly.desktop
+      - name: Share a test picture to a pretend TV
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: tests/smoke-test.sh build/bin/ktelly
+
+  rpm:
+    name: RPM on ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Fedora
+            image: fedora:latest
+          - name: openSUSE Tumbleweed
+            image: opensuse/tumbleweed
+    steps:
+      - name: Install tools
+        run: |
+          if command -v dnf >/dev/null; then
+            dnf -y install git rpm-build rpmlint dnf-plugins-core
+          else
+            zypper -n install git rpm-build rpmlint tar gzip
+          fi
+      - uses: actions/checkout@v7
+      - name: Install build dependencies
+        run: |
+          if command -v dnf >/dev/null; then
+            dnf -y builddep packaging/rpm/ktelly.spec
+          else
+            rpmspec -q --buildrequires packaging/rpm/ktelly.spec | xargs -d '\n' zypper -n install
+          fi
+      - name: Build the RPM
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          version=$(rpmspec -q --srpm --qf '%{version}' packaging/rpm/ktelly.spec)
+          mkdir -p ~/rpmbuild/SOURCES
+          git archive --prefix="ktelly-$version/" -o ~/rpmbuild/SOURCES/ktelly-$version.tar.gz HEAD
+          rpmbuild -ba packaging/rpm/ktelly.spec
+      - name: rpmlint
+        run: rpmlint packaging/rpm/ktelly.spec ~/rpmbuild/RPMS/*/ktelly-*.rpm ~/rpmbuild/SRPMS/*.rpm
+      - name: Collect packages
+        run: |
+          mkdir -p dist
+          cp ~/rpmbuild/RPMS/*/ktelly-*.rpm ~/rpmbuild/SRPMS/*.rpm dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rpm-${{ matrix.name == 'Fedora' && 'fedora' || 'opensuse' }}
+          path: dist/*.rpm
+
+  flatpak:
+    name: Flatpak
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v7
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: ktelly.flatpak
+          manifest-path: packaging/flatpak/io.github.ktelly.yml
+          cache-key: flatpak-builder-${{ github.sha }}

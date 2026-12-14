@@ -23,6 +23,7 @@ target_link_libraries(ktelly PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::DBus
     KF6::CoreAddons KF6::I18n KF6::I18nQml KF6::StatusNotifierItem
     PkgConfig::GST
+    PkgConfig::PIPEWIRE
 )
 
 install(TARGETS ktelly ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

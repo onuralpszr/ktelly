@@ -1,11 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-License-Identifier: CC0-1.0
 [Desktop Entry]
 Type=Application
 Name=Ktelly
 GenericName=Screen Sharing
 Comment=Share your screen to a TV or another display on your network
 Exec=ktelly
-Icon=video-display
+Icon=io.github.ktelly
 Terminal=false
-Categories=Qt;KDE;Network;AudioVideo;
+Categories=Qt;KDE;AudioVideo;Video;
 Keywords=cast;mirror;screen;tv;dlna;display;share;
 StartupNotify=true

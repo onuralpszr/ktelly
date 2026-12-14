@@ -28,6 +28,7 @@ set_package_properties(KF6Kirigami PROPERTIES TYPE RUNTIME DESCRIPTION "Used by 
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GST REQUIRED IMPORTED_TARGET gstreamer-1.0 gstreamer-app-1.0)
+pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
 
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
@@ -36,6 +37,7 @@ add_subdirectory(src)
 
 install(FILES packaging/io.github.ktelly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES packaging/io.github.ktelly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
+install(FILES packaging/io.github.ktelly.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/po)
     ki18n_install(po)

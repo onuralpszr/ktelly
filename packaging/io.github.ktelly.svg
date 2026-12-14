@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- SPDX-FileCopyrightText: 2026 Ktelly contributors -->
+  <!-- SPDX-License-Identifier: CC0-1.0 -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3daee9"/>
+      <stop offset="1" stop-color="#1d7cc4"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="18" width="108" height="72" rx="8" fill="#232629"/>
+  <rect x="16" y="24" width="96" height="60" rx="4" fill="url(#body)"/>
+  <rect x="50" y="94" width="28" height="8" rx="2" fill="#4d4d4d"/>
+  <rect x="36" y="102" width="56" height="8" rx="4" fill="#232629"/>
+  <g fill="none" stroke="#fcfcfc" stroke-width="6" stroke-linecap="round">
+    <path d="M30 70 a6 6 0 0 1 6 6"/>
+    <path d="M30 58 a18 18 0 0 1 18 18"/>
+    <path d="M30 46 a30 30 0 0 1 30 30"/>
+  </g>
+  <circle cx="30" cy="76" r="4" fill="#fcfcfc"/>
+</svg>
