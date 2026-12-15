@@ -194,7 +194,7 @@ If a device does not show up or will not play, run Telly in debug mode and try a
 telly --debug
 ```
 
-This closes a Telly that is already running first. You can also turn on **Save a debug log** in Settings or in the tray menu; the notification that follows has a button to open the folder. Either way Telly logs everything it does and saves it to `~/.local/state/telly/telly.log`. Each TV also gets a file of its own next to it, like `telly-Living Room TV.log`, with only the lines from sharing to that TV. Attach that file to a [new issue](https://github.com/onuralpszr/telly/issues). `telly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
+This closes a Telly that is already running first. You can also turn on **Save a debug log** in Settings or in the tray menu; the notification that follows has a button to open the folder. Either way Telly logs everything it does and saves it to `~/.local/state/telly/`, in a file named after the time Telly started, like `telly-2026-12-16_22-38-59.log`. Each TV also gets a file of its own next to it, like `telly-2026-12-16_22-38-59-Living Room TV.log`, with only the lines from sharing to that TV. Logs older than two weeks are deleted. Attach that file to a [new issue](https://github.com/onuralpszr/telly/issues). `telly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
 
 The log holds the names and addresses of devices on your home network, so look it over before you share it.
 

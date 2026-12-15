@@ -12,7 +12,6 @@
 #include <QMutex>
 #include <QProcess>
 #include <QRegularExpression>
-#include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -32,7 +31,27 @@ QMutex logMutex;
 QtMessageHandler previousHandler = nullptr;
 QString currentDevice; // guarded by logMutex
 QFile *deviceFile = nullptr; // the log of the device being shared to, guarded by logMutex
-QSet<QString> startedDeviceFiles; // cleared once per run, then added to
+
+// Every run of Telly writes logs of its own, named after the time it started, so a new run
+// never writes over the log of an earlier one.
+QString runStamp()
+{
+    static const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss"));
+    return stamp;
+}
+
+// Logs older than this are deleted when a new log starts.
+constexpr int KEEP_LOGS_DAYS = 14;
+
+void removeOldLogs(const QString &folder)
+{
+    const QDateTime oldest = QDateTime::currentDateTime().addDays(-KEEP_LOGS_DAYS);
+    const QFileInfoList logs = QDir(folder).entryInfoList({QStringLiteral("telly*.log")}, QDir::Files);
+    for (const QFileInfo &log : logs) {
+        if (log.lastModified() < oldest)
+            QFile::remove(log.absoluteFilePath());
+    }
+}
 
 void writeToLog(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
@@ -70,26 +89,19 @@ void DebugLog::setDevice(const QString &name, const QString &address)
     if (!logFile || name.isEmpty())
         return;
     // Each device also gets a file of its own, next to the main log, so logs of different TVs
-    // can be sent separately. It is cleared the first time in a run, then added to.
+    // can be sent separately.
     QString safe = name;
     safe.replace(QRegularExpression(QStringLiteral("[^\\w .-]+")), QStringLiteral(" "));
     safe = safe.simplified();
     if (safe.isEmpty())
         safe = address;
-    const QString file = QFileInfo(path()).absolutePath() + QStringLiteral("/telly-") + safe + QStringLiteral(".log");
+    const QString file = QFileInfo(path()).absolutePath() + QStringLiteral("/telly-%1-%2.log").arg(runStamp(), safe);
     auto *f = new QFile(file);
-    const bool first = !startedDeviceFiles.contains(file);
-    if (!f->open(QIODevice::WriteOnly | QIODevice::Text | (first ? QIODevice::Truncate : QIODevice::Append))) {
+    if (!f->open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append)) {
         delete f;
         return;
     }
-    startedDeviceFiles.insert(file);
     deviceFile = f;
-}
-
-QString DebugLog::deviceLogPattern()
-{
-    return QFileInfo(path()).absolutePath() + QStringLiteral("/telly-*.log");
 }
 
 QString DebugLog::path()
@@ -99,7 +111,7 @@ QString DebugLog::path()
 #else
     const auto location = QStandardPaths::GenericCacheLocation;
 #endif
-    return QStandardPaths::writableLocation(location) + QStringLiteral("/telly/telly.log");
+    return QStandardPaths::writableLocation(location) + QStringLiteral("/telly/telly-%1.log").arg(runStamp());
 }
 
 QString DebugLog::start()
@@ -110,8 +122,9 @@ QString DebugLog::start()
 
     const QString file = path();
     QDir().mkpath(QFileInfo(file).absolutePath());
+    removeOldLogs(QFileInfo(file).absolutePath());
     auto *f = new QFile(file);
-    if (!f->open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+    if (!f->open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
         delete f;
         return {};
     }
