@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC0-1.0
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/ktelly-banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/ktelly-banner-light.svg">
-  <img src="assets/ktelly-banner-light.svg" width="560" alt="Ktelly — Share your screen to a TV or display from KDE Plasma">
+  <img src="assets/ktelly-banner-light.svg" width="560" alt="Ktelly, share your screen to a TV or display from KDE Plasma">
 </picture>
 
 <br>
