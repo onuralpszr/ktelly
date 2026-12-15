@@ -11,6 +11,8 @@
 #include <QFileInfo>
 #include <QMutex>
 #include <QProcess>
+#include <QRegularExpression>
+#include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -29,6 +31,8 @@ QFile *logFile = nullptr;
 QMutex logMutex;
 QtMessageHandler previousHandler = nullptr;
 QString currentDevice; // guarded by logMutex
+QFile *deviceFile = nullptr; // the log of the device being shared to, guarded by logMutex
+QSet<QString> startedDeviceFiles; // cleared once per run, then added to
 
 void writeToLog(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
@@ -45,6 +49,10 @@ void writeToLog(QtMsgType type, const QMessageLogContext &context, const QString
                                           message);
             logFile->write(line.toUtf8());
             logFile->flush();
+            if (deviceFile) {
+                deviceFile->write(line.toUtf8());
+                deviceFile->flush();
+            }
         }
     }
     if (previousHandler)
@@ -53,10 +61,35 @@ void writeToLog(QtMsgType type, const QMessageLogContext &context, const QString
 
 } // namespace
 
-void DebugLog::setDevice(const QString &device)
+void DebugLog::setDevice(const QString &name, const QString &address)
 {
     QMutexLocker lock(&logMutex);
-    currentDevice = device;
+    currentDevice = name.isEmpty() ? QString() : name + QLatin1Char(' ') + address;
+    delete deviceFile;
+    deviceFile = nullptr;
+    if (!logFile || name.isEmpty())
+        return;
+    // Each device also gets a file of its own, next to the main log, so logs of different TVs
+    // can be sent separately. It is cleared the first time in a run, then added to.
+    QString safe = name;
+    safe.replace(QRegularExpression(QStringLiteral("[^\\w .-]+")), QStringLiteral(" "));
+    safe = safe.simplified();
+    if (safe.isEmpty())
+        safe = address;
+    const QString file = QFileInfo(path()).absolutePath() + QStringLiteral("/ktelly-") + safe + QStringLiteral(".log");
+    auto *f = new QFile(file);
+    const bool first = !startedDeviceFiles.contains(file);
+    if (!f->open(QIODevice::WriteOnly | QIODevice::Text | (first ? QIODevice::Truncate : QIODevice::Append))) {
+        delete f;
+        return;
+    }
+    startedDeviceFiles.insert(file);
+    deviceFile = f;
+}
+
+QString DebugLog::deviceLogPattern()
+{
+    return QFileInfo(path()).absolutePath() + QStringLiteral("/ktelly-*.log");
 }
 
 QString DebugLog::path()
@@ -100,6 +133,8 @@ void DebugLog::stop()
     QMutexLocker lock(&logMutex);
     delete logFile;
     logFile = nullptr;
+    delete deviceFile;
+    deviceFile = nullptr;
 }
 
 bool DebugLog::isOn()

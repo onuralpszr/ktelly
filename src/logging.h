@@ -29,8 +29,12 @@ bool isOn();
 void showInFileManager();
 
 // Puts the device being shared to, like [Salon TV 192.168.2.232], in front of every line
-// until it is cleared, so lines from different TVs can be told apart. Empty clears it.
-void setDevice(const QString &device);
+// until it is cleared, so lines from different TVs can be told apart. The lines also go to a
+// file of the device's own, like ktelly-Salon TV.log next to the main log. Empty clears it.
+void setDevice(const QString &name, const QString &address = {});
+
+// Where the logs of each device go, as a file name pattern.
+QString deviceLogPattern();
 
 // Sends GStreamer warnings, and more detail about screen capture, to the debug log.
 void forwardGStreamer();

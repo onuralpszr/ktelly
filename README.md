@@ -164,7 +164,7 @@ If a device does not show up or will not play, run Ktelly in debug mode and try 
 ktelly --debug
 ```
 
-This closes a Ktelly that is already running first. You can also turn on **Save a debug log** in Settings or in the tray menu; the notification that follows has a button to open the folder. Either way Ktelly logs everything it does and saves it to `~/.local/state/ktelly/ktelly.log`. Attach that file to a [new issue](https://github.com/onuralpszr/ktelly/issues). `ktelly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
+This closes a Ktelly that is already running first. You can also turn on **Save a debug log** in Settings or in the tray menu; the notification that follows has a button to open the folder. Either way Ktelly logs everything it does and saves it to `~/.local/state/ktelly/ktelly.log`. Each TV also gets a file of its own next to it, like `ktelly-Living Room TV.log`, with only the lines from sharing to that TV. Attach that file to a [new issue](https://github.com/onuralpszr/ktelly/issues). `ktelly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
 
 The log holds the names and addresses of devices on your home network, so look it over before you share it.
 

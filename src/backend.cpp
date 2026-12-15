@@ -326,7 +326,7 @@ void Backend::cast(int index)
     if (m_state != State::Idle || index < 0 || index >= m_devices.size())
         return;
     m_current = m_devices[index];
-    DebugLog::setDevice(m_current.name + QLatin1Char(' ') + m_current.address);
+    DebugLog::setDevice(m_current.name, m_current.address);
     qCInfo(KTELLY_APP).noquote() << "sharing to" << m_current.name << m_current.model << m_current.location;
 
     if (m_testPattern) {
