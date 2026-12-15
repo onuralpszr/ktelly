@@ -91,7 +91,7 @@ jobs:
           version=$(rpmspec -q --srpm --qf '%{version}' packaging/rpm/ktelly.spec)
           mkdir -p ~/rpmbuild/SOURCES
           git archive --prefix="ktelly-$version/" -o ~/rpmbuild/SOURCES/ktelly-$version.tar.gz HEAD
-          rpmbuild -ba packaging/rpm/ktelly.spec
+          rpmbuild --define "_topdir $HOME/rpmbuild" -ba packaging/rpm/ktelly.spec
       - name: rpmlint
         run: rpmlint packaging/rpm/ktelly.spec ~/rpmbuild/RPMS/*/ktelly-*.rpm ~/rpmbuild/SRPMS/*.rpm
       - name: Collect packages
