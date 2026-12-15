@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           telly
-Version:        0.3.4
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -114,6 +114,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.telly.applet/
 
 %changelog
+* Tue Dec 15 2026 Telly contributors - 0.4.0-1
+- Ktelly is now called Telly, and sharing stays smoother on slow Wi-Fi.
+
 * Tue Dec 15 2026 Telly contributors - 0.3.4-1
 - Play video and music files on a TV with subtitles, and much less delay on Samsung and other DLNA TVs.
 
