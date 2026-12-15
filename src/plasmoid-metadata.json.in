@@ -3,17 +3,24 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Telly contributors"
+                "Name": "Onuralp SEZER",
+                "Website": "https://github.com/onuralpszr"
+            },
+            {
+                "Name": "Telly contributors",
+                "Website": "https://github.com/onuralpszr/telly/graphs/contributors"
             }
         ],
+        "BugReportUrl": "https://github.com/onuralpszr/telly/issues",
         "Category": "Multimedia",
-        "Description": "Share your screen to a TV or another display",
+        "Copyright": "© 2026 Onuralp SEZER and Telly contributors",
+        "Description": "Share your screen, videos and music to a TV or Chromecast",
         "EnabledByDefault": true,
         "Icon": "io.github.telly",
         "Id": "io.github.telly.applet",
         "License": "GPL-3.0-or-later",
         "Name": "Telly",
-        "Version": "0.1.0",
+        "Version": "@PROJECT_VERSION@",
         "Website": "https://github.com/onuralpszr/telly"
     },
     "X-Plasma-API-Minimum-Version": "6.0",

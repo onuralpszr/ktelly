@@ -69,5 +69,8 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.telly.service DESTINATION ${
 option(BUILD_PLASMA_WIDGET "Install the Telly widget for the Plasma system tray" ON)
 if(BUILD_PLASMA_WIDGET)
     install(DIRECTORY plasmoid/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.telly.applet)
+    # The widget shows the same version as the app.
+    configure_file(plasmoid-metadata.json.in ${CMAKE_CURRENT_BINARY_DIR}/plasmoid/metadata.json @ONLY)
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/plasmoid/metadata.json DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.telly.applet)
     install(DIRECTORY icons/devices/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.telly.applet/contents/icons)
 endif()

@@ -3,7 +3,7 @@
 version = 1
 
 [[annotations]]
-path = "src/plasmoid/metadata.json"
+path = "src/plasmoid-metadata.json.in"
 SPDX-FileCopyrightText = "2026 Telly contributors"
 SPDX-License-Identifier = "CC0-1.0"
 
