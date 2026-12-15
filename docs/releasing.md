@@ -7,47 +7,58 @@ SPDX-License-Identifier: CC0-1.0
 
 Versions follow [semver](https://semver.org) and tags look like `v1.2.3`.
 
-## Making a release
+## 🔖 Make the release
 
 ```bash
-scripts/bump-version.sh 0.2.0 "Short note about what changed"
+scripts/bump-version.sh 0.6.0 "Short note about what changed"
 git push origin main --follow-tags
 ```
 
-The script sets the version in `CMakeLists.txt`, the RPM spec and the AppStream file, commits that and adds the tag.
+- The script sets the version in `CMakeLists.txt`, the three RPM specs and the AppStream file, commits that and adds the tag.
+- Pushing the tag starts the Release workflow: it checks the versions, runs CI and publishes the GitHub release with the tarball, RPMs, a Flatpak bundle and checksums.
 
-Pushing the tag starts the Release workflow. It checks that all versions match the tag, runs the full CI, and publishes a GitHub release with the source tarball, Fedora and openSUSE RPMs, a Flatpak bundle and checksums. When the secrets below are set, it also starts the COPR and openSUSE builds.
+## 📦 Where the specs live
 
-## COPR setup (one time)
+| Spec | Used by |
+|---|---|
+| `packaging/rpm/telly.spec` | COPR, for Fedora and openSUSE |
+| `packaging/fedora/telly.spec` | Fedora itself |
+| `packaging/opensuse/telly.spec` | openSUSE Build Service, KDE:Extra and Tumbleweed |
 
-1. Sign in at [copr.fedorainfracloud.org](https://copr.fedorainfracloud.org) and create a project named `telly`. Pick the Fedora releases and architectures you want.
-2. In the project, open Packages, then New package, and choose SCM.
-   * Package name: `telly`
-   * Clone URL: `https://github.com/onuralpszr/telly.git`
-   * Committish: `main`
-   * Spec file: `packaging/rpm/telly.spec`
-   * Build SRPM with: `make_srpm`
-3. Open Settings, then Integrations, and copy the custom webhook URL. It ends with `/telly/`.
-4. On GitHub, add it as a repository secret named `COPR_WEBHOOK_URL`.
+## 🧪 COPR
 
-## openSUSE Build Service setup (one time)
+```bash
+copr-cli build-package thunderbirdtr/telly --name telly
+copr-cli build-package thunderbirdtr/ktelly --name telly   # moves old Ktelly users over
+```
 
-1. Sign in at [build.opensuse.org](https://build.opensuse.org). Your home project is `home:<your user>`.
-2. Install `osc` and create the package:
+COPR builds `main` with `make_srpm`. If the `COPR_WEBHOOK_URL` secret is set, the Release workflow starts the build by itself.
 
-   ```bash
-   osc checkout home:<your user>
-   cd home:<your user>
-   osc mkpac telly
-   cp ~/Github/telly/packaging/obs/_service telly/
-   cd telly
-   osc add _service
-   osc commit -m "Add telly"
-   ```
+## 🦎 openSUSE Build Service
 
-3. In the web page of the project, open Repositories and add openSUSE Tumbleweed (and Leap or Slowroll if you like).
-4. Create a token that can only refresh this package, and add the string it prints as a GitHub secret named `OBS_TOKEN`:
+The package is `home:osezer/telly`, built for Tumbleweed and Leap 16.0.
 
-   ```bash
-   osc token --create --operation runservice home:<your user> telly
-   ```
+```bash
+cd ~/obs/home:osezer/telly
+osc up
+cp ~/Github/telly-rel/packaging/opensuse/{telly.spec,_service} .
+rm -f telly-*.tar.gz
+osc service manualrun            # downloads the new release tarball
+osc vc -m "Update to 0.6.0"      # then list the changes
+osc build openSUSE_Tumbleweed aarch64
+osc addremove
+osc commit -m "Update to 0.6.0"
+osc results
+```
+
+## 🎩 Fedora
+
+While the [review request](https://bugzilla.redhat.com/show_bug.cgi?id=2600011) is open:
+
+```bash
+spectool -g packaging/fedora/telly.spec
+rpmbuild -bs --define "_sourcedir $PWD" --define "_srcrpmdir $PWD" packaging/fedora/telly.spec
+scp packaging/fedora/telly.spec telly-*.src.rpm thunderbirdtr@fedorapeople.org:public_html/telly/
+```
+
+Then comment on the bug with only the Spec URL, the SRPM URL and the list of changes.
