@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ktelly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
-"POT-Creation-Date: 2026-12-15 04:05+0300\n"
+"POT-Creation-Date: 2026-12-15 04:18+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,7 +21,7 @@ msgstr ""
 msgid "Nothing answered at %1. Check the address and that the device is on."
 msgstr ""
 
-#: src/backend.cpp:58 src/backend.cpp:303
+#: src/backend.cpp:58 src/backend.cpp:305
 msgid "%1 stopped playing"
 msgstr ""
 
@@ -29,55 +29,59 @@ msgstr ""
 msgid "Checking %1..."
 msgstr ""
 
-#: src/backend.cpp:234
+#: src/backend.cpp:236
 msgid "Choose what to show on %1"
 msgstr ""
 
-#: src/backend.cpp:249
+#: src/backend.cpp:251
 msgid "Screen sharing failed: %1"
 msgstr ""
 
-#: src/backend.cpp:258
+#: src/backend.cpp:260
 msgid "Connecting to %1..."
 msgstr ""
 
-#: src/backend.cpp:273 src/backend.cpp:315
+#: src/backend.cpp:275 src/backend.cpp:317
 msgid "Showing on %1"
 msgstr ""
 
-#: src/backend.cpp:282
+#: src/backend.cpp:284
 msgid "Could not start the video: %1"
 msgstr ""
 
-#: src/backend.cpp:287
+#: src/backend.cpp:289
 msgid "%1 is not reachable from this computer"
 msgstr ""
 
-#: src/backend.cpp:311
+#: src/backend.cpp:313
 msgid "%1 did not start playing: %2"
 msgstr ""
 
-#: src/backend.cpp:330 src/main.cpp:168 src/tray.cpp:23 src/tray.cpp:55
+#: src/backend.cpp:332 src/main.cpp:168 src/tray.cpp:23 src/tray.cpp:55
 msgid "Ktelly"
 msgstr ""
 
-#: src/castplayer.cpp:55
+#: src/castplayer.cpp:65
+msgid "Could not connect to the device"
+msgstr ""
+
+#: src/castplayer.cpp:76
 msgid "The device did not start playing in time"
 msgstr ""
 
-#: src/castplayer.cpp:128
+#: src/castplayer.cpp:160
 msgid "The device could not open its media player (%1)"
 msgstr ""
 
-#: src/castplayer.cpp:133
+#: src/castplayer.cpp:165
 msgid "The device closed the connection"
 msgstr ""
 
-#: src/castplayer.cpp:183
+#: src/castplayer.cpp:215
 msgid "The device could not play the video (%1)"
 msgstr ""
 
-#: src/castplayer.cpp:198
+#: src/castplayer.cpp:230
 msgid "The device could not play the video"
 msgstr ""
 
@@ -144,19 +148,19 @@ msgstr ""
 msgid "Nothing was shared"
 msgstr ""
 
-#: src/stream.cpp:221
+#: src/stream.cpp:229
 msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
 msgstr ""
 
-#: src/stream.cpp:270
+#: src/stream.cpp:281
 msgid "Could not build the video pipeline"
 msgstr ""
 
-#: src/stream.cpp:327
+#: src/stream.cpp:338
 msgid "The video pipeline did not start"
 msgstr ""
 
-#: src/stream.cpp:389
+#: src/stream.cpp:400
 msgid "Screen sharing ended"
 msgstr ""
 
