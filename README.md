@@ -14,6 +14,7 @@ SPDX-License-Identifier: CC0-1.0
 <br>
 
 [![CI](https://github.com/onuralpszr/ktelly/actions/workflows/ci.yml/badge.svg)](https://github.com/onuralpszr/ktelly/actions/workflows/ci.yml)
+[![COPR](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/ktelly/package/ktelly/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/ktelly/)
 [![Release](https://img.shields.io/github/v/release/onuralpszr/ktelly?sort=semver)](https://github.com/onuralpszr/ktelly/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSES/GPL-3.0-or-later.txt)
 [![REUSE status](https://api.reuse.software/badge/github.com/onuralpszr/ktelly)](https://api.reuse.software/info/github.com/onuralpszr/ktelly)
@@ -43,13 +44,13 @@ There is a delay of a few seconds between your screen and the TV, because the TV
 ### Fedora (COPR)
 
 ```bash
-sudo dnf copr enable onuralpszr/ktelly
+sudo dnf copr enable thunderbirdtr/ktelly
 sudo dnf install ktelly
 ```
 
 ### openSUSE
 
-Add the repository for your release from the [Open Build Service](https://software.opensuse.org/download/package?package=ktelly&project=home%3Aonuralpszr) page, then install `ktelly`.
+Tumbleweed and Leap 16 packages are built in the same [COPR project](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/ktelly/). Pick the repo file for your release there, add it with `zypper addrepo`, then install `ktelly`.
 
 ### Flatpak
 
