@@ -97,6 +97,8 @@ private:
         QElapsedTimer sinceDrained; // since everything pending was handed over
     };
     void flush(Viewer &v);
+    void slowDown();
+    void setBitrate(int kbps);
 
     static GstFlowReturn onSample(GstAppSink *sink, gpointer self);
     static gboolean onBus(GstBus *bus, GstMessage *msg, gpointer self);
@@ -131,4 +133,6 @@ private:
     GstPad *m_encoderPad = nullptr; // watched for the first encoded frame
     gulong m_encoderProbe = 0;
     bool m_hasAudio = false;
+    int m_bitrate = 0; // what the encoder makes now, lower than asked on a slow network
+    QElapsedTimer m_sinceSlowdown;
 };

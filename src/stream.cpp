@@ -46,6 +46,13 @@ constexpr qint64 SOCKET_CHUNK = 64 * 1024;
 // MPEG-TS packet size. A skip must never cut one in half, or the TV shows a broken picture.
 constexpr int TS_PACKET = 188;
 
+// When a viewer falls behind, the bitrate drops to this share of what it was, but never
+// below the floor. After a calm while it climbs back a step at a time.
+constexpr int SLOWER_PERCENT = 70;
+constexpr int MIN_BITRATE = 1500; // kbit/s
+constexpr int FASTER_PERCENT = 110;
+constexpr qint64 CALM_MS = 20000;
+
 // Keep the kernel from holding seconds of video on its side of the connection.
 constexpr int SEND_BUFFER = 64 * 1024;
 
@@ -446,6 +453,8 @@ bool Stream::launch(QString *error)
 
     QString format;
     const QString encoder = encoderPipeline(m_candidates.at(m_candidate), o.bitrate, o.fps, &format, &m_videoCodec);
+    m_bitrate = o.bitrate;
+    m_sinceSlowdown.start();
     qCInfo(KTELLY_STREAM).noquote() << "video encoder:" << m_candidates.at(m_candidate) << "audio encoder:"
                                     << (audioEncoder().isEmpty() ? QStringLiteral("none found, sharing without sound")
                                                                  : audioEncoder().section(QLatin1Char(' '), 0, 0));
@@ -745,7 +754,11 @@ void Stream::onData(const QByteArray &data)
     const int start = waiting ? m_scanner.scan(data) : -1;
     // A file is not live, so smooth playback matters more than delay there.
     const double seconds = m_options.file.isEmpty() ? MAX_BEHIND_SECONDS : FILE_MAX_BEHIND_SECONDS;
-    const qint64 maxBehind = qint64(m_options.bitrate) * 1000 / 8 * seconds;
+    const qint64 maxBehind = qint64(m_bitrate) * 1000 / 8 * seconds;
+    if (!m_viewers.isEmpty() && m_bitrate < m_options.bitrate && m_sinceSlowdown.elapsed() > CALM_MS) {
+        setBitrate(std::min(m_options.bitrate, m_bitrate * FASTER_PERCENT / 100));
+        m_sinceSlowdown.restart();
+    }
 
     QList<QTcpSocket *> drop;
     for (Viewer &v : m_viewers) {
@@ -769,6 +782,7 @@ void Stream::onData(const QByteArray &data)
             v.pending.truncate(v.pending.size() % TS_PACKET);
             v.ready = false;
             flush(v);
+            slowDown();
             continue;
         }
         flush(v);
@@ -777,6 +791,33 @@ void Stream::onData(const QByteArray &data)
         qCInfo(KTELLY_STREAM) << "dropped a viewer that stopped reading";
         dropViewer(s);
     }
+}
+
+void Stream::slowDown()
+{
+    // Sending less is the only way to stop falling behind on a slow network, and a fresh
+    // keyframe lets the viewer show the newest picture at once instead of after a second.
+    if (m_bitrate > MIN_BITRATE)
+        setBitrate(std::max(MIN_BITRATE, m_bitrate * SLOWER_PERCENT / 100));
+    m_sinceSlowdown.restart();
+    if (m_encoderPad) {
+        GstStructure *s = gst_structure_new("GstForceKeyUnit", "all-headers", G_TYPE_BOOLEAN, TRUE, nullptr);
+        gst_pad_send_event(m_encoderPad, gst_event_new_custom(GST_EVENT_CUSTOM_UPSTREAM, s));
+    }
+}
+
+void Stream::setBitrate(int kbps)
+{
+    if (kbps == m_bitrate || !m_pipeline)
+        return;
+    GstElement *enc = gst_bin_get_by_name(GST_BIN(m_pipeline), "enc");
+    if (!enc)
+        return;
+    const bool inBits = m_candidates.value(m_candidate) == QLatin1String("openh264enc");
+    g_object_set(enc, "bitrate", guint(inBits ? kbps * 1000 : kbps), nullptr);
+    gst_object_unref(enc);
+    qCInfo(KTELLY_STREAM) << "video bitrate" << m_bitrate << "to" << kbps << "kbit/s";
+    m_bitrate = kbps;
 }
 
 void Stream::flush(Viewer &v)
