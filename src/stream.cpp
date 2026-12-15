@@ -216,7 +216,7 @@ bool Stream::start(QString *error)
         // keep the proportions and stretches the picture, so say the pixels are square.
         src = QStringLiteral(
                   "pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 "
-                  "! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\" ! videoconvert")
+                  "! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\"")
                   .arg(o.pipewireFd)
                   .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
     }
@@ -252,15 +252,19 @@ bool Stream::start(QString *error)
     const QString videoPad = o.hls ? QStringLiteral("mux.video") : QStringLiteral("mux.");
     const QString audioPad = o.hls ? QStringLiteral("mux.audio") : QStringLiteral("mux.");
 
+    // Drop surplus frames first, so only the frames we send get converted. videoconvertscale
+    // converts and scales in one pass on all cores; older GStreamer has the two steps apart.
+    const QString convert = hasElement("videoconvertscale") ? QStringLiteral("videoconvertscale n-threads=0")
+                                                            : QStringLiteral("videoconvert n-threads=0 ! videoscale n-threads=0 ! videoconvert n-threads=0");
     QString desc = QStringLiteral(
-                       "%1 ! videoscale ! videorate ! video/x-raw,width=%2,height=%3,framerate=%4/1,pixel-aspect-ratio=1/1 "
-                       "! videoconvert ! video/x-raw,format=I420 ! queue leaky=downstream max-size-buffers=2 "
+                       "%1 ! videorate ! video/x-raw,framerate=%4/1 ! %8 "
+                       "! video/x-raw,width=%2,height=%3,pixel-aspect-ratio=1/1,format=I420 ! queue leaky=downstream max-size-buffers=2 "
                        "! %5 ! h264parse config-interval=-1 ! queue ! %6 %7")
                        .arg(src)
                        .arg(o.width)
                        .arg(o.height)
                        .arg(o.fps)
-                       .arg(encoder, videoPad, sink);
+                       .arg(encoder, videoPad, sink, convert);
     m_hasAudio = o.audio && !audioEncoder().isEmpty();
     if (m_hasAudio) {
         // The test picture comes with a ticking tone, the screen with whatever the computer plays.
