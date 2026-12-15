@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           telly
-Version:        0.4.1
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -114,6 +114,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.telly.applet/
 
 %changelog
+* Wed Dec 16 2026 Telly contributors - 0.5.0-1
+- Play several videos and songs one after another, with next and previous buttons.
+
 * Wed Dec 16 2026 Telly contributors - 0.4.1-1
 - Chromecast plays a shared screen smoothly and with sound again, and every debug log now has the date and time in its name.
 

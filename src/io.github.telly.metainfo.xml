@@ -46,6 +46,11 @@ SPDX-License-Identifier: CC0-1.0
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.0" date="2026-12-16">
+      <description>
+        <p>Play several videos and songs one after another, with next and previous buttons.</p>
+      </description>
+    </release>
     <release version="0.4.1" date="2026-12-16">
       <description>
         <p>Chromecast plays a shared screen smoothly and with sound again, and every debug log now has the date and time in its name.</p>
