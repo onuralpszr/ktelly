@@ -32,6 +32,32 @@ QDBusConnection bus()
     return QDBusConnection::sessionBus();
 }
 
+// The xdg-desktop-portal backend that shares the screen on the desktop we run on, empty when unknown.
+QString portalBackend()
+{
+    const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
+    struct Backend {
+        const char *desktop;
+        const char *package;
+    };
+    static const Backend backends[] = {
+        {"kde", "xdg-desktop-portal-kde"},
+        {"gnome", "xdg-desktop-portal-gnome"},
+        {"hyprland", "xdg-desktop-portal-hyprland"},
+        {"cosmic", "xdg-desktop-portal-cosmic"},
+        {"niri", "xdg-desktop-portal-gnome"},
+        {"sway", "xdg-desktop-portal-wlr"},
+        {"river", "xdg-desktop-portal-wlr"},
+        {"wayfire", "xdg-desktop-portal-wlr"},
+        {"labwc", "xdg-desktop-portal-wlr"},
+    };
+    for (const Backend &b : backends) {
+        if (desktop.contains(QLatin1String(b.desktop)))
+            return QLatin1String(b.package);
+    }
+    return {};
+}
+
 } // namespace
 
 Portal::Portal(QObject *parent)
@@ -99,7 +125,10 @@ void Portal::start(const QString &restoreToken, bool remember)
     const uint types = property(QStringLiteral("AvailableSourceTypes")).toUInt();
     const uint cursors = property(QStringLiteral("AvailableCursorModes")).toUInt();
     if (types == 0) {
-        Q_EMIT failed(false, i18n("Screen sharing is not available. Is xdg-desktop-portal-kde installed?"));
+        const QString backend = portalBackend();
+        Q_EMIT failed(false,
+                      backend.isEmpty() ? i18n("Screen sharing is not available. Install the xdg-desktop-portal package for your desktop and log in again.")
+                                        : i18n("Screen sharing is not available. Install %1 and log in again.", backend));
         return;
     }
     const uint wanted = (MONITOR | WINDOW | VIRTUAL) & types;

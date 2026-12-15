@@ -9,7 +9,7 @@
 
 #include <functional>
 
-// Asks Plasma (through xdg-desktop-portal) which screen or window to share and returns its PipeWire stream.
+// Asks the desktop (through xdg-desktop-portal) which screen or window to share and returns its PipeWire stream.
 class Portal : public QObject
 {
     Q_OBJECT
