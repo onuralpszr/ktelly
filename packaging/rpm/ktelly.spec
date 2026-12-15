@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           ktelly
-Version:        0.3.1
+Version:        0.3.2
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -108,6 +108,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.ktelly.applet/
 
 %changelog
+* Tue Dec 15 2026 Ktelly contributors - 0.3.2-1
+- Graphics card encoding for NVIDIA, AMD and Intel, a settings page for the encoder, smoothness and quality, a debug log switch with a button to open its folder, and faster sound and picture
+
 * Tue Dec 15 2026 Ktelly contributors - 0.3.1-1
 - Sound on Chromecast, shorter delay, no more stretched picture, Cast connection retries and a tray icon right after installing
 
