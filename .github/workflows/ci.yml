@@ -81,7 +81,12 @@ jobs:
           if command -v dnf >/dev/null; then
             dnf -y install git rpm-build rpmlint dnf-plugins-core
           else
-            zypper -n install git rpm-build rpmlint tar gzip
+            # The openSUSE mirrors time out now and then, so try a few times.
+            for try in 1 2 3; do
+              zypper -n refresh && zypper -n install git rpm-build rpmlint tar gzip && break
+              [ "$try" = 3 ] && exit 1
+              sleep 30
+            done
           fi
       - uses: actions/checkout@v7
       - name: Install build dependencies
@@ -89,7 +94,11 @@ jobs:
           if command -v dnf >/dev/null; then
             dnf -y builddep packaging/rpm/telly.spec
           else
-            rpmspec -q --buildrequires packaging/rpm/telly.spec | xargs -d '\n' zypper -n install
+            for try in 1 2 3; do
+              rpmspec -q --buildrequires packaging/rpm/telly.spec | xargs -d '\n' zypper -n install && break
+              [ "$try" = 3 ] && exit 1
+              sleep 30
+            done
           fi
       - name: Build the RPM
         run: |
