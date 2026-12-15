@@ -39,6 +39,7 @@ BuildRequires:  pkgconfig(gstreamer-app-1.0)
 BuildRequires:  pkgconfig(gstreamer-pbutils-1.0)
 BuildRequires:  pkgconfig(libpipewire-0.3)
 # QML modules the window and the tray widget load at run time
+Requires:       kf6-kcoreaddons-imports
 Requires:       kf6-kirigami-imports
 Requires:       qt6-declarative-imports
 # Screen capture

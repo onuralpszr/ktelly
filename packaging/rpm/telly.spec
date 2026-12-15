@@ -47,6 +47,7 @@ Provides:       ktelly = %{version}-%{release}
 # Runtime pieces: the window, screen capture and the video pipeline
 
 %if 0%{?suse_version}
+Requires:       kf6-kcoreaddons-imports
 Requires:       kf6-kirigami-imports
 Requires:       qt6-declarative-imports
 Requires:       xdg-desktop-portal

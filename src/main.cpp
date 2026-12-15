@@ -187,20 +187,28 @@ int main(int argc, char *argv[])
     KAboutData about(u"telly"_s,
                      i18n("Telly"),
                      QStringLiteral(TELLY_VERSION_STRING),
-                     i18n("Share your screen to a TV or another display on your network"),
+                     i18n("Share your screen, videos and music to a TV or Chromecast"),
                      KAboutLicense::GPL_V3,
-                     i18n("© 2026 Telly contributors"));
+                     i18n("© 2026 Onuralp SEZER and Telly contributors"));
+    about.setOtherText(
+        i18n("Telly finds TVs, Chromecasts and other screens on your home network and shows your screen, "
+             "a single window, or a video or music file on them, over DLNA and Google Cast."));
+    about.addAuthor(i18n("Onuralp SEZER"), i18n("Author and maintainer"), QString(), u"https://github.com/onuralpszr"_s);
+    about.addAuthor(i18n("Telly contributors"), i18n("Code, testing and ideas"), QString(), u"https://github.com/onuralpszr/telly/graphs/contributors"_s);
+    about.setTranslator(i18nc("NAME OF TRANSLATORS", "Your names"), i18nc("EMAIL OF TRANSLATORS", "Your emails"));
     about.setHomepage(u"https://github.com/onuralpszr/telly"_s);
     about.setBugAddress("https://github.com/onuralpszr/telly/issues");
     about.setDesktopFileName(APP_ID);
     about.setOrganizationDomain("github.io");
+    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.telly"_s, QIcon(u":/qt/qml/io/github/telly/icons/io.github.telly.svg"_s)));
+    // The About page shows the logo too.
+    about.setProgramLogo(QApplication::windowIcon());
     KAboutData::setApplicationData(about);
 
     // Telly used to be called Ktelly. Keep the saved devices and settings from back then.
     const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     if (!QFile::exists(configDir + u"/tellyrc"_s))
         QFile::copy(configDir + u"/ktellyrc"_s, configDir + u"/tellyrc"_s);
-    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.telly"_s, QIcon(u":/qt/qml/io/github/telly/icons/io.github.telly.svg"_s)));
 
     QCommandLineParser parser;
     about.setupCommandLine(&parser);

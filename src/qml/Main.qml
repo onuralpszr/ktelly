@@ -6,6 +6,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.coreaddons as KCoreAddons
 
 Kirigami.ApplicationWindow {
     id: root
@@ -286,6 +287,12 @@ Kirigami.ApplicationWindow {
                 icon.name: "configure"
                 displayHint: Kirigami.DisplayHint.AlwaysHide
                 onTriggered: root.pageStack.push(settingsPage)
+            },
+            Kirigami.Action {
+                text: i18n("About Telly")
+                icon.name: "help-about"
+                displayHint: Kirigami.DisplayHint.AlwaysHide
+                onTriggered: root.pageStack.push(aboutPage)
             },
             Kirigami.Action {
                 text: i18n("Remember what I share")
@@ -626,6 +633,15 @@ Kirigami.ApplicationWindow {
                     onClicked: telly.openLogFolder()
                 }
             }
+        }
+    }
+
+    Component {
+        id: aboutPage
+
+        Kirigami.AboutPage {
+            aboutData: KCoreAddons.AboutData
+            getInvolvedUrl: "https://github.com/onuralpszr/telly"
         }
     }
 }
