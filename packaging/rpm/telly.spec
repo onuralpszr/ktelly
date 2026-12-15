@@ -56,8 +56,8 @@ Requires:       gstreamer-plugins-base
 Requires:       gstreamer-plugins-good
 Requires:       gstreamer-plugins-bad
 Recommends:     gstreamer-plugin-openh264
-Recommends:     xdg-desktop-portal-kde
-Recommends:     plasma6-workspace
+# On Plasma, screen sharing goes through the KDE portal. Other desktops bring their own.
+Recommends:     (xdg-desktop-portal-kde if plasma6-workspace)
 %else
 Requires:       firewalld-filesystem
 Requires:       kf6-kirigami
@@ -68,9 +68,8 @@ Requires:       gstreamer1-plugins-base
 Requires:       gstreamer1-plugins-good
 Requires:       gstreamer1-plugins-bad-free
 Recommends:     gstreamer1-plugin-openh264
-Recommends:     xdg-desktop-portal-kde
-# The tray widget uses the D-Bus QML module from Plasma
-Recommends:     plasma-workspace
+# On Plasma, screen sharing goes through the KDE portal. Other desktops bring their own.
+Recommends:     (xdg-desktop-portal-kde if plasma-workspace)
 %endif
 
 %description

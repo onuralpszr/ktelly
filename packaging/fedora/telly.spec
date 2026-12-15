@@ -51,9 +51,8 @@ Requires:       gstreamer1-plugins-bad-free
 # Owns the folder of the firewalld service
 Requires:       firewalld-filesystem
 Recommends:     gstreamer1-plugin-openh264
-Recommends:     xdg-desktop-portal-kde
-# The tray widget runs in Plasma
-Recommends:     plasma-workspace
+# On Plasma, screen sharing goes through the KDE portal. Other desktops bring their own.
+Recommends:     (xdg-desktop-portal-kde if plasma-workspace)
 
 %description
 Telly finds TVs, Chromecasts and other screens on your home network and

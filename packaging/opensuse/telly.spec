@@ -50,9 +50,8 @@ Requires:       gstreamer-plugins-bad
 Requires:       gstreamer-plugins-base
 Requires:       gstreamer-plugins-good
 Recommends:     gstreamer-plugin-openh264
-Recommends:     xdg-desktop-portal-kde
-# The tray widget runs in Plasma
-Recommends:     plasma6-workspace
+# On Plasma, screen sharing goes through the KDE portal. Other desktops bring their own.
+Recommends:     (xdg-desktop-portal-kde if plasma6-workspace)
 
 %description
 Telly finds TVs, Chromecasts and other screens on your home network and
