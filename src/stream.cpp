@@ -342,6 +342,8 @@ bool Stream::start(QString *error)
         if (launch(&lastError))
             break;
         qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << lastError;
+        if (!m_encoderFailed)
+            break; // the screen capture or something else failed, not the encoder
     }
     if (!m_pipeline) {
         if (error)
@@ -358,6 +360,7 @@ bool Stream::launch(QString *error)
 {
     const auto &o = m_options;
     m_encoderWorks = false;
+    m_encoderFailed = true; // until a failure shows otherwise
 
     QString src;
     if (o.pipewireFd < 0) {
@@ -370,7 +373,6 @@ bool Stream::launch(QString *error)
         // capssetter accepts anything, so the plain video/x-raw before it is needed: without it
         // PipeWire cannot tell this is a video stream and will not connect it to the screen.
         src = QStringLiteral(
-                  "! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\"")
                   "pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=%3 "
                   "! video/x-raw ! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\"")
                   .arg(o.pipewireFd)
@@ -492,8 +494,26 @@ bool Stream::launch(QString *error)
     gst_object_unref(bus);
 
     if (gst_element_set_state(m_pipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
+        // Only a failing encoder is worth trying the next one for. When the screen capture
+        // failed, every encoder would fail the same way.
+        m_encoderFailed = false;
+        QString reason;
+        GstBus *pipelineBus = gst_element_get_bus(m_pipeline);
+        while (GstMessage *msg = gst_bus_pop_filtered(pipelineBus, GST_MESSAGE_ERROR)) {
+            GError *err = nullptr;
+            gst_message_parse_error(msg, &err, nullptr);
+            if (qstrcmp(GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)), "enc") == 0)
+                m_encoderFailed = true;
+            if (reason.isEmpty() && err)
+                reason = QString::fromUtf8(err->message);
+            qCWarning(KTELLY_STREAM) << "GStreamer error from" << GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)) << ":" << (err ? err->message : "");
+            if (err)
+                g_error_free(err);
+            gst_message_unref(msg);
+        }
+        gst_object_unref(pipelineBus);
         if (error)
-            *error = i18n("The video pipeline did not start");
+            *error = reason.isEmpty() ? i18n("The video pipeline did not start") : i18n("The video pipeline did not start: %1", reason);
         teardown();
         return false;
     }
@@ -529,11 +549,11 @@ void Stream::teardown()
     }).detach();
 }
 
-void Stream::onPipelineError(const QString &text)
+void Stream::onPipelineError(const QString &text, bool fromEncoder)
 {
     // An encoder that fails before its first frame, like a hardware encoder without driver
     // support, makes way for the next one. Later errors end the share.
-    if (m_pipeline && !m_encoderWorks && m_candidate + 1 < m_candidates.size()) {
+    if (m_pipeline && fromEncoder && !m_encoderWorks && m_candidate + 1 < m_candidates.size()) {
         qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "failed before its first frame:" << text << "- trying the next encoder";
         teardown();
         QString error;
@@ -541,6 +561,8 @@ void Stream::onPipelineError(const QString &text)
             if (launch(&error))
                 return;
             qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << error;
+            if (!m_encoderFailed)
+                break;
         }
         Q_EMIT failed(error);
         return;
@@ -620,15 +642,16 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
         gchar *details = nullptr;
         gst_message_parse_error(msg, &err, &details);
         const QString text = err ? QString::fromUtf8(err->message) : QStringLiteral("unknown error");
-        qCWarning(KTELLY_STREAM) << "GStreamer error:" << text << details;
+        const bool fromEncoder = qstrcmp(GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)), "enc") == 0;
+        qCWarning(KTELLY_STREAM) << "GStreamer error from" << GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)) << ":" << text << details;
         if (err)
             g_error_free(err);
         g_free(details);
         auto *stream = static_cast<Stream *>(self);
         QMetaObject::invokeMethod(
             stream,
-            [stream, text] {
-                stream->onPipelineError(text);
+            [stream, text, fromEncoder] {
+                stream->onPipelineError(text, fromEncoder);
             },
             Qt::QueuedConnection);
     }

@@ -89,7 +89,7 @@ private:
     static gboolean onBus(GstBus *bus, GstMessage *msg, gpointer self);
     bool launch(QString *error);
     void teardown();
-    void onPipelineError(const QString &text);
+    void onPipelineError(const QString &text, bool fromEncoder);
     void onData(const QByteArray &data);
     void onConnection();
     void onRequest(QTcpSocket *socket);
@@ -114,6 +114,7 @@ private:
     QStringList m_candidates; // encoders to try, in order
     int m_candidate = 0;
     std::atomic_bool m_encoderWorks = false;
+    bool m_encoderFailed = false; // the last launch failed because of the encoder
     GstPad *m_encoderPad = nullptr; // watched for the first encoded frame
     gulong m_encoderProbe = 0;
     bool m_hasAudio = false;
