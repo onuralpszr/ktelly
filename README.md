@@ -81,7 +81,21 @@ flatpak install ./ktelly.flatpak
 
 ### Video encoder
 
-Ktelly needs an H.264 encoder for GStreamer. It uses x264 when it is installed and falls back to OpenH264, which Fedora and openSUSE ship by default.
+Ktelly needs an H.264 encoder for GStreamer. It picks the fastest one that works: your graphics card first, then x264, then OpenH264, which Fedora and openSUSE ship by default. You can choose one yourself in Settings.
+
+#### Faster sharing with your graphics card
+
+Encoding on the graphics card keeps the delay low and the computer cool. It needs a driver that can encode H.264:
+
+| Graphics card | Fedora |
+|---|---|
+| NVIDIA | the NVIDIA driver and `gstreamer1-plugins-bad-free` |
+| AMD | `mesa-va-drivers-freeworld` from [RPM Fusion](https://rpmfusion.org) |
+| Intel | `intel-media-driver` from [RPM Fusion](https://rpmfusion.org) |
+
+On openSUSE, `sudo zypper install opi && opi codecs` sets up Packman, which has the full AMD and Intel drivers.
+
+Fedora's own AMD driver leaves H.264 encoding out, which is why it comes from RPM Fusion. If your graphics card is not listed in Settings after installing, run `rm ~/.cache/gstreamer-1.0/registry.*.bin` and start Ktelly again.
 
 ## Build from source
 
@@ -150,7 +164,7 @@ If a device does not show up or will not play, run Ktelly in debug mode and try 
 ktelly --debug
 ```
 
-It closes a Ktelly that is already running, logs everything it does and saves it to `~/.local/state/ktelly/ktelly.log`. Attach that file to a [new issue](https://github.com/onuralpszr/ktelly/issues). `ktelly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
+This closes a Ktelly that is already running first. You can also turn on **Save a debug log** in Settings or in the tray menu; the notification that follows has a button to open the folder. Either way Ktelly logs everything it does and saves it to `~/.local/state/ktelly/ktelly.log`. Attach that file to a [new issue](https://github.com/onuralpszr/ktelly/issues). `ktelly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
 
 The log holds the names and addresses of devices on your home network, so look it over before you share it.
 
