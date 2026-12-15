@@ -33,11 +33,12 @@ On Plasma, Ktelly lives in the system tray like the Bluetooth and Network widget
 
 ## Works with
 
-Ktelly talks to devices that support DLNA, which most smart TVs from Samsung, LG, Sony, Philips and others do. It was tested on a Samsung 7 Series TV.
+- **DLNA**, which most smart TVs from Samsung, LG, Sony, Philips and others support. Tested on a Samsung 7 Series TV.
+- **Google Cast**: Chromecast, Google TV Streamer and TVs with Chromecast built in. If one does not show up, add it with `cast://` and its address, for example `cast://192.168.1.42`.
 
-Chromecast and Miracast are not supported yet.
+Miracast is not supported, since it needs Wi-Fi Direct instead of your home network.
 
-There is a delay of a few seconds between your screen and the TV, because the TV buffers the video before it plays it. That is fine for videos and slides, but not for games.
+There is a delay of a few seconds between your screen and the TV, because the TV buffers the video before it plays it. On Google Cast devices it is a little longer, about five seconds. That is fine for videos and slides, but not for games.
 
 ## Install
 
@@ -97,12 +98,13 @@ Some handy options:
 ```bash
 ktelly --list                # print the devices on your network
 ktelly --cast 192.168.1.9    # share to a device without the window
+ktelly --cast cast://192.168.1.42   # share to a Chromecast
 ktelly --cast 192.168.1.9 --test   # send a test picture with a clock
 ktelly --hidden              # start in the tray
 ktelly --debug               # log everything and save it to a file
 ```
 
-To run the same test CI runs, which shares a test picture to a pretend TV on your own machine:
+To run the same test CI runs, which shares a test picture to a pretend TV and a pretend Chromecast on your own machine:
 
 ```bash
 tests/smoke-test.sh build/bin/ktelly
@@ -115,7 +117,7 @@ The TV connects back to your computer to play the video, so a firewall has to le
 | Port | Used for |
 |---|---|
 | TCP 47800 | the TV plays the video from here |
-| UDP 47801 | devices answer the search here |
+| UDP 47801 | devices answer the search here, Chromecasts too |
 
 openSUSE turns on firewalld by default, as do some other distributions. With the Ktelly package installed, allow it in your current zone with:
 

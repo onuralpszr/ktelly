@@ -20,7 +20,7 @@ SPDX-License-Identifier: CC0-1.0
       <li>Type an address when a device does not show up on its own</li>
       <li>Sound from your computer plays on the TV too</li>
     </ul>
-    <p>Ktelly works with smart TVs and other players that support DLNA.</p>
+    <p>Ktelly works with smart TVs and other players that support DLNA, and with Google Cast devices like Chromecast.</p>
   </description>
   <launchable type="desktop-id">io.github.ktelly.desktop</launchable>
   <url type="homepage">https://github.com/onuralpszr/ktelly</url>

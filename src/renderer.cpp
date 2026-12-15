@@ -45,7 +45,7 @@ const char *Renderer::features()
 }
 
 Renderer::Renderer(const QString &controlUrl, QObject *parent)
-    : QObject(parent)
+    : Player(parent)
     , m_control(controlUrl)
 {
 }

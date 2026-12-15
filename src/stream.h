@@ -7,6 +7,10 @@
 #include <QList>
 #include <QObject>
 #include <QTcpServer>
+#include <QTemporaryDir>
+#include <QTimer>
+
+#include <memory>
 
 #include "tsscanner.h"
 
@@ -23,10 +27,14 @@ struct StreamOptions {
     int fps = 30;
     int bitrate = 6000; // kbit/s
     bool audio = true;
+    // Serve HLS (a playlist of short segments) instead of one endless MPEG-TS stream.
+    // Cast devices need this; it adds a few seconds of delay.
+    bool hls = false;
 };
 
 // Encodes the screen to MPEG-TS and serves it over HTTP for the screen to play.
 // Each viewer starts on a fresh keyframe so it can show a picture right away.
+// In HLS mode it serves screen.m3u8 and its segments instead.
 class Stream : public QObject
 {
     Q_OBJECT
@@ -42,8 +50,10 @@ public:
     }
     int viewerCount() const
     {
-        return int(m_viewers.size());
+        return m_options.hls ? (m_hlsWatching ? 1 : 0) : int(m_viewers.size());
     }
+    // The path a screen should open: /screen.ts, or /screen.m3u8 in HLS mode.
+    QString path() const;
 
     static QString pipewireSerial(int fd, uint node);
     static QString localAddressFor(const QString &remote);
@@ -52,6 +62,8 @@ Q_SIGNALS:
     void viewerOpened(const QString &address);
     void viewerClosed();
     void failed(const QString &error);
+    // HLS mode: the playlist has enough video for a player to start.
+    void mediaReady();
 
 private:
     struct Viewer {
@@ -65,6 +77,8 @@ private:
     void onConnection();
     void onRequest(QTcpSocket *socket);
     void dropViewer(QTcpSocket *socket);
+    void serveFile(QTcpSocket *socket, const QByteArray &head);
+    void checkPlaylist();
 
     StreamOptions m_options;
     GstElement *m_pipeline = nullptr;
@@ -72,4 +86,10 @@ private:
     QTcpServer m_server;
     QList<Viewer> m_viewers;
     TsScanner m_scanner;
+
+    // HLS mode
+    std::unique_ptr<QTemporaryDir> m_hlsDir;
+    QTimer m_playlistCheck;
+    QTimer m_hlsIdle;
+    bool m_hlsWatching = false;
 };

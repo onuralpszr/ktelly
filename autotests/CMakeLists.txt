@@ -4,5 +4,6 @@
 ecm_add_tests(
     tsscannertest.cpp
     descriptiontest.cpp
+    casttest.cpp
     LINK_LIBRARIES ktellycore Qt6::Test
 )

@@ -6,6 +6,8 @@
 #include "ports.h"
 #include "renderer.h"
 
+#include <QFile>
+#include <QRegularExpression>
 #include <QTcpSocket>
 
 #include <KLocalizedString>
@@ -29,6 +31,13 @@ constexpr qint64 MAX_BEHIND = 10 * 1024 * 1024;
 
 // Keep the kernel from holding seconds of video on its side of the connection.
 constexpr int SEND_BUFFER = 64 * 1024;
+
+// HLS: two second segments, a playlist of four. Players start about three segments back,
+// so this gives roughly six seconds of delay, which Cast devices handle well.
+constexpr int HLS_SEGMENT_SECONDS = 2;
+constexpr int HLS_PLAYLIST_LENGTH = 4;
+// A player fetches a new segment every two seconds; this long without one means it left.
+constexpr int HLS_IDLE_MS = 15000;
 
 bool hasElement(const char *name)
 {
@@ -81,6 +90,21 @@ Stream::Stream(const StreamOptions &options, QObject *parent)
     , m_options(options)
 {
     connect(&m_server, &QTcpServer::newConnection, this, &Stream::onConnection);
+
+    m_playlistCheck.setInterval(300);
+    connect(&m_playlistCheck, &QTimer::timeout, this, &Stream::checkPlaylist);
+    m_hlsIdle.setSingleShot(true);
+    m_hlsIdle.setInterval(HLS_IDLE_MS);
+    connect(&m_hlsIdle, &QTimer::timeout, this, [this] {
+        m_hlsWatching = false;
+        qCInfo(KTELLY_STREAM) << "the player stopped fetching the video";
+        Q_EMIT viewerClosed();
+    });
+}
+
+QString Stream::path() const
+{
+    return m_options.hls ? QStringLiteral("/screen.m3u8") : QStringLiteral("/screen.ts");
 }
 
 Stream::~Stream()
@@ -198,22 +222,43 @@ bool Stream::start(QString *error)
         }
         return false;
     }
+    QString sink;
+    if (o.hls) {
+        m_hlsDir = std::make_unique<QTemporaryDir>();
+        if (!m_hlsDir->isValid()) {
+            if (error)
+                *error = m_hlsDir->errorString();
+            return false;
+        }
+        sink = QStringLiteral(
+                   "hlssink2 name=mux target-duration=%1 playlist-length=%2 max-files=%3 send-keyframe-requests=true "
+                   "location=\"%4/segment%05d.ts\" playlist-location=\"%4/screen.m3u8\" ")
+                   .arg(HLS_SEGMENT_SECONDS)
+                   .arg(HLS_PLAYLIST_LENGTH)
+                   .arg(HLS_PLAYLIST_LENGTH * 3)
+                   .arg(m_hlsDir->path());
+    } else {
+        sink = QStringLiteral("mpegtsmux name=mux alignment=7 ! appsink name=out sync=false max-buffers=200 drop=true ");
+    }
+    // hlssink2 takes its video and sound on pads of their own; mpegtsmux picks pads itself.
+    const QString videoPad = o.hls ? QStringLiteral("mux.video") : QStringLiteral("mux.");
+    const QString audioPad = o.hls ? QStringLiteral("mux.audio") : QStringLiteral("mux.");
+
     QString desc = QStringLiteral(
                        "%1 ! videoscale ! videorate ! video/x-raw,width=%2,height=%3,framerate=%4/1,pixel-aspect-ratio=1/1 "
                        "! videoconvert ! video/x-raw,format=I420 ! queue leaky=downstream max-size-buffers=2 "
-                       "! %5 ! h264parse config-interval=-1 ! queue ! mux. "
-                       "mpegtsmux name=mux alignment=7 ! appsink name=out sync=false max-buffers=200 drop=true ")
+                       "! %5 ! h264parse config-interval=-1 ! queue ! %6 %7")
                        .arg(src)
                        .arg(o.width)
                        .arg(o.height)
                        .arg(o.fps)
-                       .arg(encoder);
+                       .arg(encoder, videoPad, sink);
     if (o.audio && !audioEncoder().isEmpty()) {
         // The test picture comes with a ticking tone, the screen with whatever the computer plays.
         const QString audioSrc = o.pipewireFd < 0 ? QStringLiteral("audiotestsrc is-live=true wave=ticks volume=0.4")
                                                   : QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true");
-        desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %2 ! aacparse ! queue ! mux. ")
-                    .arg(audioSrc, audioEncoder());
+        desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %2 ! aacparse ! queue ! %3 ")
+                    .arg(audioSrc, audioEncoder(), audioPad);
     }
 
     qCDebug(KTELLY_STREAM).noquote() << "video pipeline:" << desc;
@@ -232,11 +277,12 @@ bool Stream::start(QString *error)
         return false;
     }
 
-    GstElement *sink = gst_bin_get_by_name(GST_BIN(m_pipeline), "out");
-    GstAppSinkCallbacks callbacks{};
-    callbacks.new_sample = &Stream::onSample;
-    gst_app_sink_set_callbacks(GST_APP_SINK(sink), &callbacks, this, nullptr);
-    gst_object_unref(sink);
+    if (GstElement *out = gst_bin_get_by_name(GST_BIN(m_pipeline), "out")) {
+        GstAppSinkCallbacks callbacks{};
+        callbacks.new_sample = &Stream::onSample;
+        gst_app_sink_set_callbacks(GST_APP_SINK(out), &callbacks, this, nullptr);
+        gst_object_unref(out);
+    }
 
     // Log the size and format the screen capture sends, and every time it changes.
     if (KTELLY_STREAM().isDebugEnabled()) {
@@ -282,11 +328,15 @@ bool Stream::start(QString *error)
         stop();
         return false;
     }
+    if (o.hls)
+        m_playlistCheck.start();
     return true;
 }
 
 void Stream::stop()
 {
+    m_playlistCheck.stop();
+    m_hlsIdle.stop();
     if (m_pipeline) {
         // Setting NULL waits for the streaming threads, so no callback runs after this.
         gst_element_set_state(m_pipeline, GST_STATE_NULL);
@@ -425,6 +475,10 @@ void Stream::onRequest(QTcpSocket *socket)
         return;
     }
     qCDebug(KTELLY_STREAM).noquote() << "request from" << socket->peerAddress().toString() << "\n" << head.trimmed();
+    if (m_options.hls) {
+        serveFile(socket, head);
+        return;
+    }
     const bool isHead = head.startsWith("HEAD ");
     const bool isGet = head.startsWith("GET ");
     if (!isHead && !isGet) {
@@ -464,4 +518,53 @@ void Stream::dropViewer(QTcpSocket *socket)
         qCInfo(KTELLY_STREAM) << "viewer closed the stream";
         Q_EMIT viewerClosed();
     }
+}
+
+void Stream::checkPlaylist()
+{
+    QFile playlist(m_hlsDir->filePath(QStringLiteral("screen.m3u8")));
+    if (!playlist.open(QIODevice::ReadOnly))
+        return;
+    // Two segments give the player something to start with and one to fetch next.
+    if (playlist.readAll().count("#EXTINF") >= 2) {
+        m_playlistCheck.stop();
+        qCDebug(KTELLY_STREAM) << "the HLS playlist is ready";
+        Q_EMIT mediaReady();
+    }
+}
+
+void Stream::serveFile(QTcpSocket *socket, const QByteArray &head)
+{
+    // Only our own playlist and segments, nothing else from the folder or the disk.
+    static const QRegularExpression request(QStringLiteral("^(GET|HEAD|OPTIONS) /(screen\\.m3u8|segment\\d{5}\\.ts)(\\?\\S*)? HTTP"));
+    const auto match = request.match(QString::fromLatin1(head.left(head.indexOf('\r'))));
+    const QByteArray cors = "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\n";
+
+    QByteArray reply;
+    if (!match.hasMatch()) {
+        reply = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n" + cors + "Connection: close\r\n\r\n";
+    } else if (match.captured(1) == QLatin1String("OPTIONS")) {
+        reply = "HTTP/1.1 204 No Content\r\n" + cors + "Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\nConnection: close\r\n\r\n";
+    } else {
+        QFile file(m_hlsDir->filePath(match.captured(2)));
+        if (!file.open(QIODevice::ReadOnly)) {
+            reply = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n" + cors + "Connection: close\r\n\r\n";
+        } else {
+            const QByteArray body = file.readAll();
+            const bool isPlaylist = match.captured(2).endsWith(QLatin1String(".m3u8"));
+            reply = "HTTP/1.1 200 OK\r\nContent-Type: " + QByteArray(isPlaylist ? "application/vnd.apple.mpegurl" : "video/mp2t")
+                + "\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\nCache-Control: no-cache\r\n" + cors + "Connection: close\r\n\r\n";
+            if (match.captured(1) == QLatin1String("GET"))
+                reply += body;
+
+            m_hlsIdle.start();
+            if (!m_hlsWatching) {
+                m_hlsWatching = true;
+                qCInfo(KTELLY_STREAM) << "viewer opened the stream:" << socket->peerAddress().toString();
+                Q_EMIT viewerOpened(socket->peerAddress().toString());
+            }
+        }
+    }
+    socket->write(reply);
+    socket->disconnectFromHost();
 }

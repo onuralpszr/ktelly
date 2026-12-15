@@ -30,6 +30,7 @@
 #include <QTextStream>
 #include <QThread>
 #include <QTimer>
+#include <QUrl>
 
 #include <gst/gst.h>
 
@@ -76,6 +77,8 @@ int listDevices(QApplication &app, int seconds)
 // ktelly --cast IP: share without the window, until Ctrl+C or the screen stops.
 int castTo(QApplication &app, Backend &backend, const QString &ip)
 {
+    // Either a plain address or cast://address:port for a Google Cast device.
+    const QString target = ip.contains(QLatin1String("://")) ? QUrl(ip).host() : ip;
     QTextStream out(stdout);
     bool started = false;
     QObject::connect(&backend, &Backend::stateChanged, &backend, [&] {
@@ -94,7 +97,7 @@ int castTo(QApplication &app, Backend &backend, const QString &ip)
             return;
         }
         for (int i = 0; i < backend.deviceCount(); ++i) {
-            if (backend.device(i).address == ip && backend.isOnline(i)) {
+            if (backend.device(i).address == target && backend.isOnline(i)) {
                 backend.cast(i);
                 return;
             }
@@ -178,7 +181,9 @@ int main(int argc, char *argv[])
     about.setupCommandLine(&parser);
     const QCommandLineOption hidden(u"hidden"_s, i18n("Start in the tray without opening the window."));
     const QCommandLineOption list(u"list"_s, i18n("Print the devices found on the network and exit."));
-    const QCommandLineOption cast(u"cast"_s, i18n("Share to the device at this address without the window."), u"ip"_s);
+    const QCommandLineOption cast(u"cast"_s,
+                                  i18n("Share to the device at this address without the window. Use cast://address for a Google Cast device."),
+                                  u"address"_s);
     const QCommandLineOption test(u"test"_s, i18n("Send a test picture with a clock instead of the screen."));
     const QCommandLineOption debug(u"debug"_s, i18n("Log everything Ktelly does and save it to a file, to attach to a bug report."));
     parser.addOptions({hidden, list, cast, test, debug});

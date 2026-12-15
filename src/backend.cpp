@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "backend.h"
+#include "castplayer.h"
 #include "logging.h"
 #include "portal.h"
 #include "renderer.h"
@@ -189,6 +190,21 @@ void Backend::addDevice(const Device &dev)
 
 void Backend::addAddress(const QString &text)
 {
+    // cast://address[:port] adds a Google Cast device straight away, for networks where
+    // the search cannot find it.
+    const QUrl url(text.trimmed());
+    if (url.scheme() == QLatin1String("cast") && !url.host().isEmpty()) {
+        Device dev;
+        dev.address = url.host();
+        dev.location = QStringLiteral("cast://%1:%2").arg(url.host()).arg(url.port(Cast::DefaultPort));
+        dev.control = dev.location;
+        dev.name = url.host();
+        dev.model = QStringLiteral("Google Cast");
+        dev.icon = QStringLiteral("video-display");
+        addDevice(dev);
+        setState(m_state);
+        return;
+    }
     const QString host = hostOf(text);
     if (host.isEmpty())
         return;
@@ -245,6 +261,7 @@ void Backend::startStream(int fd, uint node)
     options.pipewireFd = fd;
     options.pipewireNode = node;
     options.audio = true;
+    options.hls = m_current.isCast();
     m_stream = new Stream(options, this);
     connect(m_stream, &Stream::failed, this, [this](const QString &error) {
         fail(error);
@@ -270,11 +287,22 @@ void Backend::startStream(int fd, uint node)
         fail(i18n("%1 is not reachable from this computer", m_current.name));
         return;
     }
-    const QString url = QStringLiteral("http://%1:%2/screen.ts").arg(local).arg(m_stream->port());
+    const QString url = QStringLiteral("http://%1:%2%3").arg(local).arg(m_stream->port()).arg(m_stream->path());
     qCInfo(KTELLY_APP) << "streaming at" << url;
 
-    m_renderer = new Renderer(m_current.control, this);
-    connect(m_renderer, &Renderer::done, this, [this](bool ok, const QString &error) {
+    if (m_current.isCast()) {
+        const QUrl cast(m_current.location);
+        auto *player = new CastPlayer(cast.host(), quint16(cast.port(Cast::DefaultPort)), this);
+        // The Cast player opens while the first segments are made, and gets the video once they are.
+        connect(m_stream, &Stream::mediaReady, player, &CastPlayer::setMediaReady);
+        m_player = player;
+    } else {
+        m_player = new Renderer(m_current.control, this);
+    }
+    connect(m_player, &Player::ended, this, [this] {
+        fail(i18n("%1 stopped playing", m_current.name));
+    });
+    connect(m_player, &Player::done, this, [this](bool ok, const QString &error) {
         if (!ok && m_stream && m_stream->viewerCount() > 0) {
             qCWarning(KTELLY_RENDERER) << "the screen is playing even though Play failed:" << error;
             return;
@@ -289,14 +317,14 @@ void Backend::startStream(int fd, uint node)
         if (m_stream && m_stream->viewerCount() == 0)
             m_gone.start();
     });
-    m_renderer->play(url, QStringLiteral("Ktelly"));
+    m_player->play(url, QStringLiteral("Ktelly"));
 }
 
 void Backend::fail(const QString &message)
 {
     qCWarning(KTELLY_APP).noquote() << message;
-    if (m_renderer)
-        m_renderer->stop();
+    if (m_player)
+        m_player->stop();
     cleanup();
     setState(State::Idle, message, true);
     Q_EMIT notify(i18n("Ktelly"), message);
@@ -306,8 +334,8 @@ void Backend::stop()
 {
     if (m_state == State::Idle)
         return;
-    if (m_renderer)
-        m_renderer->stop();
+    if (m_player)
+        m_player->stop();
     cleanup();
     setState(State::Idle);
 }
@@ -323,10 +351,11 @@ void Backend::cleanup()
         m_portal->close();
         m_portal->deleteLater();
     }
-    // The renderer lives a moment longer so its Stop call can finish.
-    if (m_renderer) {
-        Renderer *r = m_renderer;
-        QTimer::singleShot(10000, r, &QObject::deleteLater);
-        m_renderer = nullptr;
+    // The player lives a moment longer so its stop request can go out.
+    if (m_player) {
+        Player *p = m_player;
+        p->disconnect(this);
+        QTimer::singleShot(10000, p, &QObject::deleteLater);
+        m_player = nullptr;
     }
 }

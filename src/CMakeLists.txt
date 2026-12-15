@@ -4,10 +4,13 @@
 # Everything except the user interface, shared by the app and the tests.
 add_library(ktellycore STATIC
     backend.cpp backend.h
+    castplayer.cpp castplayer.h
+    castprotocol.cpp castprotocol.h
     dbusapi.cpp dbusapi.h
     discovery.cpp discovery.h
     logging.cpp logging.h
     ports.h
+    player.h
     portal.cpp portal.h
     renderer.cpp renderer.h
     stream.cpp stream.h

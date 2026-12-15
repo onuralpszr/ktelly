@@ -12,7 +12,7 @@
 #include <QVariantList>
 
 class Portal;
-class Renderer;
+class Player;
 class Stream;
 
 // Everything the window and the tray share: the device list and the casting state.
@@ -122,7 +122,7 @@ private:
     Device m_current;
     QPointer<Portal> m_portal;
     QPointer<Stream> m_stream;
-    QPointer<Renderer> m_renderer;
+    QPointer<Player> m_player;
     QTimer m_gone; // fires when the screen stopped reading for a while
     bool m_testPattern = false;
     bool m_keepDevices = true;

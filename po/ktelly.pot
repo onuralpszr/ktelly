@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ktelly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
-"POT-Creation-Date: 2026-12-15 03:43+0300\n"
+"POT-Creation-Date: 2026-12-15 04:05+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,92 +17,114 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/backend.cpp:49
+#: src/backend.cpp:50
 msgid "Nothing answered at %1. Check the address and that the device is on."
 msgstr ""
 
-#: src/backend.cpp:57
+#: src/backend.cpp:58 src/backend.cpp:303
 msgid "%1 stopped playing"
 msgstr ""
 
-#: src/backend.cpp:195
+#: src/backend.cpp:211
 msgid "Checking %1..."
 msgstr ""
 
-#: src/backend.cpp:218
+#: src/backend.cpp:234
 msgid "Choose what to show on %1"
 msgstr ""
 
-#: src/backend.cpp:233
+#: src/backend.cpp:249
 msgid "Screen sharing failed: %1"
 msgstr ""
 
-#: src/backend.cpp:242
+#: src/backend.cpp:258
 msgid "Connecting to %1..."
 msgstr ""
 
-#: src/backend.cpp:256 src/backend.cpp:287
+#: src/backend.cpp:273 src/backend.cpp:315
 msgid "Showing on %1"
 msgstr ""
 
-#: src/backend.cpp:265
+#: src/backend.cpp:282
 msgid "Could not start the video: %1"
 msgstr ""
 
-#: src/backend.cpp:270
+#: src/backend.cpp:287
 msgid "%1 is not reachable from this computer"
 msgstr ""
 
-#: src/backend.cpp:283
+#: src/backend.cpp:311
 msgid "%1 did not start playing: %2"
 msgstr ""
 
-#: src/backend.cpp:302 src/main.cpp:165 src/tray.cpp:23 src/tray.cpp:55
+#: src/backend.cpp:330 src/main.cpp:168 src/tray.cpp:23 src/tray.cpp:55
 msgid "Ktelly"
 msgstr ""
 
-#: src/main.cpp:60 src/tray.cpp:74
+#: src/castplayer.cpp:55
+msgid "The device did not start playing in time"
+msgstr ""
+
+#: src/castplayer.cpp:128
+msgid "The device could not open its media player (%1)"
+msgstr ""
+
+#: src/castplayer.cpp:133
+msgid "The device closed the connection"
+msgstr ""
+
+#: src/castplayer.cpp:183
+msgid "The device could not play the video (%1)"
+msgstr ""
+
+#: src/castplayer.cpp:198
+msgid "The device could not play the video"
+msgstr ""
+
+#: src/main.cpp:61 src/tray.cpp:74
 msgid "Looking for devices..."
 msgstr ""
 
-#: src/main.cpp:167
+#: src/main.cpp:170
 msgid "Share your screen to a TV or another display on your network"
 msgstr ""
 
-#: src/main.cpp:169
+#: src/main.cpp:172
 msgid "© 2026 Ktelly contributors"
 msgstr ""
 
-#: src/main.cpp:179
+#: src/main.cpp:182
 msgid "Start in the tray without opening the window."
 msgstr ""
 
-#: src/main.cpp:180
+#: src/main.cpp:183
 msgid "Print the devices found on the network and exit."
 msgstr ""
 
-#: src/main.cpp:181
-msgid "Share to the device at this address without the window."
+#: src/main.cpp:185
+msgid ""
+"Share to the device at this address without the window. Use cast://address "
+"for a Google Cast device."
 msgstr ""
 
-#: src/main.cpp:182
+#: src/main.cpp:187
 msgid "Send a test picture with a clock instead of the screen."
 msgstr ""
 
-#: src/main.cpp:183
+#: src/main.cpp:188
 msgid ""
 "Log everything Ktelly does and save it to a file, to attach to a bug report."
 msgstr ""
 
-#: src/main.cpp:192
+#: src/main.cpp:197
 msgid "Saving a debug log to %1"
 msgstr ""
 
-#: src/main.cpp:192
+#: src/main.cpp:197
 msgid "nowhere, the file could not be opened"
 msgstr ""
 
-#: src/main.cpp:217
+#: src/main.cpp:222
 msgid "Closing the Ktelly that is already running..."
 msgstr ""
 
@@ -122,19 +144,19 @@ msgstr ""
 msgid "Nothing was shared"
 msgstr ""
 
-#: src/stream.cpp:196
+#: src/stream.cpp:221
 msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
 msgstr ""
 
-#: src/stream.cpp:224
+#: src/stream.cpp:270
 msgid "Could not build the video pipeline"
 msgstr ""
 
-#: src/stream.cpp:276
+#: src/stream.cpp:327
 msgid "The video pipeline did not start"
 msgstr ""
 
-#: src/stream.cpp:334
+#: src/stream.cpp:389
 msgid "Screen sharing ended"
 msgstr ""
 

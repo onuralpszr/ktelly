@@ -12,7 +12,7 @@
 #include <QUrl>
 #include <QVariantMap>
 
-// A screen we can play to over the home network (a DLNA media renderer).
+// A screen we can play to over the home network: a DLNA media renderer or a Google Cast device.
 struct Device {
     QString name;
     QString address;
@@ -20,6 +20,12 @@ struct Device {
     QString control; // AVTransport control URL
     QString model;
     QString icon;
+
+    // Google Cast devices have a cast://address:port location; the rest are DLNA renderers.
+    bool isCast() const
+    {
+        return location.startsWith(QLatin1String("cast://"));
+    }
 
     QVariantMap toMap() const;
     static Device fromMap(const QVariantMap &m);
@@ -29,7 +35,7 @@ struct Device {
 // Returns false when the device cannot play video we send it.
 bool parseDeviceDescription(const QByteArray &xml, const QUrl &base, Device &dev);
 
-// Finds media renderers with SSDP and reads their descriptions.
+// Finds DLNA media renderers with SSDP and Google Cast devices with mDNS.
 class Discovery : public QObject
 {
     Q_OBJECT
@@ -58,7 +64,7 @@ private:
     void sendQuery(const QHostAddress &to);
     void sendQuery(const QHostAddress &to, const QByteArray &target);
     void readReplies();
-    void readCastReplies();
+    void readCastAnswer(const QByteArray &data, const QString &ip);
     void probePorts(const QString &ip, int index);
 
     QUdpSocket m_socket;
@@ -67,8 +73,6 @@ private:
     QNetworkAccessManager m_net;
     QSet<QString> m_seen;
     QSet<QString> m_seenOther; // debug output only
-    QUdpSocket m_mdns; // debug output only: looks for Google Cast devices
-    QSet<QString> m_seenCast;
     QString m_lookupIp;
     QTimer m_lookupTimer;
 };
