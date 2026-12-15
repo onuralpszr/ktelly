@@ -16,7 +16,7 @@ add_library(ktellycore STATIC
     stream.cpp stream.h
     tsscanner.cpp tsscanner.h
 )
-target_include_directories(ktellycore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(ktellycore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
 target_link_libraries(ktellycore PUBLIC
     Qt6::Core Qt6::Network Qt6::DBus
     KF6::ConfigCore KF6::I18n

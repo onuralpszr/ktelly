@@ -2,15 +2,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "renderer.h"
+#include "ktelly-version.h"
 #include "logging.h"
 
 #include <QElapsedTimer>
 #include <QNetworkReply>
+#include <QRegularExpression>
+#include <QSysInfo>
 #include <QUrl>
 #include <QXmlStreamReader>
 
 namespace
 {
+
+// Samsung TVs show the name after SEC_HHP_ when they ask whether to allow a device, and
+// "Device 1" without it. Other TVs ignore it. The computer's hostname tells people which one it is.
+QByteArray userAgent()
+{
+    static const QByteArray agent = [] {
+        QString host = QSysInfo::machineHostName().section(QLatin1Char('.'), 0, 0);
+        host.remove(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")));
+        if (host.isEmpty() || host == QLatin1String("localhost"))
+            host = QStringLiteral("Ktelly");
+        return QStringLiteral("Linux/%1 UPnP/1.0 DLNADOC/1.50 SEC_HHP_%2/1.0 Ktelly/%3")
+            .arg(QSysInfo::kernelVersion().section(QLatin1Char('-'), 0, 0), host, QStringLiteral(KTELLY_VERSION_STRING))
+            .toUtf8();
+    }();
+    return agent;
+}
 
 const QString AVT = QStringLiteral("urn:schemas-upnp-org:service:AVTransport:1");
 
@@ -63,6 +82,7 @@ void Renderer::call(const QString &action, const QString &args, std::function<vo
     req.setTransferTimeout(action == QLatin1String("Play") ? PLAY_TIMEOUT_MS : COMMAND_TIMEOUT_MS);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("text/xml; charset=\"utf-8\""));
     req.setRawHeader("SOAPACTION", QStringLiteral("\"%1#%2\"").arg(AVT, action).toUtf8());
+    req.setRawHeader("User-Agent", userAgent());
     qCDebug(KTELLY_RENDERER).noquote() << "sending" << action << "to" << m_control << "\n" << body;
     QElapsedTimer clock;
     clock.start();

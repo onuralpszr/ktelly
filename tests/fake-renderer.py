@@ -58,6 +58,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         action = self.headers.get("SOAPACTION", "").strip('"').split("#")[-1]
         print("action:", action, flush=True)
+        print("user agent:", self.headers.get("User-Agent"), flush=True)
         if action == "SetAVTransportURI":
             state["uri"] = unescape(re.search(r"<CurrentURI>(.*?)</CurrentURI>", body).group(1))
             print("uri:", state["uri"], flush=True)

@@ -40,6 +40,7 @@ sed 's/^/  /' "$WORK/ktelly.log"
 echo "The pretend TV said:"
 sed 's/^/  /' "$WORK/fake.log"
 
+grep -q "user agent: .*SEC_HHP_.*Ktelly/" "$WORK/fake.log" || { echo "Ktelly did not tell the TV its name"; exit 1; }
 check "$WORK/out.ts" "pretend TV"
 
 echo "== Google Cast"
