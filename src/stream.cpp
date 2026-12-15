@@ -49,32 +49,64 @@ bool hasElement(const char *name)
     return factory != nullptr;
 }
 
-// The first H.264 encoder that is installed. x264 looks best but distributions often leave it out,
-// OpenH264 ships almost everywhere. KTELLY_ENCODER picks one by name, for testing.
-// codec gets the RFC 6381 name of what it makes, for the HLS playlist.
-QString videoEncoder(int kbps, int fps, QString *codec)
+// H.264 encoders, fastest first. Hardware encoders take almost no processor time and add
+// the least delay; x264 is the best looking software encoder, OpenH264 ships almost everywhere.
+struct EncoderInfo {
+    const char *element;
+    const char *name; // for the settings, translated where shown
+    bool hardware;
+};
+constexpr EncoderInfo ENCODERS[] = {
+    {"vah264lpenc", "Intel graphics, low power (VA-API)", true},
+    {"vah264enc", "Graphics card (VA-API)", true},
+    {"nvh264enc", "NVIDIA graphics (NVENC)", true},
+    {"x264enc", "x264 (processor)", false},
+    {"openh264enc", "OpenH264 (processor)", false},
+};
+
+// The pipeline part for one encoder. format gets the raw format it takes, codec the
+// RFC 6381 name of what it makes, for the HLS playlist.
+QString encoderPipeline(const QString &element, int kbps, int fps, QString *format, QString *codec)
 {
-    const QByteArray forced = qgetenv("KTELLY_ENCODER");
-    auto wanted = [&](const char *name) {
-        return (forced.isEmpty() || forced == name) && hasElement(name);
-    };
-    if (wanted("x264enc")) {
-        *codec = QStringLiteral("avc1.640028"); // High profile, level 4.0
+    // Every encoder makes a keyframe each second and no B-frames, so screens can start
+    // quickly and nothing waits for frames from the future.
+    if (element.startsWith(QLatin1String("vah264"))) {
+        *format = QStringLiteral("NV12");
+        *codec = QStringLiteral("avc1.4d0028"); // Main profile, level 4.0
         return QStringLiteral(
-                   "x264enc tune=zerolatency speed-preset=superfast bitrate=%1 key-int-max=%2 "
-                   "! video/x-h264,profile=high,stream-format=byte-stream")
+                   "%1 name=enc bitrate=%2 key-int-max=%3 rate-control=cbr target-usage=7 b-frames=0 "
+                   "! video/x-h264,profile=main,stream-format=byte-stream")
+            .arg(element)
             .arg(kbps)
             .arg(fps);
     }
-    if (wanted("openh264enc")) {
-        *codec = QStringLiteral("avc1.42c028"); // Constrained Baseline, level 4.0
+    if (element == QLatin1String("nvh264enc")) {
+        *format = QStringLiteral("NV12");
+        *codec = QStringLiteral("avc1.4d0028");
         return QStringLiteral(
-                   "openh264enc bitrate=%1 rate-control=bitrate complexity=low usage-type=screen gop-size=%2 "
-                   "! video/x-h264,stream-format=byte-stream")
-            .arg(kbps * 1000)
+                   "nvh264enc name=enc bitrate=%1 gop-size=%2 rc-mode=cbr bframes=0 "
+                   "! video/x-h264,profile=main,stream-format=byte-stream")
+            .arg(kbps)
             .arg(fps);
     }
-    return {};
+    if (element == QLatin1String("x264enc")) {
+        *format = QStringLiteral("I420");
+        *codec = QStringLiteral("avc1.640028"); // High profile, level 4.0
+        // At 60 frames a second the processor has half the time per frame.
+        return QStringLiteral(
+                   "x264enc name=enc tune=zerolatency speed-preset=%3 bitrate=%1 key-int-max=%2 "
+                   "! video/x-h264,profile=high,stream-format=byte-stream")
+            .arg(kbps)
+            .arg(fps)
+            .arg(fps > 30 ? QStringLiteral("ultrafast") : QStringLiteral("superfast"));
+    }
+    *format = QStringLiteral("I420");
+    *codec = QStringLiteral("avc1.42c028"); // Constrained Baseline, level 4.0
+    return QStringLiteral(
+               "openh264enc name=enc bitrate=%1 rate-control=bitrate complexity=low usage-type=screen gop-size=%2 "
+               "! video/x-h264,stream-format=byte-stream")
+        .arg(kbps * 1000)
+        .arg(fps);
 }
 
 QString audioEncoder()
@@ -203,9 +235,84 @@ QString Stream::localAddressFor(const QString &remote)
     return result;
 }
 
+QVariantList Stream::encoders()
+{
+    QVariantList list;
+    for (const EncoderInfo &e : ENCODERS) {
+        if (hasElement(e.element)) {
+            list.append(QVariantMap{{QStringLiteral("id"), QLatin1String(e.element)},
+                                    {QStringLiteral("name"), QLatin1String(e.name)},
+                                    {QStringLiteral("hardware"), e.hardware}});
+        }
+    }
+    return list;
+}
+
 bool Stream::start(QString *error)
 {
     const auto &o = m_options;
+
+    // The chosen encoder first, then the rest as a fallback. KTELLY_ENCODER forces one, for testing.
+    const QString forced = qEnvironmentVariable("KTELLY_ENCODER");
+    const QString first = forced.isEmpty() ? o.encoder : forced;
+    m_candidates.clear();
+    m_candidate = 0;
+    if (!first.isEmpty() && hasElement(first.toUtf8().constData()))
+        m_candidates << first;
+    if (forced.isEmpty()) {
+        for (const EncoderInfo &e : ENCODERS) {
+            if (hasElement(e.element) && !m_candidates.contains(QLatin1String(e.element)))
+                m_candidates << QLatin1String(e.element);
+        }
+    }
+    if (m_candidates.isEmpty()) {
+        if (error)
+            *error = i18n("No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin.");
+        return false;
+    }
+
+    if (o.hls) {
+        m_hlsDir = std::make_unique<QTemporaryDir>();
+        if (!m_hlsDir->isValid()) {
+            if (error)
+                *error = m_hlsDir->errorString();
+            return false;
+        }
+    }
+
+    // Use the fixed port when it is free, so a firewall rule for it works.
+    if (!m_server.listen(QHostAddress::AnyIPv4, Ports::Stream)) {
+        qCWarning(KTELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
+    }
+    if (!m_server.isListening() && !m_server.listen(QHostAddress::AnyIPv4, 0)) {
+        if (error)
+            *error = m_server.errorString();
+        return false;
+    }
+
+    // Try the encoders in turn until one starts.
+    QString lastError;
+    for (; m_candidate < m_candidates.size(); ++m_candidate) {
+        if (launch(&lastError))
+            break;
+        qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << lastError;
+    }
+    if (!m_pipeline) {
+        if (error)
+            *error = lastError;
+        stop();
+        return false;
+    }
+    if (o.hls)
+        m_playlistCheck.start();
+    return true;
+}
+
+bool Stream::launch(QString *error)
+{
+    const auto &o = m_options;
+    m_encoderWorks = false;
+
     QString src;
     if (o.pipewireFd < 0) {
         src = QStringLiteral(
@@ -220,24 +327,15 @@ bool Stream::start(QString *error)
                   .arg(o.pipewireFd)
                   .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
     }
-    const QString encoder = videoEncoder(o.bitrate, o.fps, &m_videoCodec);
-    qCDebug(KTELLY_STREAM) << "video encoder:" << (encoder.isEmpty() ? QStringLiteral("none found") : encoder.section(QLatin1Char(' '), 0, 0))
-                           << "audio encoder:"
-                           << (audioEncoder().isEmpty() ? QStringLiteral("none found, sharing without sound") : audioEncoder().section(QLatin1Char(' '), 0, 0));
-    if (encoder.isEmpty()) {
-        if (error) {
-            *error = i18n("No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin.");
-        }
-        return false;
-    }
+
+    QString format;
+    const QString encoder = encoderPipeline(m_candidates.at(m_candidate), o.bitrate, o.fps, &format, &m_videoCodec);
+    qCInfo(KTELLY_STREAM).noquote() << "video encoder:" << m_candidates.at(m_candidate) << "audio encoder:"
+                                    << (audioEncoder().isEmpty() ? QStringLiteral("none found, sharing without sound")
+                                                                 : audioEncoder().section(QLatin1Char(' '), 0, 0));
+
     QString sink;
     if (o.hls) {
-        m_hlsDir = std::make_unique<QTemporaryDir>();
-        if (!m_hlsDir->isValid()) {
-            if (error)
-                *error = m_hlsDir->errorString();
-            return false;
-        }
         sink = QStringLiteral(
                    "hlssink2 name=mux target-duration=%1 playlist-length=%2 max-files=%3 send-keyframe-requests=false "
                    "location=\"%4/segment%05d.ts\" playlist-location=\"%4/media.m3u8\" ")
@@ -258,13 +356,13 @@ bool Stream::start(QString *error)
                                                             : QStringLiteral("videoconvert n-threads=0 ! videoscale n-threads=0 ! videoconvert n-threads=0");
     QString desc = QStringLiteral(
                        "%1 ! videorate ! video/x-raw,framerate=%4/1 ! %8 "
-                       "! video/x-raw,width=%2,height=%3,pixel-aspect-ratio=1/1,format=I420 ! queue leaky=downstream max-size-buffers=2 "
+                       "! video/x-raw,width=%2,height=%3,pixel-aspect-ratio=1/1,format=%9 ! queue leaky=downstream max-size-buffers=2 "
                        "! %5 ! h264parse config-interval=-1 ! queue ! %6 %7")
                        .arg(src)
                        .arg(o.width)
                        .arg(o.height)
                        .arg(o.fps)
-                       .arg(encoder, videoPad, sink, convert);
+                       .arg(encoder, videoPad, sink, convert, format);
     m_hasAudio = o.audio && !audioEncoder().isEmpty();
     if (m_hasAudio) {
         // The test picture comes with a ticking tone, the screen with whatever the computer plays.
@@ -286,10 +384,7 @@ bool Stream::start(QString *error)
             *error = err ? QString::fromUtf8(err->message) : i18n("Could not build the video pipeline");
         if (err)
             g_error_free(err);
-        if (m_pipeline) {
-            gst_object_unref(m_pipeline);
-            m_pipeline = nullptr;
-        }
+        teardown();
         return false;
     }
 
@@ -298,6 +393,22 @@ bool Stream::start(QString *error)
         callbacks.new_sample = &Stream::onSample;
         gst_app_sink_set_callbacks(GST_APP_SINK(out), &callbacks, this, nullptr);
         gst_object_unref(out);
+    }
+
+    // The first encoded frame shows the encoder works. Until then a failure means: try the next one.
+    if (GstElement *enc = gst_bin_get_by_name(GST_BIN(m_pipeline), "enc")) {
+        GstPad *pad = gst_element_get_static_pad(enc, "src");
+        gst_pad_add_probe(
+            pad,
+            GST_PAD_PROBE_TYPE_BUFFER,
+            [](GstPad *, GstPadProbeInfo *, gpointer self) {
+                static_cast<Stream *>(self)->m_encoderWorks = true;
+                return GST_PAD_PROBE_REMOVE;
+            },
+            this,
+            nullptr);
+        gst_object_unref(pad);
+        gst_object_unref(enc);
     }
 
     // Log the size and format the screen capture sends, and every time it changes.
@@ -328,40 +439,52 @@ bool Stream::start(QString *error)
     m_busWatch = gst_bus_add_watch(bus, &Stream::onBus, this);
     gst_object_unref(bus);
 
-    // Use the fixed port when it is free, so a firewall rule for it works.
-    if (!m_server.listen(QHostAddress::AnyIPv4, Ports::Stream)) {
-        qCWarning(KTELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
-    }
-    if (!m_server.isListening() && !m_server.listen(QHostAddress::AnyIPv4, 0)) {
-        if (error)
-            *error = m_server.errorString();
-        stop();
-        return false;
-    }
     if (gst_element_set_state(m_pipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
         if (error)
             *error = i18n("The video pipeline did not start");
-        stop();
+        teardown();
         return false;
     }
-    if (o.hls)
-        m_playlistCheck.start();
     return true;
+}
+
+void Stream::teardown()
+{
+    if (!m_pipeline)
+        return;
+    // Setting NULL waits for the streaming threads, so no callback runs after this.
+    gst_element_set_state(m_pipeline, GST_STATE_NULL);
+    if (m_busWatch)
+        g_source_remove(m_busWatch);
+    m_busWatch = 0;
+    gst_object_unref(m_pipeline);
+    m_pipeline = nullptr;
+}
+
+void Stream::onPipelineError(const QString &text)
+{
+    // An encoder that fails before its first frame, like a hardware encoder without driver
+    // support, makes way for the next one. Later errors end the share.
+    if (m_pipeline && !m_encoderWorks && m_candidate + 1 < m_candidates.size()) {
+        qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "failed before its first frame:" << text << "- trying the next encoder";
+        teardown();
+        QString error;
+        for (++m_candidate; m_candidate < m_candidates.size(); ++m_candidate) {
+            if (launch(&error))
+                return;
+            qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << error;
+        }
+        Q_EMIT failed(error);
+        return;
+    }
+    Q_EMIT failed(text);
 }
 
 void Stream::stop()
 {
     m_playlistCheck.stop();
     m_hlsIdle.stop();
-    if (m_pipeline) {
-        // Setting NULL waits for the streaming threads, so no callback runs after this.
-        gst_element_set_state(m_pipeline, GST_STATE_NULL);
-        if (m_busWatch)
-            g_source_remove(m_busWatch);
-        m_busWatch = 0;
-        gst_object_unref(m_pipeline);
-        m_pipeline = nullptr;
-    }
+    teardown();
     m_server.close();
     const auto viewers = m_viewers;
     m_viewers.clear();
@@ -437,7 +560,7 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
         QMetaObject::invokeMethod(
             stream,
             [stream, text] {
-                Q_EMIT stream->failed(text);
+                stream->onPipelineError(text);
             },
             Qt::QueuedConnection);
     }

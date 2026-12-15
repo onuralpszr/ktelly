@@ -9,7 +9,9 @@
 #include <QTcpServer>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QVariantList>
 
+#include <atomic>
 #include <memory>
 
 #include "tsscanner.h"
@@ -32,6 +34,8 @@ struct StreamOptions {
     // Serve HLS (a playlist of short segments) instead of one endless MPEG-TS stream.
     // Cast devices need this; it adds a few seconds of delay.
     bool hls = false;
+    // The GStreamer element of the H.264 encoder to try first; empty picks the fastest.
+    QString encoder;
 };
 
 // Encodes the screen to MPEG-TS and serves it over HTTP for the screen to play.
@@ -57,6 +61,14 @@ public:
     // The path a screen should open: /screen.ts, or /screen.m3u8 in HLS mode.
     QString path() const;
 
+    // The H.264 encoders installed, fastest first, each as {id, name, hardware}.
+    static QVariantList encoders();
+    // The encoder in use, once started.
+    QString encoder() const
+    {
+        return m_candidates.value(m_candidate);
+    }
+
     static QString pipewireSerial(int fd, uint node);
     static QString localAddressFor(const QString &remote);
 
@@ -75,6 +87,9 @@ private:
 
     static GstFlowReturn onSample(GstAppSink *sink, gpointer self);
     static gboolean onBus(GstBus *bus, GstMessage *msg, gpointer self);
+    bool launch(QString *error);
+    void teardown();
+    void onPipelineError(const QString &text);
     void onData(const QByteArray &data);
     void onConnection();
     void onRequest(QTcpSocket *socket);
@@ -96,5 +111,8 @@ private:
     QTimer m_hlsIdle;
     bool m_hlsWatching = false;
     QString m_videoCodec;
+    QStringList m_candidates; // encoders to try, in order
+    int m_candidate = 0;
+    std::atomic_bool m_encoderWorks = false;
     bool m_hasAudio = false;
 };
