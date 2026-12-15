@@ -46,6 +46,11 @@ SPDX-License-Identifier: CC0-1.0
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.1" date="2026-12-16">
+      <description>
+        <p>Chromecast plays a shared screen smoothly and with sound again, and every debug log now has the date and time in its name.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-15">
       <description>
         <p>Ktelly is now called Telly, and sharing stays smoother on slow Wi-Fi.</p>
