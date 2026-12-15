@@ -46,6 +46,11 @@ SPDX-License-Identifier: CC0-1.0
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.1" date="2026-12-16">
+      <description>
+        <p>Telly no longer pulls Plasma onto other desktops, and the screen sharing error names the right package for GNOME, Sway, Hyprland and others.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-16">
       <description>
         <p>Play several videos and songs one after another, with next and previous buttons.</p>

@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           telly
-Version:        0.5.0
+Version:        0.5.1
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -113,6 +113,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.telly.applet/
 
 %changelog
+* Wed Dec 16 2026 Telly contributors - 0.5.1-1
+- Telly no longer pulls Plasma onto other desktops, and the screen sharing error names the right package for GNOME, Sway, Hyprland and others.
+
 * Wed Dec 16 2026 Telly contributors - 0.5.0-1
 - Play several videos and songs one after another, with next and previous buttons.
 
