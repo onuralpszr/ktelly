@@ -7,6 +7,7 @@
 #include "renderer.h"
 
 #include <QFile>
+#include <QHash>
 #include <QRegularExpression>
 #include <QTcpSocket>
 
@@ -16,6 +17,9 @@
 #include <pipewire/pipewire.h>
 
 #include <fcntl.h>
+
+#include <thread>
+#include <utility>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -108,6 +112,42 @@ QString encoderPipeline(const QString &element, int kbps, int fps, QString *form
                "! video/x-h264,stream-format=byte-stream")
         .arg(kbps * 1000)
         .arg(fps);
+}
+
+// Encodes a few test frames with a hardware encoder on its own. A driver that cannot encode
+// fails here, instead of in the middle of starting a share. The answer is kept per run.
+bool hardwareEncoderWorks(const QString &element)
+{
+    static QHash<QString, bool> known;
+    if (known.contains(element))
+        return known.value(element);
+    QString format;
+    QString codec;
+    const QString desc =
+        QStringLiteral("videotestsrc num-buffers=5 ! video/x-raw,width=1920,height=1080,framerate=30/1 ! videoconvert ! video/x-raw,format=%1 ! %2 ! fakesink")
+            .arg(QStringLiteral("NV12"), encoderPipeline(element, 4000, 30, &format, &codec));
+    bool works = false;
+    GError *err = nullptr;
+    GstElement *pipeline = gst_parse_launch(desc.toUtf8().constData(), &err);
+    if (err)
+        g_error_free(err);
+    if (pipeline && gst_element_set_state(pipeline, GST_STATE_PLAYING) != GST_STATE_CHANGE_FAILURE) {
+        GstBus *bus = gst_element_get_bus(pipeline);
+        GstMessage *msg = gst_bus_timed_pop_filtered(bus, 5 * GST_SECOND, GstMessageType(GST_MESSAGE_EOS | GST_MESSAGE_ERROR));
+        works = msg && GST_MESSAGE_TYPE(msg) == GST_MESSAGE_EOS;
+        if (msg)
+            gst_message_unref(msg);
+        gst_object_unref(bus);
+    }
+    if (pipeline) {
+        std::thread([pipeline] {
+            gst_element_set_state(pipeline, GST_STATE_NULL);
+            gst_object_unref(pipeline);
+        }).detach();
+    }
+    qCInfo(KTELLY_STREAM) << element << (works ? "works" : "does not work on this computer, skipping it");
+    known.insert(element, works);
+    return works;
 }
 
 QString audioEncoder()
@@ -266,6 +306,11 @@ bool Stream::start(QString *error)
                 m_candidates << QLatin1String(e.element);
         }
     }
+    // Hardware encoders only stay in when a quick test shows they work.
+    for (const EncoderInfo &e : ENCODERS) {
+        if (e.hardware && m_candidates.contains(QLatin1String(e.element)) && m_candidates.size() > 1 && !hardwareEncoderWorks(QLatin1String(e.element)))
+            m_candidates.removeAll(QLatin1String(e.element));
+    }
     if (m_candidates.isEmpty()) {
         if (error)
             *error = i18n("No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin.");
@@ -399,16 +444,16 @@ bool Stream::launch(QString *error)
     // The first encoded frame shows the encoder works. Until then a failure means: try the next one.
     if (GstElement *enc = gst_bin_get_by_name(GST_BIN(m_pipeline), "enc")) {
         GstPad *pad = gst_element_get_static_pad(enc, "src");
-        gst_pad_add_probe(
+        m_encoderPad = pad; // keeps the reference, teardown drops it
+        m_encoderProbe = gst_pad_add_probe(
             pad,
             GST_PAD_PROBE_TYPE_BUFFER,
             [](GstPad *, GstPadProbeInfo *, gpointer self) {
                 static_cast<Stream *>(self)->m_encoderWorks = true;
-                return GST_PAD_PROBE_REMOVE;
+                return GST_PAD_PROBE_OK;
             },
             this,
             nullptr);
-        gst_object_unref(pad);
         gst_object_unref(enc);
     }
 
@@ -453,13 +498,29 @@ void Stream::teardown()
 {
     if (!m_pipeline)
         return;
-    // Setting NULL waits for the streaming threads, so no callback runs after this.
-    gst_element_set_state(m_pipeline, GST_STATE_NULL);
+    // Nothing from the old pipeline may reach this object any more.
     if (m_busWatch)
         g_source_remove(m_busWatch);
     m_busWatch = 0;
-    gst_object_unref(m_pipeline);
-    m_pipeline = nullptr;
+    if (GstElement *out = gst_bin_get_by_name(GST_BIN(m_pipeline), "out")) {
+        GstAppSinkCallbacks none{};
+        gst_app_sink_set_callbacks(GST_APP_SINK(out), &none, nullptr, nullptr);
+        gst_object_unref(out);
+    }
+    if (m_encoderPad) {
+        if (m_encoderProbe)
+            gst_pad_remove_probe(m_encoderPad, m_encoderProbe);
+        gst_object_unref(m_encoderPad);
+        m_encoderPad = nullptr;
+        m_encoderProbe = 0;
+    }
+    // Stopping waits for the streaming threads, and the screen capture can hang while it is
+    // still agreeing on a format. Stop in the background so that never freezes the app.
+    GstElement *pipeline = std::exchange(m_pipeline, nullptr);
+    std::thread([pipeline] {
+        gst_element_set_state(pipeline, GST_STATE_NULL);
+        gst_object_unref(pipeline);
+    }).detach();
 }
 
 void Stream::onPipelineError(const QString &text)

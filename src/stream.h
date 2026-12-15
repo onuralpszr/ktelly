@@ -114,5 +114,7 @@ private:
     QStringList m_candidates; // encoders to try, in order
     int m_candidate = 0;
     std::atomic_bool m_encoderWorks = false;
+    GstPad *m_encoderPad = nullptr; // watched for the first encoded frame
+    gulong m_encoderProbe = 0;
     bool m_hasAudio = false;
 };
