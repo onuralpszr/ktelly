@@ -367,9 +367,12 @@ bool Stream::launch(QString *error)
     } else {
         // Some compositors report a broken pixel shape (like 1/2147483647). The scaler then cannot
         // keep the proportions and stretches the picture, so say the pixels are square.
+        // capssetter accepts anything, so the plain video/x-raw before it is needed: without it
+        // PipeWire cannot tell this is a video stream and will not connect it to the screen.
         src = QStringLiteral(
                   "pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 "
                   "! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\"")
+                  "! video/x-raw ! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\"")
                   .arg(o.pipewireFd)
                   .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
     }
