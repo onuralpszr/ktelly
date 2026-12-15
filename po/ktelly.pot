@@ -17,161 +17,242 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/backend.cpp:52
+#: src/backend.cpp:57
 msgid "Nothing answered at %1. Check the address and that the device is on."
 msgstr ""
 
-#: src/backend.cpp:60 src/backend.cpp:410
+#: src/backend.cpp:67 src/backend.cpp:438
 msgid "%1 stopped playing"
 msgstr ""
 
-#: src/backend.cpp:143
+#: src/backend.cpp:150
 msgid "Intel graphics, low power"
 msgstr ""
 
-#: src/backend.cpp:145
+#: src/backend.cpp:152
 msgid "Graphics card (VA-API)"
 msgstr ""
 
-#: src/backend.cpp:147
+#: src/backend.cpp:154
 msgid "NVIDIA graphics card"
 msgstr ""
 
-#: src/backend.cpp:149
+#: src/backend.cpp:156
 msgid "x264, on the processor"
 msgstr ""
 
-#: src/backend.cpp:151
+#: src/backend.cpp:158
 msgid "OpenH264, on the processor"
 msgstr ""
 
-#: src/backend.cpp:311
+#: src/backend.cpp:318
 msgid "Checking %1..."
 msgstr ""
 
-#: src/backend.cpp:336
+#: src/backend.cpp:343
 msgid "Choose what to show on %1"
 msgstr ""
 
-#: src/backend.cpp:351
+#: src/backend.cpp:358
 msgid "Screen sharing failed: %1"
 msgstr ""
 
-#: src/backend.cpp:360
+#: src/backend.cpp:367 src/backend.cpp:576
 msgid "Connecting to %1..."
 msgstr ""
 
-#: src/backend.cpp:380 src/backend.cpp:422
+#: src/backend.cpp:401 src/backend.cpp:450 src/backend.cpp:593
+#: src/backend.cpp:637
+msgid "Playing %1 on %2"
+msgstr ""
+
+#: src/backend.cpp:401 src/backend.cpp:450
 msgid "Showing on %1"
 msgstr ""
 
-#: src/backend.cpp:389
+#: src/backend.cpp:418
 msgid "Could not start the video: %1"
 msgstr ""
 
-#: src/backend.cpp:394
+#: src/backend.cpp:423 src/backend.cpp:586
 msgid "%1 is not reachable from this computer"
 msgstr ""
 
-#: src/backend.cpp:418
+#: src/backend.cpp:446
 msgid "%1 did not start playing: %2"
 msgstr ""
 
-#: src/backend.cpp:437 src/main.cpp:180 src/tray.cpp:23 src/tray.cpp:56
+#: src/backend.cpp:486
+msgid "%1 is not a file Ktelly can open"
+msgstr ""
+
+#: src/backend.cpp:502
+msgid "Opening %1..."
+msgstr ""
+
+#: src/backend.cpp:521
+msgid "Cannot play %1: %2"
+msgstr ""
+
+#: src/backend.cpp:551
+msgid "Converting %1 for %2..."
+msgstr ""
+
+#: src/backend.cpp:581
+msgid "Could not share the file: %1"
+msgstr ""
+
+#: src/backend.cpp:644
+msgid "%1 stopped playing %2"
+msgstr ""
+
+#: src/backend.cpp:644
+msgid "Finished playing %1"
+msgstr ""
+
+#: src/backend.cpp:677 src/main.cpp:185 src/tray.cpp:23 src/tray.cpp:56
 msgid "Ktelly"
 msgstr ""
 
-#: src/castplayer.cpp:65
+#: src/castplayer.cpp:67
 msgid "Could not connect to the device"
 msgstr ""
 
-#: src/castplayer.cpp:76
+#: src/castplayer.cpp:86
 msgid "The device did not start playing in time"
 msgstr ""
 
-#: src/castplayer.cpp:160
+#: src/castplayer.cpp:174
 msgid "The device could not open its media player (%1)"
 msgstr ""
 
-#: src/castplayer.cpp:165
+#: src/castplayer.cpp:179
 msgid "The device closed the connection"
 msgstr ""
 
-#: src/castplayer.cpp:215
+#: src/castplayer.cpp:233
+msgid "Subtitles"
+msgstr ""
+
+#: src/castplayer.cpp:268
 msgid "The device could not play the video (%1)"
 msgstr ""
 
-#: src/castplayer.cpp:230
+#: src/castplayer.cpp:293
 msgid "The device could not play the video"
 msgstr ""
 
-#: src/main.cpp:62 src/tray.cpp:75
+#: src/main.cpp:63 src/tray.cpp:75
 msgid "Looking for devices..."
 msgstr ""
 
-#: src/main.cpp:182
+#: src/main.cpp:187
 msgid "Share your screen to a TV or another display on your network"
 msgstr ""
 
-#: src/main.cpp:184
+#: src/main.cpp:189
 msgid "© 2026 Ktelly contributors"
 msgstr ""
 
-#: src/main.cpp:194
+#: src/main.cpp:199
 msgid "Start in the tray without opening the window."
 msgstr ""
 
-#: src/main.cpp:195
+#: src/main.cpp:200
 msgid "Print the devices found on the network and exit."
 msgstr ""
 
-#: src/main.cpp:197
+#: src/main.cpp:202
 msgid ""
 "Share to the device at this address without the window. Use cast://address "
 "for a Google Cast device."
 msgstr ""
 
-#: src/main.cpp:199
+#: src/main.cpp:204
 msgid "Send a test picture with a clock instead of the screen."
 msgstr ""
 
-#: src/main.cpp:200
+#: src/main.cpp:205
 msgid ""
 "Log everything Ktelly does and save it to a file, to attach to a bug report."
 msgstr ""
 
-#: src/main.cpp:209
+#: src/main.cpp:206
+msgid ""
+"With --cast and a file: show these subtitles instead of the ones next to the "
+"file."
+msgstr ""
+
+#: src/main.cpp:207
+msgid "With --cast and a file: play without subtitles."
+msgstr ""
+
+#: src/main.cpp:210
+msgid ""
+"A video or music file to play on a TV. With --cast it plays right away, "
+"otherwise the window asks where."
+msgstr ""
+
+#: src/main.cpp:219
 msgid "Saving a debug log to %1"
 msgstr ""
 
-#: src/main.cpp:209
+#: src/main.cpp:219
 msgid "nowhere, the file could not be opened"
 msgstr ""
 
-#: src/main.cpp:234
+#: src/main.cpp:247
 msgid "Closing the Ktelly that is already running..."
 msgstr ""
 
-#: src/main.cpp:303
+#: src/main.cpp:320
 msgid "Could not save a debug log"
 msgstr ""
 
-#: src/main.cpp:303
+#: src/main.cpp:320
 msgid "The file %1 could not be opened."
 msgstr ""
 
-#: src/main.cpp:307
+#: src/main.cpp:324
 msgid "Saving a debug log"
 msgstr ""
 
-#: src/main.cpp:308
+#: src/main.cpp:325
 msgid ""
 "Ktelly now writes everything it does to %1. Attach this file to your bug "
 "report."
 msgstr ""
 
-#: src/main.cpp:309
+#: src/main.cpp:326
 msgid "Open Folder"
+msgstr ""
+
+#: src/mediainfo.cpp:72
+msgid "GStreamer cannot look into files"
+msgstr ""
+
+#: src/mediainfo.cpp:123
+msgid "There is no video or sound in this file"
+msgstr ""
+
+#: src/mediainfo.cpp:126
+msgid "This file cannot be played"
+msgstr ""
+
+#: src/mediainfo.cpp:226
+msgid "the %1 file format"
+msgstr ""
+
+#: src/mediainfo.cpp:226
+msgid "unknown"
+msgstr ""
+
+#: src/mediainfo.cpp:228
+msgid "%1 video"
+msgstr ""
+
+#: src/mediainfo.cpp:231
+msgid "%1 sound"
 msgstr ""
 
 #: src/portal.cpp:86
@@ -190,24 +271,32 @@ msgstr ""
 msgid "Nothing was shared"
 msgstr ""
 
-#: src/stream.cpp:316
+#: src/stream.cpp:359
 msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
 msgstr ""
 
-#: src/stream.cpp:438
+#: src/stream.cpp:504
 msgid "Could not build the video pipeline"
 msgstr ""
 
-#: src/stream.cpp:516
+#: src/stream.cpp:592
 msgid "The video pipeline did not start"
 msgstr ""
 
-#: src/stream.cpp:516
+#: src/stream.cpp:592
 msgid "The video pipeline did not start: %1"
 msgstr ""
 
-#: src/stream.cpp:618
+#: src/stream.cpp:691
 msgid "Screen sharing ended"
+msgstr ""
+
+#: src/subtitles.cpp:190
+msgid "The subtitle file is too large"
+msgstr ""
+
+#: src/subtitles.cpp:201
+msgid "No subtitles found in %1"
 msgstr ""
 
 #: src/tray.cpp:57
@@ -264,129 +353,218 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: src/qml/Main.qml:20
-msgid "Share your screen"
+#: src/qml/Main.qml:57
+msgid "Choose a Video or Music File"
 msgstr ""
 
-#: src/qml/Main.qml:24
-msgid "Search again"
+#: src/qml/Main.qml:59
+msgid "Videos and music (%1)"
 msgstr ""
 
-#: src/qml/Main.qml:24
-msgid "Searching"
+#: src/qml/Main.qml:60 src/qml/Main.qml:68
+msgid "All files (*)"
 msgstr ""
 
-#: src/qml/Main.qml:30 src/qml/Main.qml:194
-msgid "Settings"
+#: src/qml/Main.qml:67
+msgid "Choose Subtitles"
 msgstr ""
 
-#: src/qml/Main.qml:56
-msgid "Stop"
+#: src/qml/Main.qml:68
+msgid "Subtitles (%1)"
 msgstr ""
 
-#: src/qml/Main.qml:69
+#: src/qml/Main.qml:77
+msgid "Play a File"
+msgstr ""
+
+#: src/qml/Main.qml:95
+msgctxt "@action:button"
+msgid "Play"
+msgstr ""
+
+#: src/qml/Main.qml:105
+msgctxt "@action:button"
 msgid "Cancel"
 msgstr ""
 
-#: src/qml/Main.qml:87
+#: src/qml/Main.qml:116
+msgid "Play on:"
+msgstr ""
+
+#: src/qml/Main.qml:122
+msgid "No TV found yet"
+msgstr ""
+
+#: src/qml/Main.qml:126
+msgid "File:"
+msgstr ""
+
+#: src/qml/Main.qml:131
+msgid "None chosen"
+msgstr ""
+
+#: src/qml/Main.qml:135 src/qml/Main.qml:159
+msgid "Choose…"
+msgstr ""
+
+#: src/qml/Main.qml:142
+msgid "Subtitles:"
+msgstr ""
+
+#: src/qml/Main.qml:149
+msgid "Show the subtitles"
+msgstr ""
+
+#: src/qml/Main.qml:155
+msgid "None found next to the file"
+msgstr ""
+
+#: src/qml/Main.qml:170
+msgid ""
+"The TV plays the file itself, so you can pause and skip with its remote. "
+"Files it cannot play are converted while they play, with the subtitles drawn "
+"into the picture."
+msgstr ""
+
+#: src/qml/Main.qml:177
+msgid "Share your screen"
+msgstr ""
+
+#: src/qml/Main.qml:181
+msgid "Search again"
+msgstr ""
+
+#: src/qml/Main.qml:181
+msgid "Searching"
+msgstr ""
+
+#: src/qml/Main.qml:187
+msgid "Play a File…"
+msgstr ""
+
+#: src/qml/Main.qml:193 src/qml/Main.qml:406
+msgid "Settings"
+msgstr ""
+
+#: src/qml/Main.qml:221
+msgid "Pause"
+msgstr ""
+
+#: src/qml/Main.qml:221
+msgid "Play"
+msgstr ""
+
+#: src/qml/Main.qml:226
+msgid "Stop"
+msgstr ""
+
+#: src/qml/Main.qml:273
+msgid "Cancel"
+msgstr ""
+
+#: src/qml/Main.qml:291
 msgid "Looking for TVs and other displays on your network..."
 msgstr ""
 
-#: src/qml/Main.qml:134
+#: src/qml/Main.qml:338
 msgid "not seen right now"
 msgstr ""
 
-#: src/qml/Main.qml:135
+#: src/qml/Main.qml:339
 msgctxt "separator between address and model"
 msgid ", "
 msgstr ""
 
-#: src/qml/Main.qml:140
+#: src/qml/Main.qml:344
 msgctxt "@action:button share the screen to this device"
 msgid "Share"
 msgstr ""
 
-#: src/qml/Main.qml:147
+#: src/qml/Main.qml:351
+msgid "Play a file on this device"
+msgstr ""
+
+#: src/qml/Main.qml:359
 msgid "Forget this device"
 msgstr ""
 
-#: src/qml/Main.qml:160
+#: src/qml/Main.qml:372
 msgid "Nothing found"
 msgstr ""
 
-#: src/qml/Main.qml:162
+#: src/qml/Main.qml:374
 msgid "Displays show up here as soon as they answer."
 msgstr ""
 
-#: src/qml/Main.qml:163
+#: src/qml/Main.qml:375
 msgid ""
 "Make sure the TV or display is on and on the same network, or type its IP "
 "address below."
 msgstr ""
 
-#: src/qml/Main.qml:172
+#: src/qml/Main.qml:384
 msgid "IP address, for example 192.168.1.9"
 msgstr ""
 
-#: src/qml/Main.qml:178
+#: src/qml/Main.qml:390
 msgid "Add"
 msgstr ""
 
-#: src/qml/Main.qml:199
+#: src/qml/Main.qml:411
 msgid "Video encoder:"
 msgstr ""
 
-#: src/qml/Main.qml:202
+#: src/qml/Main.qml:414
 msgid "Automatic, the fastest one that works"
 msgstr ""
 
-#: src/qml/Main.qml:211
+#: src/qml/Main.qml:423
 msgid ""
 "The graphics card is the fastest and keeps the computer cool. When an "
 "encoder does not work, Ktelly tries the next one."
 msgstr ""
 
-#: src/qml/Main.qml:215
+#: src/qml/Main.qml:427
 msgid "Smoothness:"
 msgstr ""
 
-#: src/qml/Main.qml:219
+#: src/qml/Main.qml:431
 msgid "30 frames a second"
 msgstr ""
 
-#: src/qml/Main.qml:220
+#: src/qml/Main.qml:432
 msgid "60 frames a second, for videos and games"
 msgstr ""
 
-#: src/qml/Main.qml:227
+#: src/qml/Main.qml:439
 msgid "Quality:"
 msgstr ""
 
-#: src/qml/Main.qml:231
+#: src/qml/Main.qml:443
 msgid "Low, for weak Wi-Fi"
 msgstr ""
 
-#: src/qml/Main.qml:232
+#: src/qml/Main.qml:444
 msgid "Balanced"
 msgstr ""
 
-#: src/qml/Main.qml:233
+#: src/qml/Main.qml:445
 msgid "High, for a strong network"
 msgstr ""
 
-#: src/qml/Main.qml:243
+#: src/qml/Main.qml:455
 msgid "Changes take effect the next time you share."
 msgstr ""
 
-#: src/qml/Main.qml:248
+#: src/qml/Main.qml:460
 msgid "Problems"
 msgstr ""
 
-#: src/qml/Main.qml:252
+#: src/qml/Main.qml:464
 msgid "Debug log:"
 msgstr ""
 
-#: src/qml/Main.qml:262
+#: src/qml/Main.qml:474
 msgid ""
 "Writes everything Ktelly does to %1. Attach this file when you report a "
 "problem."
