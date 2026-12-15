@@ -6,3 +6,9 @@ version = 1
 path = "src/plasmoid/metadata.json"
 SPDX-FileCopyrightText = "2026 Ktelly contributors"
 SPDX-License-Identifier = "CC0-1.0"
+
+# Translation templates and translations, generated or written in Weblate
+[[annotations]]
+path = "po/**"
+SPDX-FileCopyrightText = "2026 Ktelly contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"

@@ -1,0 +1,232 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR Ktelly contributors
+# This file is distributed under the same license as the ktelly package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ktelly\n"
+"Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
+"POT-Creation-Date: 2026-12-15 03:24+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/backend.cpp:48
+msgid "Nothing answered at %1. Check the address and that the device is on."
+msgstr ""
+
+#: src/backend.cpp:56
+msgid "%1 stopped playing"
+msgstr ""
+
+#: src/backend.cpp:192
+msgid "Checking %1..."
+msgstr ""
+
+#: src/backend.cpp:215
+msgid "Choose what to show on %1"
+msgstr ""
+
+#: src/backend.cpp:230
+msgid "Screen sharing failed: %1"
+msgstr ""
+
+#: src/backend.cpp:239
+msgid "Connecting to %1..."
+msgstr ""
+
+#: src/backend.cpp:257
+msgid "Could not start the video: %1"
+msgstr ""
+
+#: src/backend.cpp:262
+msgid "%1 is not reachable from this computer"
+msgstr ""
+
+#: src/backend.cpp:271
+msgid "%1 did not start playing: %2"
+msgstr ""
+
+#: src/backend.cpp:274
+msgid "Showing on %1"
+msgstr ""
+
+#: src/backend.cpp:289 src/main.cpp:130 src/tray.cpp:23 src/tray.cpp:55
+msgid "Ktelly"
+msgstr ""
+
+#: src/main.cpp:55 src/tray.cpp:74
+msgid "Looking for devices..."
+msgstr ""
+
+#: src/main.cpp:132
+msgid "Share your screen to a TV or another display on your network"
+msgstr ""
+
+#: src/main.cpp:134
+msgid "© 2026 Ktelly contributors"
+msgstr ""
+
+#: src/main.cpp:144
+msgid "Start in the tray without opening the window."
+msgstr ""
+
+#: src/main.cpp:145
+msgid "Print the devices found on the network and exit."
+msgstr ""
+
+#: src/main.cpp:146
+msgid "Share to the device at this address without the window."
+msgstr ""
+
+#: src/main.cpp:147
+msgid "Send a test picture with a clock instead of the screen."
+msgstr ""
+
+#: src/portal.cpp:84
+msgid "Sharing was cancelled"
+msgstr ""
+
+#: src/portal.cpp:88
+msgid "The screen sharing service refused"
+msgstr ""
+
+#: src/portal.cpp:100
+msgid "Screen sharing is not available. Is xdg-desktop-portal-kde installed?"
+msgstr ""
+
+#: src/portal.cpp:135
+msgid "Nothing was shared"
+msgstr ""
+
+#: src/stream.cpp:192
+msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
+msgstr ""
+
+#: src/stream.cpp:218
+msgid "Could not build the video pipeline"
+msgstr ""
+
+#: src/stream.cpp:246
+msgid "The video pipeline did not start"
+msgstr ""
+
+#: src/stream.cpp:304
+msgid "Screen sharing ended"
+msgstr ""
+
+#: src/tray.cpp:56
+msgid "Share your screen to a TV or another display"
+msgstr ""
+
+#: src/tray.cpp:68
+msgid "Stop sharing"
+msgstr ""
+
+#: src/tray.cpp:72
+msgctxt "@title:menu followed by a list of devices"
+msgid "Share to"
+msgstr ""
+
+#: src/tray.cpp:74
+msgid "No devices found yet"
+msgstr ""
+
+#: src/tray.cpp:81
+msgctxt "@action:inmenu a device that did not answer the last search"
+msgid "%1 (not seen)"
+msgstr ""
+
+#: src/tray.cpp:92
+msgid "Search for devices"
+msgstr ""
+
+#: src/tray.cpp:92
+msgid "Searching..."
+msgstr ""
+
+#: src/tray.cpp:97
+msgid "Remember what I share"
+msgstr ""
+
+#: src/tray.cpp:100
+msgid "Skip the screen picker next time and share the same screen or window"
+msgstr ""
+
+#: src/tray.cpp:104
+msgid "Open Ktelly"
+msgstr ""
+
+#: src/tray.cpp:107
+msgid "Quit"
+msgstr ""
+
+#: src/qml/Main.qml:20
+msgid "Share your screen"
+msgstr ""
+
+#: src/qml/Main.qml:24
+msgid "Search again"
+msgstr ""
+
+#: src/qml/Main.qml:24
+msgid "Searching"
+msgstr ""
+
+#: src/qml/Main.qml:50
+msgid "Stop"
+msgstr ""
+
+#: src/qml/Main.qml:63
+msgid "Cancel"
+msgstr ""
+
+#: src/qml/Main.qml:81
+msgid "Looking for TVs and other displays on your network..."
+msgstr ""
+
+#: src/qml/Main.qml:128
+msgid "not seen right now"
+msgstr ""
+
+#: src/qml/Main.qml:129
+msgctxt "separator between address and model"
+msgid ", "
+msgstr ""
+
+#: src/qml/Main.qml:134
+msgctxt "@action:button share the screen to this device"
+msgid "Share"
+msgstr ""
+
+#: src/qml/Main.qml:141
+msgid "Forget this device"
+msgstr ""
+
+#: src/qml/Main.qml:154
+msgid "Nothing found"
+msgstr ""
+
+#: src/qml/Main.qml:156
+msgid "Displays show up here as soon as they answer."
+msgstr ""
+
+#: src/qml/Main.qml:157
+msgid ""
+"Make sure the TV or display is on and on the same network, or type its IP "
+"address below."
+msgstr ""
+
+#: src/qml/Main.qml:166
+msgid "IP address, for example 192.168.1.9"
+msgstr ""
+
+#: src/qml/Main.qml:172
+msgid "Add"
+msgstr ""
