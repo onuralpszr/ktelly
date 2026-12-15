@@ -3,12 +3,16 @@
 
 #include "logging.h"
 
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QMutex>
+#include <QProcess>
 #include <QStandardPaths>
+#include <QUrl>
 
 #include <gst/gst.h>
 
@@ -67,6 +71,8 @@ QString DebugLog::path()
 
 QString DebugLog::start()
 {
+    if (isOn())
+        return path();
     QLoggingCategory::setFilterRules(QStringLiteral("io.github.ktelly.*.debug=true"));
 
     const QString file = path();
@@ -76,9 +82,46 @@ QString DebugLog::start()
         delete f;
         return {};
     }
-    logFile = f;
+    {
+        QMutexLocker lock(&logMutex);
+        logFile = f;
+    }
     previousHandler = qInstallMessageHandler(writeToLog);
     return file;
+}
+
+void DebugLog::stop()
+{
+    if (!isOn())
+        return;
+    qInstallMessageHandler(previousHandler);
+    previousHandler = nullptr;
+    QLoggingCategory::setFilterRules(QString());
+    QMutexLocker lock(&logMutex);
+    delete logFile;
+    logFile = nullptr;
+}
+
+bool DebugLog::isOn()
+{
+    QMutexLocker lock(&logMutex);
+    return logFile != nullptr;
+}
+
+void DebugLog::showInFileManager()
+{
+    const QString file = path();
+    if (QFileInfo::exists(file)) {
+        // Dolphin and most other file managers open the folder and select the file.
+        auto msg = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.FileManager1"),
+                                                  QStringLiteral("/org/freedesktop/FileManager1"),
+                                                  QStringLiteral("org.freedesktop.FileManager1"),
+                                                  QStringLiteral("ShowItems"));
+        msg.setArguments({QStringList{QUrl::fromLocalFile(file).toString()}, QString()});
+        if (QDBusConnection::sessionBus().call(msg, QDBus::Block, 3000).type() != QDBusMessage::ErrorMessage)
+            return;
+    }
+    QProcess::startDetached(QStringLiteral("xdg-open"), {QFileInfo(file).absolutePath()});
 }
 
 namespace
@@ -96,6 +139,10 @@ void gstreamerToLog(GstDebugCategory *category, GstDebugLevel level, const gchar
 
 void DebugLog::forwardGStreamer()
 {
+    static bool forwarding = false;
+    if (forwarding)
+        return;
+    forwarding = true;
     gst_debug_remove_log_function(gst_debug_log_default);
     gst_debug_add_log_function(gstreamerToLog, nullptr, nullptr);
     gst_debug_set_active(TRUE);

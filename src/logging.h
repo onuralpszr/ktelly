@@ -19,6 +19,15 @@ namespace DebugLog
 // cleared first. Returns the file path, or an empty string when it could not be opened.
 QString start();
 
+// Stops writing the log file and turns the debug messages off again.
+void stop();
+
+// Whether the log file is being written.
+bool isOn();
+
+// Opens the folder of the log in the file manager, with the file selected where it can.
+void showInFileManager();
+
 // Puts the device being shared to, like [Salon TV 192.168.2.232], in front of every line
 // until it is cleared, so lines from different TVs can be told apart. Empty clears it.
 void setDevice(const QString &device);

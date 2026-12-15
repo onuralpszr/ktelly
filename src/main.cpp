@@ -5,6 +5,7 @@
 #include "dbusapi.h"
 #include "ktelly-version.h"
 #include "logging.h"
+#include "notifier.h"
 #include "portal.h"
 #include "tray.h"
 
@@ -132,7 +133,18 @@ void logSystemInfo()
                                  << qEnvironmentVariable("XDG_CURRENT_DESKTOP") << qEnvironmentVariable("XDG_SESSION_TYPE")
                                  << (qEnvironmentVariableIsSet("FLATPAK_ID") ? "inside Flatpak" : "");
     QStringList found;
-    for (const char *name : {"x264enc", "openh264enc", "fdkaacenc", "avenc_aac", "voaacenc", "faac", "pipewiresrc", "pulsesrc", "mpegtsmux"}) {
+    for (const char *name : {"vah264lpenc",
+                             "vah264enc",
+                             "nvh264enc",
+                             "x264enc",
+                             "openh264enc",
+                             "fdkaacenc",
+                             "avenc_aac",
+                             "voaacenc",
+                             "faac",
+                             "pipewiresrc",
+                             "pulsesrc",
+                             "mpegtsmux"}) {
         if (GstElementFactory *factory = gst_element_factory_find(name)) {
             found << QLatin1String(name);
             gst_object_unref(factory);
@@ -231,6 +243,13 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    // The debug log switch in the settings stays on until it is turned off.
+    if (!debugMode && Backend::debugLogWanted()) {
+        DebugLog::start();
+        DebugLog::forwardGStreamer();
+        logSystemInfo();
+    }
+
     // The window is built the first time it is needed, so starting in the background stays light.
     QQmlApplicationEngine engine;
     QPointer<QQuickWindow> window;
@@ -271,15 +290,26 @@ int main(int argc, char *argv[])
     }
 
     // Without the tray icon, problems show up as normal desktop notifications.
-    QObject::connect(&backend, &Backend::notify, &backend, [&tray](const QString &title, const QString &text) {
+    Notifier notifier;
+    QObject::connect(&backend, &Backend::notify, &backend, [&tray, &notifier](const QString &title, const QString &text) {
         if (tray)
             return; // the tray icon shows its own
-        auto msg = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s,
-                                                  u"/org/freedesktop/Notifications"_s,
-                                                  u"org.freedesktop.Notifications"_s,
-                                                  u"Notify"_s);
-        msg.setArguments({title, 0u, u"io.github.ktelly"_s, title, text, QStringList(), QVariantMap{{u"desktop-entry"_s, APP_ID}}, -1});
-        QDBusConnection::sessionBus().call(msg, QDBus::NoBlock);
+        notifier.show(title, text);
+    });
+
+    // A debug log turned on in the settings: say where it goes, with a button to the folder.
+    QObject::connect(&backend, &Backend::debugLogStarted, &backend, [&notifier, &backend](const QString &path) {
+        if (path.isEmpty()) {
+            notifier.show(i18n("Could not save a debug log"), i18n("The file %1 could not be opened.", DebugLog::path()));
+            return;
+        }
+        logSystemInfo();
+        notifier.show(i18n("Saving a debug log"),
+                      i18n("Ktelly now writes everything it does to %1. Attach this file to your bug report.", path),
+                      i18n("Open Folder"),
+                      [&backend] {
+                          backend.openLogFolder();
+                      });
     });
 
     DBusApi api(&backend, showWindow);

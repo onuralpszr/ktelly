@@ -193,6 +193,44 @@ void Backend::setQuality(int quality)
     Q_EMIT videoSettingsChanged();
 }
 
+bool Backend::debugLog() const
+{
+    return DebugLog::isOn();
+}
+
+void Backend::setDebugLog(bool on)
+{
+    KConfigGroup debug = group(QStringLiteral("Debug"));
+    debug.writeEntry("SaveLog", on);
+    debug.sync();
+    if (on == DebugLog::isOn())
+        return;
+    if (on) {
+        const QString path = DebugLog::start();
+        DebugLog::forwardGStreamer();
+        Q_EMIT debugLogStarted(path);
+    } else {
+        qCInfo(KTELLY_APP) << "debug log turned off";
+        DebugLog::stop();
+    }
+    Q_EMIT debugLogChanged();
+}
+
+QString Backend::logPath() const
+{
+    return DebugLog::path();
+}
+
+bool Backend::debugLogWanted()
+{
+    return group(QStringLiteral("Debug")).readEntry("SaveLog", false);
+}
+
+void Backend::openLogFolder()
+{
+    DebugLog::showInFileManager();
+}
+
 void Backend::save() const
 {
     if (!m_keepDevices)

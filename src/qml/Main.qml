@@ -243,6 +243,29 @@ Kirigami.ApplicationWindow {
                     text: i18n("Changes take effect the next time you share.")
                 }
 
+                Kirigami.Separator {
+                    Kirigami.FormData.isSection: true
+                    Kirigami.FormData.label: i18n("Problems")
+                }
+
+                QQC2.Switch {
+                    Kirigami.FormData.label: i18n("Debug log:")
+                    text: i18n("Save a debug log")
+                    checked: ktelly.debugLog
+                    onToggled: ktelly.debugLog = checked
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+                    wrapMode: Text.WordWrap
+                    color: Kirigami.Theme.disabledTextColor
+                    text: i18n("Writes everything Ktelly does to %1. Attach this file when you report a problem.", ktelly.logPath)
+                }
+                QQC2.Button {
+                    text: i18n("Open Log Folder")
+                    icon.name: "folder-open"
+                    onClicked: ktelly.openLogFolder()
+                }
             }
         }
     }

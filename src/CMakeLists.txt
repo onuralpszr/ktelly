@@ -26,6 +26,7 @@ target_link_libraries(ktellycore PUBLIC
 
 add_executable(ktelly
     main.cpp
+    notifier.cpp notifier.h
     tray.cpp tray.h
 )
 

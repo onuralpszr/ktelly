@@ -32,6 +32,8 @@ class Backend : public QObject
     Q_PROPERTY(QString encoder READ encoder WRITE setEncoder NOTIFY videoSettingsChanged)
     Q_PROPERTY(int frameRate READ frameRate WRITE setFrameRate NOTIFY videoSettingsChanged)
     Q_PROPERTY(int quality READ quality WRITE setQuality NOTIFY videoSettingsChanged)
+    Q_PROPERTY(bool debugLog READ debugLog WRITE setDebugLog NOTIFY debugLogChanged)
+    Q_PROPERTY(QString logPath READ logPath CONSTANT)
 
 public:
     enum class State {
@@ -106,6 +108,13 @@ public:
     int quality() const;
     void setQuality(int quality);
 
+    // Saving a debug log, to attach to a bug report. Stays on for the next starts until turned off.
+    bool debugLog() const;
+    void setDebugLog(bool on);
+    QString logPath() const;
+    // Whether the settings ask for a debug log, for the start of the app.
+    static bool debugLogWanted();
+
     // Used by --test: stream a test pattern instead of asking for the screen.
     void setTestPattern(bool on)
     {
@@ -118,6 +127,7 @@ public Q_SLOTS:
     void forget(int index);
     void cast(int index);
     void stop();
+    void openLogFolder();
 
 Q_SIGNALS:
     void devicesChanged();
@@ -125,6 +135,9 @@ Q_SIGNALS:
     void stateChanged();
     void rememberChoiceChanged();
     void videoSettingsChanged();
+    void debugLogChanged();
+    // The log file was started from the settings; path is empty when it could not be opened.
+    void debugLogStarted(const QString &path);
     // Something the user should hear about even when the window is closed.
     void notify(const QString &title, const QString &text);
 

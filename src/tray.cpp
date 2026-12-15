@@ -34,6 +34,7 @@ Tray::Tray(Backend *backend, std::function<void()> showWindow, QObject *parent)
     connect(m_backend, &Backend::searchingChanged, this, &Tray::rebuild);
     connect(m_backend, &Backend::stateChanged, this, &Tray::rebuild);
     connect(m_backend, &Backend::rememberChoiceChanged, this, &Tray::rebuild);
+    connect(m_backend, &Backend::debugLogChanged, this, &Tray::rebuild);
     connect(m_backend, &Backend::notify, this, [this](const QString &title, const QString &text) {
         m_item->showMessage(title, text, QStringLiteral("video-display"));
     });
@@ -99,6 +100,14 @@ void Tray::rebuild()
     remember->setChecked(m_backend->rememberChoice());
     remember->setToolTip(i18n("Skip the screen picker next time and share the same screen or window"));
     connect(remember, &QAction::toggled, m_backend, &Backend::setRememberChoice);
+
+    QAction *debugLog = m_menu->addAction(i18n("Save a debug log"));
+    debugLog->setCheckable(true);
+    debugLog->setChecked(m_backend->debugLog());
+    connect(debugLog, &QAction::toggled, m_backend, &Backend::setDebugLog);
+    if (m_backend->debugLog()) {
+        m_menu->addAction(QIcon::fromTheme(QStringLiteral("folder-open")), i18n("Open Log Folder"), m_backend, &Backend::openLogFolder);
+    }
 
     m_menu->addSeparator();
     m_menu->addAction(QIcon::fromTheme(QStringLiteral("window")), i18n("Open Ktelly"), this, [this] {
