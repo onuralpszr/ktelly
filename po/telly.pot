@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: telly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/telly/issues\n"
-"POT-Creation-Date: 2026-12-15 17:57+0300\n"
+"POT-Creation-Date: 2026-12-15 22:58+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,100 +17,100 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/backend.cpp:57
+#: src/backend.cpp:96
 msgid "Nothing answered at %1. Check the address and that the device is on."
 msgstr ""
 
-#: src/backend.cpp:67 src/backend.cpp:438
+#: src/backend.cpp:106 src/backend.cpp:487
 msgid "%1 stopped playing"
 msgstr ""
 
-#: src/backend.cpp:150
+#: src/backend.cpp:199
 msgid "Intel graphics, low power"
 msgstr ""
 
-#: src/backend.cpp:152
+#: src/backend.cpp:201
 msgid "Graphics card (VA-API)"
 msgstr ""
 
-#: src/backend.cpp:154
+#: src/backend.cpp:203
 msgid "NVIDIA graphics card"
 msgstr ""
 
-#: src/backend.cpp:156
+#: src/backend.cpp:205
 msgid "x264, on the processor"
 msgstr ""
 
-#: src/backend.cpp:158
+#: src/backend.cpp:207
 msgid "OpenH264, on the processor"
 msgstr ""
 
-#: src/backend.cpp:318
+#: src/backend.cpp:367
 msgid "Checking %1..."
 msgstr ""
 
-#: src/backend.cpp:343
+#: src/backend.cpp:392
 msgid "Choose what to show on %1"
 msgstr ""
 
-#: src/backend.cpp:358
+#: src/backend.cpp:407
 msgid "Screen sharing failed: %1"
 msgstr ""
 
-#: src/backend.cpp:367 src/backend.cpp:576
+#: src/backend.cpp:416 src/backend.cpp:625
 msgid "Connecting to %1..."
 msgstr ""
 
-#: src/backend.cpp:401 src/backend.cpp:450 src/backend.cpp:593
-#: src/backend.cpp:637
+#: src/backend.cpp:450 src/backend.cpp:499 src/backend.cpp:642
+#: src/backend.cpp:686
 msgid "Playing %1 on %2"
 msgstr ""
 
-#: src/backend.cpp:401 src/backend.cpp:450
+#: src/backend.cpp:450 src/backend.cpp:499
 msgid "Showing on %1"
 msgstr ""
 
-#: src/backend.cpp:418
+#: src/backend.cpp:467
 msgid "Could not start the video: %1"
 msgstr ""
 
-#: src/backend.cpp:423 src/backend.cpp:586
+#: src/backend.cpp:472 src/backend.cpp:635
 msgid "%1 is not reachable from this computer"
 msgstr ""
 
-#: src/backend.cpp:446
+#: src/backend.cpp:495
 msgid "%1 did not start playing: %2"
 msgstr ""
 
-#: src/backend.cpp:486
+#: src/backend.cpp:535
 msgid "%1 is not a file Telly can open"
 msgstr ""
 
-#: src/backend.cpp:502
+#: src/backend.cpp:551
 msgid "Opening %1..."
 msgstr ""
 
-#: src/backend.cpp:521
+#: src/backend.cpp:570
 msgid "Cannot play %1: %2"
 msgstr ""
 
-#: src/backend.cpp:551
+#: src/backend.cpp:600
 msgid "Converting %1 for %2..."
 msgstr ""
 
-#: src/backend.cpp:581
+#: src/backend.cpp:630
 msgid "Could not share the file: %1"
 msgstr ""
 
-#: src/backend.cpp:644
+#: src/backend.cpp:693
 msgid "%1 stopped playing %2"
 msgstr ""
 
-#: src/backend.cpp:644
+#: src/backend.cpp:693
 msgid "Finished playing %1"
 msgstr ""
 
-#: src/backend.cpp:677 src/main.cpp:185 src/tray.cpp:23 src/tray.cpp:56
+#: src/backend.cpp:726 src/main.cpp:186 src/tray.cpp:23 src/tray.cpp:55
 msgid "Telly"
 msgstr ""
 
@@ -142,88 +142,88 @@ msgstr ""
 msgid "The device could not play the video"
 msgstr ""
 
-#: src/main.cpp:63 src/tray.cpp:75
+#: src/main.cpp:64 src/tray.cpp:73
 msgid "Looking for devices..."
 msgstr ""
 
-#: src/main.cpp:187
+#: src/main.cpp:188
 msgid "Share your screen to a TV or another display on your network"
 msgstr ""
 
-#: src/main.cpp:189
+#: src/main.cpp:190
 msgid "© 2026 Telly contributors"
 msgstr ""
 
-#: src/main.cpp:199
+#: src/main.cpp:205
 msgid "Start in the tray without opening the window."
 msgstr ""
 
-#: src/main.cpp:200
+#: src/main.cpp:206
 msgid "Print the devices found on the network and exit."
 msgstr ""
 
-#: src/main.cpp:202
+#: src/main.cpp:208
 msgid ""
 "Share to the device at this address without the window. Use cast://address "
 "for a Google Cast device."
 msgstr ""
 
-#: src/main.cpp:204
+#: src/main.cpp:210
 msgid "Send a test picture with a clock instead of the screen."
 msgstr ""
 
-#: src/main.cpp:205
+#: src/main.cpp:211
 msgid ""
 "Log everything Telly does and save it to a file, to attach to a bug report."
 msgstr ""
 
-#: src/main.cpp:206
+#: src/main.cpp:212
 msgid ""
 "With --cast and a file: show these subtitles instead of the ones next to the "
 "file."
 msgstr ""
 
-#: src/main.cpp:207
+#: src/main.cpp:213
 msgid "With --cast and a file: play without subtitles."
 msgstr ""
 
-#: src/main.cpp:210
+#: src/main.cpp:216
 msgid ""
 "A video or music file to play on a TV. With --cast it plays right away, "
 "otherwise the window asks where."
 msgstr ""
 
-#: src/main.cpp:219
+#: src/main.cpp:225
 msgid "Saving a debug log to %1"
 msgstr ""
 
-#: src/main.cpp:219
+#: src/main.cpp:225
 msgid "nowhere, the file could not be opened"
 msgstr ""
 
-#: src/main.cpp:247
+#: src/main.cpp:253
 msgid "Closing the Telly that is already running..."
 msgstr ""
 
-#: src/main.cpp:320
+#: src/main.cpp:326
 msgid "Could not save a debug log"
 msgstr ""
 
-#: src/main.cpp:320
+#: src/main.cpp:326
 msgid "The file %1 could not be opened."
 msgstr ""
 
-#: src/main.cpp:324
+#: src/main.cpp:330
 msgid "Saving a debug log"
 msgstr ""
 
-#: src/main.cpp:325
+#: src/main.cpp:331
 msgid ""
 "Telly now writes everything it does to %1. Attach this file to your bug "
 "report."
 msgstr ""
 
-#: src/main.cpp:326
+#: src/main.cpp:332
 msgid "Open Folder"
 msgstr ""
 
@@ -271,23 +271,23 @@ msgstr ""
 msgid "Nothing was shared"
 msgstr ""
 
-#: src/stream.cpp:359
+#: src/stream.cpp:370
 msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
 msgstr ""
 
-#: src/stream.cpp:504
+#: src/stream.cpp:517
 msgid "Could not build the video pipeline"
 msgstr ""
 
-#: src/stream.cpp:592
+#: src/stream.cpp:605
 msgid "The video pipeline did not start"
 msgstr ""
 
-#: src/stream.cpp:592
+#: src/stream.cpp:605
 msgid "The video pipeline did not start: %1"
 msgstr ""
 
-#: src/stream.cpp:691
+#: src/stream.cpp:704
 msgid "Screen sharing ended"
 msgstr ""
 
@@ -299,272 +299,296 @@ msgstr ""
 msgid "No subtitles found in %1"
 msgstr ""
 
-#: src/tray.cpp:57
+#: src/tray.cpp:55
 msgid "Share your screen to a TV or another display"
 msgstr ""
 
-#: src/tray.cpp:69
+#: src/tray.cpp:67
 msgid "Stop sharing"
 msgstr ""
 
-#: src/tray.cpp:73
+#: src/tray.cpp:71
 msgctxt "@title:menu followed by a list of devices"
 msgid "Share to"
 msgstr ""
 
-#: src/tray.cpp:75
+#: src/tray.cpp:73
 msgid "No devices found yet"
 msgstr ""
 
-#: src/tray.cpp:82
+#: src/tray.cpp:80
 msgctxt "@action:inmenu a device that did not answer the last search"
 msgid "%1 (not seen)"
 msgstr ""
 
-#: src/tray.cpp:93
+#: src/tray.cpp:91
 msgid "Search for devices"
 msgstr ""
 
-#: src/tray.cpp:93
+#: src/tray.cpp:91
 msgid "Searching..."
 msgstr ""
 
-#: src/tray.cpp:98
+#: src/tray.cpp:96
 msgid "Remember what I share"
 msgstr ""
 
-#: src/tray.cpp:101
+#: src/tray.cpp:99
 msgid "Skip the screen picker next time and share the same screen or window"
 msgstr ""
 
-#: src/tray.cpp:104
+#: src/tray.cpp:102
 msgid "Save a debug log"
 msgstr ""
 
-#: src/tray.cpp:109
+#: src/tray.cpp:107
 msgid "Open Log Folder"
 msgstr ""
 
-#: src/tray.cpp:113
+#: src/tray.cpp:111
 msgid "Open Telly"
 msgstr ""
 
-#: src/tray.cpp:116
+#: src/tray.cpp:114
 msgid "Quit"
 msgstr ""
 
-#: src/qml/Main.qml:57
+#: src/qml/Main.qml:28
+msgid "TVs"
+msgstr ""
+
+#: src/qml/Main.qml:29
+msgid "Chromecasts"
+msgstr ""
+
+#: src/qml/Main.qml:30
+msgid "Projectors"
+msgstr ""
+
+#: src/qml/Main.qml:32
+msgid "Other screens"
+msgstr ""
+
+#: src/qml/Main.qml:73
 msgid "Choose a Video or Music File"
 msgstr ""
 
-#: src/qml/Main.qml:59
+#: src/qml/Main.qml:75
 msgid "Videos and music (%1)"
 msgstr ""
 
-#: src/qml/Main.qml:60 src/qml/Main.qml:68
+#: src/qml/Main.qml:76 src/qml/Main.qml:84
 msgid "All files (*)"
 msgstr ""
 
-#: src/qml/Main.qml:67
+#: src/qml/Main.qml:83
 msgid "Choose Subtitles"
 msgstr ""
 
-#: src/qml/Main.qml:68
+#: src/qml/Main.qml:84
 msgid "Subtitles (%1)"
 msgstr ""
 
-#: src/qml/Main.qml:77
+#: src/qml/Main.qml:93
 msgid "Play a File"
 msgstr ""
 
-#: src/qml/Main.qml:95
+#: src/qml/Main.qml:111
 msgctxt "@action:button"
 msgid "Play"
 msgstr ""
 
-#: src/qml/Main.qml:105
+#: src/qml/Main.qml:121
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr ""
 
-#: src/qml/Main.qml:116
+#: src/qml/Main.qml:132
 msgid "Play on:"
 msgstr ""
 
-#: src/qml/Main.qml:122
+#: src/qml/Main.qml:138
 msgid "No TV found yet"
 msgstr ""
 
-#: src/qml/Main.qml:126
+#: src/qml/Main.qml:142
 msgid "File:"
 msgstr ""
 
-#: src/qml/Main.qml:131
+#: src/qml/Main.qml:147
 msgid "None chosen"
 msgstr ""
 
-#: src/qml/Main.qml:135 src/qml/Main.qml:159
+#: src/qml/Main.qml:151 src/qml/Main.qml:175
 msgid "Choose…"
 msgstr ""
 
-#: src/qml/Main.qml:142
+#: src/qml/Main.qml:158
 msgid "Subtitles:"
 msgstr ""
 
-#: src/qml/Main.qml:149
+#: src/qml/Main.qml:165
 msgid "Show the subtitles"
 msgstr ""
 
-#: src/qml/Main.qml:155
+#: src/qml/Main.qml:171
 msgid "None found next to the file"
 msgstr ""
 
-#: src/qml/Main.qml:170
+#: src/qml/Main.qml:186
 msgid ""
 "The TV plays the file itself, so you can pause and skip with its remote. "
 "Files it cannot play are converted while they play, with the subtitles drawn "
 "into the picture."
 msgstr ""
 
-#: src/qml/Main.qml:177
+#: src/qml/Main.qml:193
 msgid "Share your screen"
 msgstr ""
 
-#: src/qml/Main.qml:181
+#: src/qml/Main.qml:197
 msgid "Search again"
 msgstr ""
 
-#: src/qml/Main.qml:181
+#: src/qml/Main.qml:197
 msgid "Searching"
 msgstr ""
 
-#: src/qml/Main.qml:187
+#: src/qml/Main.qml:203 src/qml/Main.qml:407
 msgid "Play a File…"
 msgstr ""
 
-#: src/qml/Main.qml:193 src/qml/Main.qml:406
+#: src/qml/Main.qml:209 src/qml/Main.qml:461
 msgid "Settings"
 msgstr ""
 
-#: src/qml/Main.qml:221
+#: src/qml/Main.qml:237
 msgid "Pause"
 msgstr ""
 
-#: src/qml/Main.qml:221
+#: src/qml/Main.qml:237
 msgid "Play"
 msgstr ""
 
-#: src/qml/Main.qml:226
+#: src/qml/Main.qml:242
 msgid "Stop"
 msgstr ""
 
-#: src/qml/Main.qml:273
+#: src/qml/Main.qml:289
 msgid "Cancel"
 msgstr ""
 
-#: src/qml/Main.qml:291
+#: src/qml/Main.qml:307
 msgid "Looking for TVs and other displays on your network..."
 msgstr ""
 
-#: src/qml/Main.qml:338
+#: src/qml/Main.qml:366
 msgid "not seen right now"
 msgstr ""
 
-#: src/qml/Main.qml:339
+#: src/qml/Main.qml:367
 msgctxt "separator between address and model"
 msgid ", "
 msgstr ""
 
-#: src/qml/Main.qml:344
+#: src/qml/Main.qml:372
 msgctxt "@action:button share the screen to this device"
 msgid "Share"
 msgstr ""
 
-#: src/qml/Main.qml:351
+#: src/qml/Main.qml:383
 msgid "Play a file on this device"
 msgstr ""
 
-#: src/qml/Main.qml:359
+#: src/qml/Main.qml:392
 msgid "Forget this device"
 msgstr ""
 
-#: src/qml/Main.qml:372
+#: src/qml/Main.qml:401
+msgid "More"
+msgstr ""
+
+#: src/qml/Main.qml:412
+msgid "Forget This Device"
+msgstr ""
+
+#: src/qml/Main.qml:427
 msgid "Nothing found"
 msgstr ""
 
-#: src/qml/Main.qml:374
+#: src/qml/Main.qml:429
 msgid "Displays show up here as soon as they answer."
 msgstr ""
 
-#: src/qml/Main.qml:375
+#: src/qml/Main.qml:430
 msgid ""
 "Make sure the TV or display is on and on the same network, or type its IP "
 "address below."
 msgstr ""
 
-#: src/qml/Main.qml:384
+#: src/qml/Main.qml:439
 msgid "IP address, for example 192.168.1.9"
 msgstr ""
 
-#: src/qml/Main.qml:390
+#: src/qml/Main.qml:445
 msgid "Add"
 msgstr ""
 
-#: src/qml/Main.qml:411
+#: src/qml/Main.qml:466
 msgid "Video encoder:"
 msgstr ""
 
-#: src/qml/Main.qml:414
+#: src/qml/Main.qml:469
 msgid "Automatic, the fastest one that works"
 msgstr ""
 
-#: src/qml/Main.qml:423
+#: src/qml/Main.qml:478
 msgid ""
 "The graphics card is the fastest and keeps the computer cool. When an "
 "encoder does not work, Telly tries the next one."
 msgstr ""
 
-#: src/qml/Main.qml:427
+#: src/qml/Main.qml:482
 msgid "Smoothness:"
 msgstr ""
 
-#: src/qml/Main.qml:431
+#: src/qml/Main.qml:486
 msgid "30 frames a second"
 msgstr ""
 
-#: src/qml/Main.qml:432
+#: src/qml/Main.qml:487
 msgid "60 frames a second, for videos and games"
 msgstr ""
 
-#: src/qml/Main.qml:439
+#: src/qml/Main.qml:494
 msgid "Quality:"
 msgstr ""
 
-#: src/qml/Main.qml:443
+#: src/qml/Main.qml:498
 msgid "Low, for weak Wi-Fi"
 msgstr ""
 
-#: src/qml/Main.qml:444
+#: src/qml/Main.qml:499
 msgid "Balanced"
 msgstr ""
 
-#: src/qml/Main.qml:445
+#: src/qml/Main.qml:500
 msgid "High, for a strong network"
 msgstr ""
 
-#: src/qml/Main.qml:455
+#: src/qml/Main.qml:510
 msgid "Changes take effect the next time you share."
 msgstr ""
 
-#: src/qml/Main.qml:460
+#: src/qml/Main.qml:515
 msgid "Problems"
 msgstr ""
 
-#: src/qml/Main.qml:464
+#: src/qml/Main.qml:519
 msgid "Debug log:"
 msgstr ""
 
-#: src/qml/Main.qml:474
+#: src/qml/Main.qml:529
 msgid ""
 "Writes everything Telly does to %1. Attach this file when you report a "
 "problem."
