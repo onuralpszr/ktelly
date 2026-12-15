@@ -46,6 +46,11 @@ SPDX-License-Identifier: CC0-1.0
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-15">
+      <description>
+        <p>Debug mode with a log file, better support for LG TVs, fixed ports with a firewalld service, unit tests and translation templates</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-15">
       <description>
         <p>First release with device search, sharing to DLNA TVs and a tray menu for quick sharing.</p>
