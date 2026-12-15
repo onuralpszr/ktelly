@@ -17,11 +17,11 @@ TODAY=$(date +%Y-%m-%d)
 SPEC_DATE=$(LC_ALL=C date +"%a %b %d %Y")
 
 sed -i "s/^project(telly VERSION [0-9.]*/project(telly VERSION $VERSION/" CMakeLists.txt
-sed -i "s/^Version: .*/Version:        $VERSION/" packaging/rpm/telly.spec packaging/fedora/telly.spec
+sed -i "s/^Version: .*/Version:        $VERSION/" packaging/rpm/telly.spec packaging/fedora/telly.spec packaging/opensuse/telly.spec
 sed -i "s/^%changelog$/%changelog\n* $SPEC_DATE Telly contributors - $VERSION-1\n- $NOTE\n/" packaging/rpm/telly.spec
 sed -i "s|  <releases>|  <releases>\n    <release version=\"$VERSION\" date=\"$TODAY\">\n      <description>\n        <p>$NOTE</p>\n      </description>\n    </release>|" src/io.github.telly.metainfo.xml
 
-git add CMakeLists.txt packaging/rpm/telly.spec packaging/fedora/telly.spec src/io.github.telly.metainfo.xml
+git add CMakeLists.txt packaging/rpm/telly.spec packaging/fedora/telly.spec packaging/opensuse/telly.spec src/io.github.telly.metainfo.xml
 git commit -sm "chore(release): 🔖 release v$VERSION"
 git tag -s "v$VERSION" -m "Telly $VERSION"
 echo "Tagged v$VERSION. Push with: git push origin main --follow-tags"

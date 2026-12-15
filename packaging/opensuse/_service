@@ -1,0 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Telly contributors
+SPDX-License-Identifier: CC0-1.0
+-->
+<!-- Downloads the release tarball named in the spec. Run it with: osc service manualrun -->
+<services>
+  <service name="download_files" mode="manual"/>
+</services>
