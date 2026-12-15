@@ -18,7 +18,8 @@ PlasmaExtras.ExpandableListItem {
     readonly property bool isCurrent: info.state !== "idle" && info.deviceName === modelData.name
     readonly property bool sharingHere: isCurrent && info.state === "casting"
 
-    icon: modelData.icon
+    // The same pictures as in the window, installed next to the widget.
+    icon: Qt.resolvedUrl("../icons/device-" + (modelData.kind || "display") + ".svg")
     iconEmblem: sharingHere ? "emblem-success" : ""
     title: modelData.name
     subtitle: {

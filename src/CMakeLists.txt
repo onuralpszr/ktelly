@@ -39,6 +39,7 @@ qt_add_qml_module(telly
     VERSION 1.0
     QML_FILES qml/Main.qml
     RESOURCES icons/io.github.telly.svg icons/io.github.telly-symbolic.svg
+        icons/devices/device-tv.svg icons/devices/device-cast.svg icons/devices/device-projector.svg icons/devices/device-display.svg
 )
 
 target_include_directories(telly PRIVATE ${CMAKE_BINARY_DIR})
@@ -68,4 +69,5 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.telly.service DESTINATION ${
 option(BUILD_PLASMA_WIDGET "Install the Telly widget for the Plasma system tray" ON)
 if(BUILD_PLASMA_WIDGET)
     install(DIRECTORY plasmoid/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.telly.applet)
+    install(DIRECTORY icons/devices/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.telly.applet/contents/icons)
 endif()

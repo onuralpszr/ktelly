@@ -20,11 +20,50 @@
 #include <KSharedConfig>
 
 #include <algorithm>
+#include <numeric>
 
 namespace
 {
 
 constexpr int SEARCH_SECONDS = 20;
+
+// What kind of screen a device is, for its icon and its group in the list, in list order.
+enum class Kind {
+    Tv,
+    Cast,
+    Projector,
+    Display
+};
+
+Kind kindOf(const Device &d)
+{
+    const QString text = (d.name + QLatin1Char(' ') + d.model).toLower();
+    if (d.isCast()) {
+        // TVs with Chromecast built in are TVs; the rest are the small boxes behind a TV.
+        const bool box = text.contains(QLatin1String("chromecast")) || text.contains(QLatin1String("streamer"));
+        return !box && d.icon == QLatin1String("video-television") ? Kind::Tv : Kind::Cast;
+    }
+    if (d.icon == QLatin1String("video-television"))
+        return Kind::Tv;
+    if (d.icon == QLatin1String("video-projector"))
+        return Kind::Projector;
+    return Kind::Display;
+}
+
+QString kindName(Kind kind)
+{
+    switch (kind) {
+    case Kind::Tv:
+        return QStringLiteral("tv");
+    case Kind::Cast:
+        return QStringLiteral("cast");
+    case Kind::Projector:
+        return QStringLiteral("projector");
+    case Kind::Display:
+        break;
+    }
+    return QStringLiteral("display");
+}
 // The screen may close and reopen the stream while it starts, so wait before calling it gone.
 constexpr int GONE_AFTER_MS = 8000;
 
@@ -111,10 +150,20 @@ QString Backend::stateName() const
 
 QVariantList Backend::devices() const
 {
+    // TVs first, then Chromecasts and the rest, each group in the order they were found.
+    // "index" is the place in m_devices that cast() and the other calls expect.
+    QList<int> order(m_devices.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [this](int a, int b) {
+        return kindOf(m_devices[a]) < kindOf(m_devices[b]);
+    });
     QVariantList list;
-    for (const Device &d : m_devices) {
+    for (int i : std::as_const(order)) {
+        const Device &d = m_devices[i];
         QVariantMap m = d.toMap();
         m.insert(QStringLiteral("online"), m_online.contains(d.location));
+        m.insert(QStringLiteral("kind"), kindName(kindOf(d)));
+        m.insert(QStringLiteral("index"), i);
         list.append(m);
     }
     return list;

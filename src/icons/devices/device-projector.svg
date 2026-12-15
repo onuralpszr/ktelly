@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<!-- SPDX-FileCopyrightText: 2026 Telly contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<path d="M33 18 L46 10 V34 L33 26 Z" fill="#3daee9" opacity="0.35"/>
+<rect x="3" y="15" width="30" height="16" rx="3" fill="#31363b" stroke="#7f8c8d" stroke-opacity="0.6" stroke-width="1"/>
+<circle cx="25" cy="23" r="5.5" fill="#1d5f9e"/>
+<circle cx="25" cy="23" r="3" fill="#3daee9"/>
+<rect x="7" y="19" width="10" height="2" rx="1" fill="#7f8c8d"/>
+<rect x="7" y="23.5" width="7" height="2" rx="1" fill="#7f8c8d"/>
+<rect x="6" y="31" width="4" height="3" fill="#4d5359"/>
+<rect x="26" y="31" width="4" height="3" fill="#4d5359"/>
+</svg>

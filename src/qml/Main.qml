@@ -12,9 +12,25 @@ Kirigami.ApplicationWindow {
     title: i18n("Telly")
     width: Kirigami.Units.gridUnit * 26
     height: Kirigami.Units.gridUnit * 32
-    minimumWidth: Kirigami.Units.gridUnit * 20
+    minimumWidth: Kirigami.Units.gridUnit * 15
     minimumHeight: Kirigami.Units.gridUnit * 20
     visible: false
+
+    // Phones and narrow windows: buttons show only their icons and rarer actions go in a menu.
+    readonly property bool narrow: width < Kirigami.Units.gridUnit * 24
+
+    function kindIcon(kind) {
+        return "qrc:/qt/qml/io/github/telly/icons/devices/device-" + kind + ".svg"
+    }
+
+    function kindTitle(kind) {
+        switch (kind) {
+        case "tv": return i18n("TVs")
+        case "cast": return i18n("Chromecasts")
+        case "projector": return i18n("Projectors")
+        }
+        return i18n("Other screens")
+    }
 
     // 1:02:03 or 2:03 for a time in milliseconds.
     function clock(ms) {
@@ -33,8 +49,8 @@ Kirigami.ApplicationWindow {
     // Ask what to play and where. device is the index of the screen to preselect, file a URL or "".
     function openPlayDialog(device, file) {
         // The one asked for, else the first that answered the search, else the first known.
-        const online = telly.devices.findIndex(d => d.online)
-        playDialog.device = device >= 0 ? device : online >= 0 ? online : (telly.devices.length > 0 ? 0 : -1)
+        const online = telly.devices.find(d => d.online)
+        playDialog.device = device >= 0 ? device : online ? online.index : (telly.devices.length > 0 ? telly.devices[0].index : -1)
         playDialog.setFile(file)
         playDialog.open()
     }
@@ -76,7 +92,7 @@ Kirigami.ApplicationWindow {
         id: playDialog
         title: i18n("Play a File")
         standardButtons: Kirigami.Dialog.NoButton
-        preferredWidth: Kirigami.Units.gridUnit * 24
+        preferredWidth: Math.min(Kirigami.Units.gridUnit * 24, root.width - Kirigami.Units.gridUnit * 2)
         padding: Kirigami.Units.largeSpacing
 
         property int device: -1
@@ -117,8 +133,8 @@ Kirigami.ApplicationWindow {
                 Layout.fillWidth: true
                 model: telly.devices
                 textRole: "name"
-                currentIndex: playDialog.device
-                onCurrentIndexChanged: playDialog.device = currentIndex
+                currentIndex: telly.devices.findIndex(d => d.index === playDialog.device)
+                onActivated: index => playDialog.device = telly.devices[index].index
                 displayText: currentIndex >= 0 ? currentText : i18n("No TV found yet")
             }
 
@@ -300,66 +316,105 @@ Kirigami.ApplicationWindow {
             model: telly.devices
             spacing: Kirigami.Units.smallSpacing
 
-            delegate: QQC2.ItemDelegate {
-                id: item
+            delegate: ColumnLayout {
+                id: row
                 required property var modelData
                 required property int index
                 width: ListView.view.width
-                enabled: telly.idle
-                onClicked: telly.cast(index)
+                spacing: 0
 
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
+                // A heading above the first TV, the first Chromecast and so on.
+                Kirigami.ListSectionHeader {
+                    Layout.fillWidth: true
+                    visible: row.index === 0 || telly.devices[row.index - 1].kind !== row.modelData.kind
+                    text: root.kindTitle(row.modelData.kind)
+                }
 
-                    Kirigami.Icon {
-                        source: item.modelData.icon
-                        opacity: item.modelData.online || telly.searching ? 1 : 0.5
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.large
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.large
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        Kirigami.Heading {
-                            level: 3
-                            text: item.modelData.name
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
+                QQC2.ItemDelegate {
+                    id: item
+                    Layout.fillWidth: true
+                    enabled: telly.idle
+                    onClicked: telly.cast(row.modelData.index)
+
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+
+                        Kirigami.Icon {
+                            source: root.kindIcon(row.modelData.kind)
+                            opacity: row.modelData.online || telly.searching ? 1 : 0.5
+                            Layout.preferredWidth: root.narrow ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.large
+                            Layout.preferredHeight: Layout.preferredWidth
                         }
-                        QQC2.Label {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            color: Kirigami.Theme.disabledTextColor
-                            text: {
-                                let parts = [item.modelData.address]
-                                if (item.modelData.model)
-                                    parts.push(item.modelData.model)
-                                if (!item.modelData.online && !telly.searching)
-                                    parts.push(i18n("not seen right now"))
-                                return parts.join(i18nc("separator between address and model", ", "))
+                            spacing: 0
+                            Kirigami.Heading {
+                                level: 3
+                                text: row.modelData.name
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            QQC2.Label {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                color: Kirigami.Theme.disabledTextColor
+                                text: {
+                                    let parts = [row.modelData.address]
+                                    if (row.modelData.model && !root.narrow)
+                                        parts.push(row.modelData.model)
+                                    if (!row.modelData.online && !telly.searching)
+                                        parts.push(i18n("not seen right now"))
+                                    return parts.join(i18nc("separator between address and model", ", "))
+                                }
                             }
                         }
-                    }
-                    QQC2.Button {
-                        text: i18nc("@action:button share the screen to this device", "Share")
-                        icon.name: "media-playback-start"
-                        onClicked: telly.cast(item.index)
-                    }
-                    QQC2.ToolButton {
-                        icon.name: "folder-videos"
-                        display: QQC2.AbstractButton.IconOnly
-                        text: i18n("Play a file on this device")
-                        QQC2.ToolTip.text: text
-                        QQC2.ToolTip.visible: hovered
-                        onClicked: root.openPlayDialog(item.index, "")
-                    }
-                    QQC2.ToolButton {
-                        icon.name: "edit-delete-remove"
-                        display: QQC2.AbstractButton.IconOnly
-                        text: i18n("Forget this device")
-                        QQC2.ToolTip.text: text
-                        QQC2.ToolTip.visible: hovered
-                        onClicked: telly.forget(item.index)
+                        QQC2.Button {
+                            text: i18nc("@action:button share the screen to this device", "Share")
+                            icon.name: "media-playback-start"
+                            display: root.narrow ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextBesideIcon
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: root.narrow && hovered
+                            onClicked: telly.cast(row.modelData.index)
+                        }
+                        QQC2.ToolButton {
+                            visible: !root.narrow
+                            icon.name: "folder-videos"
+                            display: QQC2.AbstractButton.IconOnly
+                            text: i18n("Play a file on this device")
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            onClicked: root.openPlayDialog(row.modelData.index, "")
+                        }
+                        QQC2.ToolButton {
+                            visible: !root.narrow
+                            icon.name: "edit-delete-remove"
+                            display: QQC2.AbstractButton.IconOnly
+                            text: i18n("Forget this device")
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            onClicked: telly.forget(row.modelData.index)
+                        }
+                        QQC2.ToolButton {
+                            visible: root.narrow
+                            icon.name: "overflow-menu"
+                            display: QQC2.AbstractButton.IconOnly
+                            text: i18n("More")
+                            onClicked: moreMenu.popup()
+
+                            QQC2.Menu {
+                                id: moreMenu
+                                QQC2.MenuItem {
+                                    text: i18n("Play a File…")
+                                    icon.name: "folder-videos"
+                                    onTriggered: root.openPlayDialog(row.modelData.index, "")
+                                }
+                                QQC2.MenuItem {
+                                    text: i18n("Forget This Device")
+                                    icon.name: "edit-delete-remove"
+                                    onTriggered: telly.forget(row.modelData.index)
+                                }
+                            }
+                        }
                     }
                 }
             }

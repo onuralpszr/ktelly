@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<!-- SPDX-FileCopyrightText: 2026 Telly contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b59b6"/><stop offset="1" stop-color="#3daee9"/></linearGradient></defs>
+<rect x="5" y="6" width="38" height="27" rx="2.5" fill="#31363b" stroke="#7f8c8d" stroke-opacity="0.6" stroke-width="1"/>
+<rect x="7.5" y="8.5" width="33" height="22" rx="1" fill="url(#s)"/>
+<path d="M20 33 L18 41 H30 L28 33 Z" fill="#4d5359"/>
+<rect x="14" y="40.5" width="20" height="2.5" rx="1.25" fill="#31363b" stroke="#7f8c8d" stroke-opacity="0.6" stroke-width="1"/>
+</svg>
