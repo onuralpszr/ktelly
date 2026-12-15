@@ -268,8 +268,9 @@ bool Stream::start(QString *error)
     m_hasAudio = o.audio && !audioEncoder().isEmpty();
     if (m_hasAudio) {
         // The test picture comes with a ticking tone, the screen with whatever the computer plays.
+        // A small capture buffer keeps the sound from holding back the video in the muxer.
         const QString audioSrc = o.pipewireFd < 0 ? QStringLiteral("audiotestsrc is-live=true wave=ticks volume=0.4")
-                                                  : QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true");
+                                                  : QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true buffer-time=40000 latency-time=10000");
         // With debug output on, log how loud the captured sound is, to tell silence from a problem.
         const QString level = KTELLY_STREAM().isDebugEnabled() ? QStringLiteral("level interval=3000000000 ! ") : QString();
         desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %4%2 ! aacparse ! queue ! %3 ")
