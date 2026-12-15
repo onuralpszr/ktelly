@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QList>
 #include <QObject>
 #include <QTcpServer>
@@ -83,7 +84,10 @@ private:
     struct Viewer {
         QTcpSocket *socket = nullptr;
         bool ready = false; // false while it waits for a keyframe
+        QByteArray pending; // video not handed to the socket yet
+        QElapsedTimer sinceDrained; // since everything pending was handed over
     };
+    void flush(Viewer &v);
 
     static GstFlowReturn onSample(GstAppSink *sink, gpointer self);
     static gboolean onBus(GstBus *bus, GstMessage *msg, gpointer self);

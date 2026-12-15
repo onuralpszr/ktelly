@@ -32,9 +32,15 @@
 namespace
 {
 
-// How far a viewer may fall behind before we give up on it. Screens pause reading
-// while they fill their own buffer, so this covers several seconds of video.
-constexpr qint64 MAX_BEHIND = 10 * 1024 * 1024;
+// How much video may wait for a slow viewer, in seconds. Anything more is old by the time it
+// arrives, so it is thrown away and the viewer skips ahead to the newest picture.
+constexpr double MAX_BEHIND_SECONDS = 1.0;
+
+// How long a viewer may read nothing at all before we give up on it.
+constexpr qint64 STALLED_MS = 20000;
+
+// Data handed to the socket at once; the rest waits in our own queue, where it can be dropped.
+constexpr qint64 SOCKET_CHUNK = 64 * 1024;
 
 // Keep the kernel from holding seconds of video on its side of the connection.
 constexpr int SEND_BUFFER = 64 * 1024;
@@ -697,6 +703,7 @@ void Stream::onData(const QByteArray &data)
     for (const Viewer &v : std::as_const(m_viewers))
         waiting |= !v.ready;
     const int start = waiting ? m_scanner.scan(data) : -1;
+    const qint64 maxBehind = qint64(m_options.bitrate) * 1000 / 8 * MAX_BEHIND_SECONDS;
 
     QList<QTcpSocket *> drop;
     for (Viewer &v : m_viewers) {
@@ -704,19 +711,41 @@ void Stream::onData(const QByteArray &data)
             if (start < 0)
                 continue;
             v.ready = true;
-            v.socket->write(m_scanner.tables() + data.mid(start));
+            v.pending.append(m_scanner.tables() + data.mid(start));
+        } else {
+            v.pending.append(data);
+        }
+        if (v.pending.size() > maxBehind) {
+            // The viewer fell behind, like a TV that pauses reading while it starts or a
+            // slow Wi-Fi moment. Old video only adds delay: drop it and wait for a keyframe.
+            if (v.sinceDrained.elapsed() > STALLED_MS) {
+                drop.append(v.socket);
+                continue;
+            }
+            qCDebug(KTELLY_STREAM) << "viewer fell behind by" << v.pending.size() / 1024 << "KiB, skipping ahead to the newest picture";
+            v.pending.clear();
+            v.ready = false;
             continue;
         }
-        if (v.socket->bytesToWrite() > MAX_BEHIND) {
-            drop.append(v.socket);
-            continue;
-        }
-        v.socket->write(data);
+        flush(v);
     }
     for (QTcpSocket *s : drop) {
         qCInfo(KTELLY_STREAM) << "dropped a viewer that stopped reading";
         dropViewer(s);
     }
+}
+
+void Stream::flush(Viewer &v)
+{
+    // Keep only a little in the socket, so most of what waits can still be dropped.
+    const qint64 room = SOCKET_CHUNK - v.socket->bytesToWrite();
+    if (room <= 0 || v.pending.isEmpty())
+        return;
+    const qint64 n = std::min<qint64>(room, v.pending.size());
+    v.socket->write(v.pending.constData(), n);
+    v.pending.remove(0, n);
+    if (v.pending.isEmpty())
+        v.sinceDrained.restart();
 }
 
 void Stream::onConnection()
@@ -770,7 +799,18 @@ void Stream::onRequest(QTcpSocket *socket)
     }
     socket->setSocketOption(QAbstractSocket::SendBufferSizeSocketOption, SEND_BUFFER);
     socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
-    m_viewers.append({socket, false});
+    Viewer viewer;
+    viewer.socket = socket;
+    viewer.sinceDrained.start();
+    m_viewers.append(viewer);
+    connect(socket, &QTcpSocket::bytesWritten, this, [this, socket] {
+        for (Viewer &v : m_viewers) {
+            if (v.socket == socket) {
+                flush(v);
+                break;
+            }
+        }
+    });
     qCInfo(KTELLY_STREAM) << "viewer opened the stream:" << socket->peerAddress().toString();
     Q_EMIT viewerOpened(socket->peerAddress().toString());
 }
