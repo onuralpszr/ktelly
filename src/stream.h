@@ -79,6 +79,7 @@ private:
     void dropViewer(QTcpSocket *socket);
     void serveFile(QTcpSocket *socket, const QByteArray &head);
     void checkPlaylist();
+    QByteArray masterPlaylist() const;
 
     StreamOptions m_options;
     GstElement *m_pipeline = nullptr;
@@ -92,4 +93,6 @@ private:
     QTimer m_playlistCheck;
     QTimer m_hlsIdle;
     bool m_hlsWatching = false;
+    QString m_videoCodec;
+    bool m_hasAudio = false;
 };

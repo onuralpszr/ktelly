@@ -97,9 +97,14 @@ def fetch(url):
 
 def play(conn, url, send):
     """Do what the Chromecast player does: read the playlist, then its segments."""
-    headers, playlist = fetch(url)
+    headers, master = fetch(url)
     log("playlist content-type:", headers.get("Content-Type"))
     log("playlist cors:", headers.get("Access-Control-Allow-Origin"))
+    for line in master.decode().splitlines():
+        if line.startswith("#EXT-X-STREAM-INF"):
+            log("stream info:", line)
+        elif line and not line.startswith("#"):
+            url = urllib.parse.urljoin(url, line)
     send("web-5", MEDIA, {"type": "MEDIA_STATUS", "status": [{"playerState": "BUFFERING", "mediaSessionId": 1}]})
     seen, saved = set(), 0
     end = time.time() + SECONDS

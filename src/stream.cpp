@@ -50,13 +50,15 @@ bool hasElement(const char *name)
 
 // The first H.264 encoder that is installed. x264 looks best but distributions often leave it out,
 // OpenH264 ships almost everywhere. KTELLY_ENCODER picks one by name, for testing.
-QString videoEncoder(int kbps, int fps)
+// codec gets the RFC 6381 name of what it makes, for the HLS playlist.
+QString videoEncoder(int kbps, int fps, QString *codec)
 {
     const QByteArray forced = qgetenv("KTELLY_ENCODER");
     auto wanted = [&](const char *name) {
         return (forced.isEmpty() || forced == name) && hasElement(name);
     };
     if (wanted("x264enc")) {
+        *codec = QStringLiteral("avc1.640028"); // High profile, level 4.0
         return QStringLiteral(
                    "x264enc tune=zerolatency speed-preset=veryfast bitrate=%1 key-int-max=%2 "
                    "! video/x-h264,profile=high,stream-format=byte-stream")
@@ -64,6 +66,7 @@ QString videoEncoder(int kbps, int fps)
             .arg(fps);
     }
     if (wanted("openh264enc")) {
+        *codec = QStringLiteral("avc1.42c028"); // Constrained Baseline, level 4.0
         return QStringLiteral(
                    "openh264enc bitrate=%1 rate-control=bitrate complexity=low usage-type=screen gop-size=%2 "
                    "! video/x-h264,stream-format=byte-stream")
@@ -216,7 +219,7 @@ bool Stream::start(QString *error)
                   .arg(o.pipewireFd)
                   .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
     }
-    const QString encoder = videoEncoder(o.bitrate, o.fps);
+    const QString encoder = videoEncoder(o.bitrate, o.fps, &m_videoCodec);
     qCDebug(KTELLY_STREAM) << "video encoder:" << (encoder.isEmpty() ? QStringLiteral("none found") : encoder.section(QLatin1Char(' '), 0, 0))
                            << "audio encoder:"
                            << (audioEncoder().isEmpty() ? QStringLiteral("none found, sharing without sound") : audioEncoder().section(QLatin1Char(' '), 0, 0));
@@ -236,7 +239,7 @@ bool Stream::start(QString *error)
         }
         sink = QStringLiteral(
                    "hlssink2 name=mux target-duration=%1 playlist-length=%2 max-files=%3 send-keyframe-requests=true "
-                   "location=\"%4/segment%05d.ts\" playlist-location=\"%4/screen.m3u8\" ")
+                   "location=\"%4/segment%05d.ts\" playlist-location=\"%4/media.m3u8\" ")
                    .arg(HLS_SEGMENT_SECONDS)
                    .arg(HLS_PLAYLIST_LENGTH)
                    .arg(HLS_PLAYLIST_LENGTH * 3)
@@ -257,7 +260,8 @@ bool Stream::start(QString *error)
                        .arg(o.height)
                        .arg(o.fps)
                        .arg(encoder, videoPad, sink);
-    if (o.audio && !audioEncoder().isEmpty()) {
+    m_hasAudio = o.audio && !audioEncoder().isEmpty();
+    if (m_hasAudio) {
         // The test picture comes with a ticking tone, the screen with whatever the computer plays.
         const QString audioSrc = o.pipewireFd < 0 ? QStringLiteral("audiotestsrc is-live=true wave=ticks volume=0.4")
                                                   : QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true");
@@ -526,7 +530,7 @@ void Stream::dropViewer(QTcpSocket *socket)
 
 void Stream::checkPlaylist()
 {
-    QFile playlist(m_hlsDir->filePath(QStringLiteral("screen.m3u8")));
+    QFile playlist(m_hlsDir->filePath(QStringLiteral("media.m3u8")));
     if (!playlist.open(QIODevice::ReadOnly))
         return;
     // Two segments give the player something to start with and one to fetch next.
@@ -540,7 +544,7 @@ void Stream::checkPlaylist()
 void Stream::serveFile(QTcpSocket *socket, const QByteArray &head)
 {
     // Only our own playlist and segments, nothing else from the folder or the disk.
-    static const QRegularExpression request(QStringLiteral("^(GET|HEAD|OPTIONS) /(screen\\.m3u8|segment\\d{5}\\.ts)(\\?\\S*)? HTTP"));
+    static const QRegularExpression request(QStringLiteral("^(GET|HEAD|OPTIONS) /(screen\\.m3u8|media\\.m3u8|segment\\d{5}\\.ts)(\\?\\S*)? HTTP"));
     const auto match = request.match(QString::fromLatin1(head.left(head.indexOf('\r'))));
     const QByteArray cors = "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\n";
 
@@ -551,10 +555,11 @@ void Stream::serveFile(QTcpSocket *socket, const QByteArray &head)
         reply = "HTTP/1.1 204 No Content\r\n" + cors + "Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\nConnection: close\r\n\r\n";
     } else {
         QFile file(m_hlsDir->filePath(match.captured(2)));
-        if (!file.open(QIODevice::ReadOnly)) {
+        const bool isMaster = match.captured(2) == QLatin1String("screen.m3u8");
+        if (!isMaster && !file.open(QIODevice::ReadOnly)) {
             reply = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n" + cors + "Connection: close\r\n\r\n";
         } else {
-            const QByteArray body = file.readAll();
+            const QByteArray body = isMaster ? masterPlaylist() : file.readAll();
             const bool isPlaylist = match.captured(2).endsWith(QLatin1String(".m3u8"));
             reply = "HTTP/1.1 200 OK\r\nContent-Type: " + QByteArray(isPlaylist ? "application/vnd.apple.mpegurl" : "video/mp2t")
                 + "\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\nCache-Control: no-cache\r\n" + cors + "Connection: close\r\n\r\n";
@@ -571,4 +576,21 @@ void Stream::serveFile(QTcpSocket *socket, const QByteArray &head)
     }
     socket->write(reply);
     socket->disconnectFromHost();
+}
+
+QByteArray Stream::masterPlaylist() const
+{
+    // Players like Chromecast guess the codecs when a playlist does not name them, and often
+    // guess there is no sound. This top playlist names them and points to the real one.
+    const QString codecs = m_hasAudio ? m_videoCodec + QStringLiteral(",mp4a.40.2") : m_videoCodec;
+    return QStringLiteral(
+               "#EXTM3U\n#EXT-X-VERSION:3\n"
+               "#EXT-X-STREAM-INF:BANDWIDTH=%1,CODECS=\"%2\",RESOLUTION=%3x%4,FRAME-RATE=%5\n"
+               "media.m3u8\n")
+        .arg((m_options.bitrate + 200) * 1000)
+        .arg(codecs)
+        .arg(m_options.width)
+        .arg(m_options.height)
+        .arg(m_options.fps)
+        .toUtf8();
 }

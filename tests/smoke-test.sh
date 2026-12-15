@@ -54,4 +54,5 @@ sed 's/^/  /' "$WORK/ktelly-cast.log"
 echo "The pretend Chromecast said:"
 sed 's/^/  /' "$WORK/cast.log"
 grep -q "cors: \*" "$WORK/cast.log" || { echo "The playlist was served without the CORS header Chromecast needs"; exit 1; }
+grep -q 'CODECS="avc1.*,mp4a.40.2"' "$WORK/cast.log" || { echo "The playlist does not say it has sound"; exit 1; }
 check "$WORK/cast.ts" "pretend Chromecast"
