@@ -15,6 +15,7 @@ qt_add_qml_module(ktelly
     URI io.github.ktelly
     VERSION 1.0
     QML_FILES qml/Main.qml
+    RESOURCES icons/io.github.ktelly.svg icons/io.github.ktelly-symbolic.svg
 )
 
 target_include_directories(ktelly PRIVATE ${CMAKE_BINARY_DIR})
@@ -27,3 +28,6 @@ target_link_libraries(ktelly PRIVATE
 )
 
 install(TARGETS ktelly ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(FILES io.github.ktelly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES io.github.ktelly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
+install(FILES icons/io.github.ktelly.svg icons/io.github.ktelly-symbolic.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)

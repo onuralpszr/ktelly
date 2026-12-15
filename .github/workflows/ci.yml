@@ -50,8 +50,8 @@ jobs:
           git diff --exit-code
       - name: Check AppStream and desktop files
         run: |
-          appstreamcli validate --no-net packaging/io.github.ktelly.metainfo.xml
-          desktop-file-validate packaging/io.github.ktelly.desktop
+          appstreamcli validate --no-net src/io.github.ktelly.metainfo.xml
+          desktop-file-validate src/io.github.ktelly.desktop
       - name: Share a test picture to a pretend TV
         env:
           QT_QPA_PLATFORM: offscreen

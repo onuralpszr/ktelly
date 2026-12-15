@@ -35,10 +35,6 @@ qt_policy(SET QTP0004 NEW)
 
 add_subdirectory(src)
 
-install(FILES packaging/io.github.ktelly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
-install(FILES packaging/io.github.ktelly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
-install(FILES packaging/io.github.ktelly.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
-
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/po)
     ki18n_install(po)
 endif()

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <!-- SPDX-FileCopyrightText: 2026 Ktelly contributors -->
+  <!-- SPDX-License-Identifier: CC0-1.0 -->
+  <style type="text/css" id="current-color-scheme">
+    .ColorScheme-Text {
+      color: #232629;
+    }
+  </style>
+  <g class="ColorScheme-Text" fill="currentColor">
+    <!-- TV bezel outline -->
+    <path d="M3 4 C2.446 4 2 4.446 2 5 L2 15 C2 15.554 2.446 16 3 16 L9 16 L9 17.5 L7 17.5 C6.723 17.5 6.5 17.723 6.5 18 C6.5 18.277 6.723 18.5 7 18.5 L15 18.5 C15.277 18.5 15.5 18.277 15.5 18 C15.5 17.723 15.277 17.5 15 17.5 L13 17.5 L13 16 L19 16 C19.554 16 20 15.554 20 15 L20 5 C20 4.446 19.554 4 19 4 Z M3.5 5.5 L18.5 5.5 L18.5 14.5 L3.5 14.5 Z"/>
+    <!-- Cast origin dot -->
+    <circle cx="6.25" cy="12.75" r="1.15"/>
+    <!-- Cast signal arcs -->
+    <path d="M5.5 10.2 A3.3 3.3 0 0 1 8.8 13.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M5.5 7.7 A5.8 5.8 0 0 1 11.3 13.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+    <!-- Mini shared window hint (upper right) -->
+    <rect x="13" y="7" width="4" height="3" rx="0.6" opacity="0.85"/>
+  </g>
+</svg>
