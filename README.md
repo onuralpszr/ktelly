@@ -20,6 +20,7 @@ SPDX-License-Identifier: CC0-1.0
 
 [![COPR](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcopr.fedorainfracloud.org%2Fapi_3%2Fpackage%2F%3Fownername%3Dthunderbirdtr%26projectname%3Dtelly%26packagename%3Dtelly%26with_latest_build%3Dtrue&query=%24.builds.latest.state&label=COPR&logo=fedora&logoColor=white&color=51a2da)](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/)
 [![Fedora review](https://img.shields.io/badge/Fedora-in%20review-51a2da?logo=fedora&logoColor=white)](https://bugzilla.redhat.com/show_bug.cgi?id=2600011)
+[![build result](https://build.opensuse.org/projects/home:osezer/packages/telly/badge.svg?type=default)](https://build.opensuse.org/package/show/home:osezer/telly)
 [![Tumbleweed](https://img.shields.io/obs/home:osezer/telly/openSUSE_Tumbleweed/x86_64?label=Tumbleweed&logo=opensuse&logoColor=white)](https://build.opensuse.org/package/show/home:osezer/telly)
 [![Leap 16](https://img.shields.io/obs/home:osezer/telly/openSUSE_Leap_16.0/x86_64?label=Leap%2016&logo=opensuse&logoColor=white)](https://build.opensuse.org/package/show/home:osezer/telly)
 [![Flatpak](https://img.shields.io/badge/Flatpak-bundle-4a90d9?logo=flatpak&logoColor=white)](https://github.com/onuralpszr/telly/releases/latest)
