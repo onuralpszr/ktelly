@@ -18,6 +18,9 @@
 
 #include <fcntl.h>
 
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
 #include <thread>
 #include <utility>
 
@@ -43,6 +46,44 @@ constexpr int HLS_SEGMENT_SECONDS = 1;
 constexpr int HLS_PLAYLIST_LENGTH = 4;
 // A player fetches a new segment every second; this long without one means it left.
 constexpr int HLS_IDLE_MS = 15000;
+
+// Pipelines stop on threads of their own, so a hanging stop never freezes the app. The program
+// waits for them as it exits: NVIDIA's encoder crashes when it is unloaded while it stops.
+struct Stopping {
+    std::mutex lock;
+    std::condition_variable idle;
+    int running = 0;
+
+    ~Stopping()
+    {
+        std::unique_lock<std::mutex> guard(lock);
+        idle.wait_for(guard, std::chrono::seconds(5), [this] {
+            return running == 0;
+        });
+    }
+};
+
+Stopping &stopping()
+{
+    static Stopping s;
+    return s;
+}
+
+void stopInBackground(GstElement *pipeline)
+{
+    Stopping &s = stopping();
+    {
+        std::lock_guard<std::mutex> guard(s.lock);
+        ++s.running;
+    }
+    std::thread([pipeline, &s] {
+        gst_element_set_state(pipeline, GST_STATE_NULL);
+        gst_object_unref(pipeline);
+        std::lock_guard<std::mutex> guard(s.lock);
+        --s.running;
+        s.idle.notify_all();
+    }).detach();
+}
 
 bool hasElement(const char *name)
 {
@@ -139,12 +180,8 @@ bool hardwareEncoderWorks(const QString &element)
             gst_message_unref(msg);
         gst_object_unref(bus);
     }
-    if (pipeline) {
-        std::thread([pipeline] {
-            gst_element_set_state(pipeline, GST_STATE_NULL);
-            gst_object_unref(pipeline);
-        }).detach();
-    }
+    if (pipeline)
+        stopInBackground(pipeline);
     qCInfo(KTELLY_STREAM) << element << (works ? "works" : "does not work on this computer, skipping it");
     known.insert(element, works);
     return works;
@@ -542,11 +579,7 @@ void Stream::teardown()
     }
     // Stopping waits for the streaming threads, and the screen capture can hang while it is
     // still agreeing on a format. Stop in the background so that never freezes the app.
-    GstElement *pipeline = std::exchange(m_pipeline, nullptr);
-    std::thread([pipeline] {
-        gst_element_set_state(pipeline, GST_STATE_NULL);
-        gst_object_unref(pipeline);
-    }).detach();
+    stopInBackground(std::exchange(m_pipeline, nullptr));
 }
 
 void Stream::onPipelineError(const QString &text, bool fromEncoder)
