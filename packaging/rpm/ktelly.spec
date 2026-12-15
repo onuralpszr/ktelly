@@ -86,6 +86,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/applications/io.github.ktelly.desktop
 %{_datadir}/metainfo/io.github.ktelly.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
+%{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly-symbolic.svg
 
 %changelog
 * Tue Dec 15 2026 Ktelly contributors - 0.1.0-1

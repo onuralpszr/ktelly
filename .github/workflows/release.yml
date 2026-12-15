@@ -20,7 +20,7 @@ jobs:
           tag=${GITHUB_REF_NAME#v}
           cmake=$(sed -n 's/^project(ktelly VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           spec=$(sed -n 's/^Version: *//p' packaging/rpm/ktelly.spec)
-          grep -q "<release version=\"$tag\"" packaging/io.github.ktelly.metainfo.xml || { echo "AppStream has no release $tag"; exit 1; }
+          grep -q "<release version=\"$tag\"" src/io.github.ktelly.metainfo.xml || { echo "AppStream has no release $tag"; exit 1; }
           [ "$tag" = "$cmake" ] || { echo "CMakeLists.txt says $cmake, tag says $tag"; exit 1; }
           [ "$tag" = "$spec" ] || { echo "ktelly.spec says $spec, tag says $tag"; exit 1; }
           echo "Version $tag everywhere"

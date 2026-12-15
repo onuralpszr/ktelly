@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC0-1.0
 
 <div align="center">
 
-<img src="packaging/io.github.ktelly.svg" width="96" alt="Ktelly icon">
+<img src="src/icons/io.github.ktelly.svg" width="96" alt="Ktelly icon">
 
 # Ktelly
 

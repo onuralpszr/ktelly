@@ -61,9 +61,17 @@ void Tray::showWindow()
 void Tray::updateIcon()
 {
     const bool casting = m_backend->state() == QLatin1String("casting");
-    m_item->setIconByName(QStringLiteral("video-display"));
+    // The installed icon follows the panel colors; the built in copy is for running from the build folder.
+    const QString trayIcon = QStringLiteral("io.github.ktelly-symbolic");
+    if (QIcon::hasThemeIcon(trayIcon)) {
+        m_item->setIconByName(trayIcon);
+    } else {
+        m_item->setIconByPixmap(QIcon(QStringLiteral(":/qt/qml/io/github/ktelly/icons/io.github.ktelly-symbolic.svg")));
+    }
     m_item->setOverlayIconByName(casting ? QStringLiteral("media-playback-start") : QString());
-    m_item->setToolTip(QStringLiteral("video-display"), i18n("Ktelly"), casting ? m_backend->message() : i18n("Share your screen to a TV or another display"));
+    m_item->setToolTip(QStringLiteral("io.github.ktelly"),
+                       i18n("Ktelly"),
+                       casting ? m_backend->message() : i18n("Share your screen to a TV or another display"));
 }
 
 void Tray::rebuild()
