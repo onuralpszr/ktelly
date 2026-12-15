@@ -32,6 +32,7 @@ BuildRequires:  pkgconfig(gstreamer-pbutils-1.0)
 BuildRequires:  pkgconfig(libpipewire-0.3)
 BuildRequires:  desktop-file-utils
 %if 0%{?suse_version}
+BuildRequires:  firewall-macros
 BuildRequires:  kf6-extra-cmake-modules
 BuildRequires:  appstream-glib
 %else
@@ -96,6 +97,12 @@ grep -q README %{name}.lang || echo "%%doc README.md" >> %{name}.lang
 %ctest
 desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.telly.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.telly.metainfo.xml
+
+%post
+# Ktelly's firewall service is now called telly: zones that allowed it keep allowing Telly.
+grep -l '<service name="ktelly"/>' /etc/firewalld/zones/*.xml 2>/dev/null | xargs -r sed -i 's|<service name="ktelly"/>|<service name="telly"/>|' || :
+# Let a running firewalld know about the telly service right away.
+%firewalld_reload
 
 %files -f %{name}.lang
 %license LICENSES/GPL-3.0-or-later.txt

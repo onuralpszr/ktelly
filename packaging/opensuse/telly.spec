@@ -19,6 +19,7 @@ Source:         %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 BuildRequires:  appstream-glib
 BuildRequires:  cmake >= 3.22
 BuildRequires:  desktop-file-utils
+BuildRequires:  firewall-macros
 BuildRequires:  gcc-c++
 BuildRequires:  kf6-extra-cmake-modules
 BuildRequires:  cmake(KF6Config)
@@ -74,6 +75,10 @@ comes with a window and a Plasma tray widget.
 %ctest
 desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.telly.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.telly.metainfo.xml
+
+%post
+# Let a running firewalld know about the telly service right away.
+%firewalld_reload
 
 %files
 %license LICENSES/GPL-3.0-or-later.txt LICENSES/CC0-1.0.txt

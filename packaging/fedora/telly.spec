@@ -75,6 +75,10 @@ comes with a window and a Plasma tray widget.
 desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.telly.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.telly.metainfo.xml
 
+%post
+# Let a running firewalld know about the telly service right away.
+%firewalld_reload
+
 %files
 %license LICENSES/GPL-3.0-or-later.txt LICENSES/CC0-1.0.txt
 %doc README.md
