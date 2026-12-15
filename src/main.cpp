@@ -8,6 +8,7 @@
 #include "portal.h"
 #include "telly-version.h"
 #include "tray.h"
+#include "wfdiscovery.h"
 
 #include <KAboutData>
 #include <KCoreAddons>
@@ -108,6 +109,20 @@ int listDevices(QApplication &app, int seconds)
         }
     });
     backend.search();
+
+    // Miracast TVs over Wi-Fi Direct, when the Wi-Fi card can do it.
+    WifiDirectDiscovery miracast;
+    if (miracast.isAvailable()) {
+        QObject::connect(&miracast, &WifiDirectDiscovery::found, &miracast, [&](const MiracastPeer &peer) {
+            if (printed.contains(peer.path)) {
+                return;
+            }
+            printed.insert(peer.path);
+            const QString state = peer.info.available ? i18n("ready") : i18n("busy or not in screen mirroring mode");
+            out << peer.name << "  " << peer.hwAddress << "  " << i18n("Miracast %1, %2", peer.info.typeName(), state) << Qt::endl;
+        });
+        miracast.search(seconds);
+    }
     QTimer::singleShot(seconds * 1000, &app, &QCoreApplication::quit);
     return app.exec();
 }

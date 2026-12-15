@@ -6,5 +6,6 @@ ecm_add_tests(
     descriptiontest.cpp
     casttest.cpp
     filetest.cpp
+    wfdtest.cpp
     LINK_LIBRARIES tellycore Qt6::Test
 )
