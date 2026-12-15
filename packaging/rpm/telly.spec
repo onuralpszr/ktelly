@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           telly
-Version:        0.5.2
+Version:        0.5.3
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -114,6 +114,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.telly.applet/
 
 %changelog
+* Wed Dec 16 2026 Telly contributors - 0.5.3-1
+- The tray widget shows the right version, author and description.
+
 * Wed Dec 16 2026 Telly contributors - 0.5.2-1
 - Telly restarts into the new version after an update, and has an About page.
 
