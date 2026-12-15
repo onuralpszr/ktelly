@@ -22,8 +22,9 @@ DBusApi::DBusApi(Backend *backend, std::function<void()> showWindow, QObject *pa
     connect(m_backend, &Backend::rememberChoiceChanged, this, &DBusApi::Changed);
 }
 
-QString DBusApi::State() const
+QString DBusApi::State()
 {
+    Q_EMIT widgetSeen();
     QJsonArray devices;
     for (const QVariant &v : m_backend->devices())
         devices.append(QJsonObject::fromVariantMap(v.toMap()));

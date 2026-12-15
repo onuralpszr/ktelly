@@ -249,24 +249,47 @@ int main(int argc, char *argv[])
         window->requestActivate();
     };
 
-    // On Plasma the Ktelly widget lives in the system tray. Elsewhere, or without the widget,
-    // a classic tray icon with a menu takes its place.
+    // On Plasma the Ktelly widget lives in the system tray. Elsewhere, or while Plasma has not
+    // loaded the widget yet (right after installing, until the next login), a classic tray
+    // icon with a menu takes its place.
     std::unique_ptr<Tray> tray;
-    if (!hasPlasmaWidget()) {
-        tray = std::make_unique<Tray>(&backend, showWindow);
-    } else {
-        // Without the tray icon, problems show up as normal desktop notifications.
-        QObject::connect(&backend, &Backend::notify, &backend, [](const QString &title, const QString &text) {
-            auto msg = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s,
-                                                      u"/org/freedesktop/Notifications"_s,
-                                                      u"org.freedesktop.Notifications"_s,
-                                                      u"Notify"_s);
-            msg.setArguments({title, 0u, u"io.github.ktelly"_s, title, text, QStringList(), QVariantMap{{u"desktop-entry"_s, APP_ID}}, -1});
-            QDBusConnection::sessionBus().call(msg, QDBus::NoBlock);
+    auto useTrayIcon = [&] {
+        if (!tray)
+            tray = std::make_unique<Tray>(&backend, showWindow);
+    };
+    QTimer widgetWait;
+    if (hasPlasmaWidget()) {
+        widgetWait.setSingleShot(true);
+        widgetWait.setInterval(5000);
+        QObject::connect(&widgetWait, &QTimer::timeout, &backend, [&] {
+            qCInfo(KTELLY_APP) << "the Plasma widget did not check in, showing the classic tray icon";
+            useTrayIcon();
         });
+        widgetWait.start();
+    } else {
+        useTrayIcon();
     }
 
+    // Without the tray icon, problems show up as normal desktop notifications.
+    QObject::connect(&backend, &Backend::notify, &backend, [&tray](const QString &title, const QString &text) {
+        if (tray)
+            return; // the tray icon shows its own
+        auto msg = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s,
+                                                  u"/org/freedesktop/Notifications"_s,
+                                                  u"org.freedesktop.Notifications"_s,
+                                                  u"Notify"_s);
+        msg.setArguments({title, 0u, u"io.github.ktelly"_s, title, text, QStringList(), QVariantMap{{u"desktop-entry"_s, APP_ID}}, -1});
+        QDBusConnection::sessionBus().call(msg, QDBus::NoBlock);
+    });
+
     DBusApi api(&backend, showWindow);
+    QObject::connect(&api, &DBusApi::widgetSeen, &backend, [&] {
+        widgetWait.stop();
+        if (tray) {
+            qCInfo(KTELLY_APP) << "the Plasma widget is here, removing the classic tray icon";
+            tray.reset();
+        }
+    });
     bus.registerObject(u"/Ktelly"_s, &api, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals);
     if (!bus.registerService(APP_ID)) {
         qWarning("Another Ktelly started at the same time");

@@ -21,7 +21,7 @@ public:
 public Q_SLOTS:
     // Everything the widget shows, as JSON: state, message, warning, searching,
     // rememberChoice, deviceName and devices (name, address, location, model, icon, online).
-    Q_SCRIPTABLE QString State() const;
+    Q_SCRIPTABLE QString State();
     Q_SCRIPTABLE void Search();
     Q_SCRIPTABLE void Share(const QString &location);
     Q_SCRIPTABLE void Stop();
@@ -35,6 +35,8 @@ public Q_SLOTS:
 Q_SIGNALS:
     // Something in State() changed.
     Q_SCRIPTABLE void Changed();
+    // The Plasma widget asked for the state, so it is loaded and showing in the tray.
+    void widgetSeen();
 
 private:
     int indexOf(const QString &location) const;
