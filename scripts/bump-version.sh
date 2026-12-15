@@ -23,5 +23,5 @@ sed -i "s|  <releases>|  <releases>\n    <release version=\"$VERSION\" date=\"$T
 
 git add CMakeLists.txt packaging/rpm/ktelly.spec src/io.github.ktelly.metainfo.xml
 git commit -sm "chore(release): 🔖 release v$VERSION"
-git tag -a "v$VERSION" -m "Ktelly $VERSION"
+git tag -s "v$VERSION" -m "Ktelly $VERSION"
 echo "Tagged v$VERSION. Push with: git push origin main --follow-tags"
