@@ -108,6 +108,38 @@ To run the same test CI runs, which shares a test picture to a pretend TV on you
 tests/smoke-test.sh build/bin/ktelly
 ```
 
+## Firewall
+
+The TV connects back to your computer to play the video, so a firewall has to let it in. Ktelly uses two fixed ports:
+
+| Port | Used for |
+|---|---|
+| TCP 47800 | the TV plays the video from here |
+| UDP 47801 | devices answer the search here |
+
+openSUSE turns on firewalld by default, as do some other distributions. With the Ktelly package installed, allow it in your current zone with:
+
+```bash
+sudo firewall-cmd --add-service=ktelly
+sudo firewall-cmd --permanent --add-service=ktelly
+```
+
+Without the package, for example from Flatpak, open the ports instead:
+
+```bash
+sudo firewall-cmd --add-port=47800/tcp --add-port=47801/udp
+sudo firewall-cmd --permanent --add-port=47800/tcp --add-port=47801/udp
+```
+
+On Ubuntu and others that use ufw:
+
+```bash
+sudo ufw allow 47800/tcp
+sudo ufw allow 47801/udp
+```
+
+When the firewall blocks Ktelly, devices may not show up in the search, and a TV may say it could not play, or Ktelly reports that Play timed out.
+
 ## Reporting problems
 
 If a device does not show up or will not play, run Ktelly in debug mode and try again:

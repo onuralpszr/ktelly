@@ -24,6 +24,7 @@ modules:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       # Plasma widgets cannot be installed from a Flatpak, the classic tray icon is used there
       - -DBUILD_PLASMA_WIDGET=OFF
+      - -DINSTALL_FIREWALLD_SERVICE=OFF
     sources:
       - type: dir
         path: ../..

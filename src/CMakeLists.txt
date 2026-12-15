@@ -7,6 +7,7 @@ add_library(ktellycore STATIC
     dbusapi.cpp dbusapi.h
     discovery.cpp discovery.h
     logging.cpp logging.h
+    ports.h
     portal.cpp portal.h
     renderer.cpp renderer.h
     stream.cpp stream.h
@@ -45,6 +46,12 @@ install(FILES io.github.ktelly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES ${PROJECT_SOURCE_DIR}/docs/ktelly.1 DESTINATION ${KDE_INSTALL_MANDIR}/man1)
 install(FILES io.github.ktelly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 install(FILES icons/io.github.ktelly.svg icons/io.github.ktelly-symbolic.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
+
+# A firewalld service, so "firewall-cmd --add-service=ktelly" opens the ports Ktelly uses.
+option(INSTALL_FIREWALLD_SERVICE "Install a firewalld service definition" ON)
+if(INSTALL_FIREWALLD_SERVICE)
+    install(FILES firewalld/ktelly.xml DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/firewalld/services)
+endif()
 
 # Lets the Plasma widget start Ktelly in the background when it needs it.
 configure_file(io.github.ktelly.service.in ${CMAKE_CURRENT_BINARY_DIR}/io.github.ktelly.service)

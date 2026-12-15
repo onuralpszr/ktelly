@@ -3,6 +3,7 @@
 
 #include "discovery.h"
 #include "logging.h"
+#include "ports.h"
 
 #include <QNetworkReply>
 #include <QUrl>
@@ -169,7 +170,10 @@ Device Device::fromMap(const QVariantMap &m)
 Discovery::Discovery(QObject *parent)
     : QObject(parent)
 {
-    m_socket.bind(QHostAddress::AnyIPv4, 0);
+    // Devices answer the search on this port, so a firewall rule for it lets the answers in.
+    // A second Ktelly, like ktelly --list next to the app, falls back to a random port.
+    if (!m_socket.bind(QHostAddress::AnyIPv4, Ports::Search))
+        m_socket.bind(QHostAddress::AnyIPv4, 0);
     connect(&m_socket, &QUdpSocket::readyRead, this, &Discovery::readReplies);
     connect(&m_mdns, &QUdpSocket::readyRead, this, &Discovery::readCastReplies);
 

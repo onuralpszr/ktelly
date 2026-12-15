@@ -34,6 +34,7 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  kf6-extra-cmake-modules
 BuildRequires:  appstream-glib
 %else
+BuildRequires:  firewalld-filesystem
 BuildRequires:  extra-cmake-modules
 BuildRequires:  libappstream-glib
 %endif
@@ -52,6 +53,7 @@ Recommends:     gstreamer-plugin-openh264
 Recommends:     xdg-desktop-portal-kde
 Recommends:     plasma6-workspace
 %else
+Requires:       firewalld-filesystem
 Requires:       kf6-kirigami
 Requires:       qt6-qtdeclarative
 Requires:       xdg-desktop-portal
@@ -98,6 +100,11 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
 %{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly-symbolic.svg
 %{_datadir}/dbus-1/services/io.github.ktelly.service
+%if 0%{?suse_version}
+%dir %{_prefix}/lib/firewalld
+%dir %{_prefix}/lib/firewalld/services
+%endif
+%{_prefix}/lib/firewalld/services/ktelly.xml
 %{_datadir}/plasma/plasmoids/io.github.ktelly.applet/
 
 %changelog

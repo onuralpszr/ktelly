@@ -3,6 +3,7 @@
 
 #include "stream.h"
 #include "logging.h"
+#include "ports.h"
 #include "renderer.h"
 
 #include <QTcpSocket>
@@ -265,7 +266,11 @@ bool Stream::start(QString *error)
     m_busWatch = gst_bus_add_watch(bus, &Stream::onBus, this);
     gst_object_unref(bus);
 
-    if (!m_server.listen(QHostAddress::AnyIPv4, 0)) {
+    // Use the fixed port when it is free, so a firewall rule for it works.
+    if (!m_server.listen(QHostAddress::AnyIPv4, Ports::Stream)) {
+        qCWarning(KTELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
+    }
+    if (!m_server.isListening() && !m_server.listen(QHostAddress::AnyIPv4, 0)) {
         if (error)
             *error = m_server.errorString();
         stop();
