@@ -27,6 +27,11 @@ class Backend : public QObject
     Q_PROPERTY(bool messageIsWarning READ messageIsWarning NOTIFY stateChanged)
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
     Q_PROPERTY(bool rememberChoice READ rememberChoice WRITE setRememberChoice NOTIFY rememberChoiceChanged)
+    // Video settings, used from the next share on.
+    Q_PROPERTY(QVariantList encoders READ encoders CONSTANT)
+    Q_PROPERTY(QString encoder READ encoder WRITE setEncoder NOTIFY videoSettingsChanged)
+    Q_PROPERTY(int frameRate READ frameRate WRITE setFrameRate NOTIFY videoSettingsChanged)
+    Q_PROPERTY(int quality READ quality WRITE setQuality NOTIFY videoSettingsChanged)
 
 public:
     enum class State {
@@ -84,6 +89,23 @@ public:
     bool rememberChoice() const;
     void setRememberChoice(bool on);
 
+    // The installed H.264 encoders, fastest first, each as {id, name, hardware}.
+    QVariantList encoders() const;
+    // The encoder to try first, empty for the fastest one that works.
+    QString encoder() const;
+    void setEncoder(const QString &id);
+    // 30 or 60 frames a second.
+    int frameRate() const;
+    void setFrameRate(int fps);
+    enum Quality {
+        Low, // for weak Wi-Fi
+        Balanced,
+        High,
+    };
+    Q_ENUM(Quality)
+    int quality() const;
+    void setQuality(int quality);
+
     // Used by --test: stream a test pattern instead of asking for the screen.
     void setTestPattern(bool on)
     {
@@ -102,6 +124,7 @@ Q_SIGNALS:
     void searchingChanged();
     void stateChanged();
     void rememberChoiceChanged();
+    void videoSettingsChanged();
     // Something the user should hear about even when the window is closed.
     void notify(const QString &title, const QString &text);
 

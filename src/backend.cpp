@@ -14,6 +14,8 @@
 #include <KLocalizedString>
 #include <KSharedConfig>
 
+#include <algorithm>
+
 namespace
 {
 
@@ -129,6 +131,66 @@ void Backend::setRememberChoice(bool on)
         sharing.deleteEntry("RestoreToken");
     sharing.sync();
     Q_EMIT rememberChoiceChanged();
+}
+
+QVariantList Backend::encoders() const
+{
+    QVariantList list = Stream::encoders();
+    for (QVariant &v : list) {
+        QVariantMap e = v.toMap();
+        const QString id = e.value(QStringLiteral("id")).toString();
+        if (id == QLatin1String("vah264lpenc"))
+            e[QStringLiteral("name")] = i18n("Intel graphics, low power");
+        else if (id == QLatin1String("vah264enc"))
+            e[QStringLiteral("name")] = i18n("Graphics card (VA-API)");
+        else if (id == QLatin1String("nvh264enc"))
+            e[QStringLiteral("name")] = i18n("NVIDIA graphics card");
+        else if (id == QLatin1String("x264enc"))
+            e[QStringLiteral("name")] = i18n("x264, on the processor");
+        else if (id == QLatin1String("openh264enc"))
+            e[QStringLiteral("name")] = i18n("OpenH264, on the processor");
+        v = e;
+    }
+    return list;
+}
+
+QString Backend::encoder() const
+{
+    return group(QStringLiteral("Video")).readEntry("Encoder", QString());
+}
+
+void Backend::setEncoder(const QString &id)
+{
+    KConfigGroup video = group(QStringLiteral("Video"));
+    video.writeEntry("Encoder", id);
+    video.sync();
+    Q_EMIT videoSettingsChanged();
+}
+
+int Backend::frameRate() const
+{
+    return group(QStringLiteral("Video")).readEntry("FrameRate", 30) > 30 ? 60 : 30;
+}
+
+void Backend::setFrameRate(int fps)
+{
+    KConfigGroup video = group(QStringLiteral("Video"));
+    video.writeEntry("FrameRate", fps > 30 ? 60 : 30);
+    video.sync();
+    Q_EMIT videoSettingsChanged();
+}
+
+int Backend::quality() const
+{
+    return std::clamp(group(QStringLiteral("Video")).readEntry("Quality", int(Balanced)), int(Low), int(High));
+}
+
+void Backend::setQuality(int quality)
+{
+    KConfigGroup video = group(QStringLiteral("Video"));
+    video.writeEntry("Quality", std::clamp(quality, int(Low), int(High)));
+    video.sync();
+    Q_EMIT videoSettingsChanged();
 }
 
 void Backend::save() const
@@ -264,6 +326,11 @@ void Backend::startStream(int fd, uint node)
     options.pipewireNode = node;
     options.audio = true;
     options.hls = m_current.isCast();
+    options.encoder = encoder();
+    options.fps = frameRate();
+    // kbit/s at 30 frames a second; 60 needs about half as much again for the same picture.
+    const int kbps[] = {4000, 8000, 14000};
+    options.bitrate = kbps[quality()] * (options.fps > 30 ? 3 : 2) / 2;
     m_stream = new Stream(options, this);
     connect(m_stream, &Stream::failed, this, [this](const QString &error) {
         fail(error);

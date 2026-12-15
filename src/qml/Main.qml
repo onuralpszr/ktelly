@@ -27,6 +27,12 @@ Kirigami.ApplicationWindow {
                 onTriggered: ktelly.search()
             },
             Kirigami.Action {
+                text: i18n("Settings")
+                icon.name: "configure"
+                displayHint: Kirigami.DisplayHint.AlwaysHide
+                onTriggered: root.pageStack.push(settingsPage)
+            },
+            Kirigami.Action {
                 text: i18n("Remember what I share")
                 icon.name: "bookmark-new"
                 checkable: true
@@ -177,6 +183,66 @@ Kirigami.ApplicationWindow {
                         ipField.text = ""
                     }
                 }
+            }
+        }
+    }
+
+    Component {
+        id: settingsPage
+
+        Kirigami.ScrollablePage {
+            title: i18n("Settings")
+
+            Kirigami.FormLayout {
+                QQC2.ComboBox {
+                    id: encoderBox
+                    Kirigami.FormData.label: i18n("Video encoder:")
+                    textRole: "name"
+                    valueRole: "id"
+                    model: [{ id: "", name: i18n("Automatic, the fastest one that works") }].concat(ktelly.encoders)
+                    Component.onCompleted: currentIndex = Math.max(0, indexOfValue(ktelly.encoder))
+                    onActivated: ktelly.encoder = currentValue
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+                    wrapMode: Text.WordWrap
+                    color: Kirigami.Theme.disabledTextColor
+                    text: i18n("The graphics card is the fastest and keeps the computer cool. When an encoder does not work, Ktelly tries the next one.")
+                }
+
+                QQC2.ComboBox {
+                    Kirigami.FormData.label: i18n("Smoothness:")
+                    textRole: "text"
+                    valueRole: "value"
+                    model: [
+                        { value: 30, text: i18n("30 frames a second") },
+                        { value: 60, text: i18n("60 frames a second, for videos and games") }
+                    ]
+                    Component.onCompleted: currentIndex = indexOfValue(ktelly.frameRate)
+                    onActivated: ktelly.frameRate = currentValue
+                }
+
+                QQC2.ComboBox {
+                    Kirigami.FormData.label: i18n("Quality:")
+                    textRole: "text"
+                    valueRole: "value"
+                    model: [
+                        { value: 0, text: i18n("Low, for weak Wi-Fi") },
+                        { value: 1, text: i18n("Balanced") },
+                        { value: 2, text: i18n("High, for a strong network") }
+                    ]
+                    Component.onCompleted: currentIndex = indexOfValue(ktelly.quality)
+                    onActivated: ktelly.quality = currentValue
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+                    wrapMode: Text.WordWrap
+                    color: Kirigami.Theme.disabledTextColor
+                    text: i18n("Changes take effect the next time you share.")
+                }
+
             }
         }
     }
