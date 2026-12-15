@@ -48,9 +48,27 @@ sudo dnf copr enable thunderbirdtr/ktelly
 sudo dnf install ktelly
 ```
 
+After installing, log out and back in once so Plasma finds the tray widget.
+
 ### openSUSE
 
-Tumbleweed and Leap 16 packages are built in the same [COPR project](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/ktelly/). Pick the repo file for your release there, add it with `zypper addrepo`, then install `ktelly`.
+Tumbleweed:
+
+```bash
+sudo zypper addrepo https://copr.fedorainfracloud.org/coprs/thunderbirdtr/ktelly/repo/opensuse-tumbleweed/thunderbirdtr-ktelly-opensuse-tumbleweed.repo
+sudo zypper --gpg-auto-import-keys refresh
+sudo zypper install ktelly
+```
+
+Leap 16:
+
+```bash
+sudo zypper addrepo https://copr.fedorainfracloud.org/coprs/thunderbirdtr/ktelly/repo/opensuse-leap-16.0/thunderbirdtr-ktelly-opensuse-leap-16.0.repo
+sudo zypper --gpg-auto-import-keys refresh
+sudo zypper install ktelly
+```
+
+After installing, log out and back in once so Plasma finds the tray widget.
 
 ### Flatpak
 

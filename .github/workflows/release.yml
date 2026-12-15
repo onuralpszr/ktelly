@@ -45,11 +45,12 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           mkdir dist
           git archive --prefix="ktelly-$version/" -o "dist/ktelly-$version.tar.gz" "$GITHUB_REF_NAME"
+          # Debug info packages stay out of the release, they only matter to distributions.
           for f in artifacts/rpm-fedora/*.rpm; do
-            case $f in *.src.rpm) cp "$f" dist/ ;; *) cp "$f" "dist/$(basename "${f%.rpm}").fedora.rpm" ;; esac
+            case $f in *-debuginfo-*|*-debugsource-*) ;; *.src.rpm) cp "$f" dist/ ;; *) cp "$f" "dist/$(basename "${f%.rpm}").fedora.rpm" ;; esac
           done
           for f in artifacts/rpm-opensuse/*.rpm; do
-            case $f in *.src.rpm) ;; *) cp "$f" "dist/$(basename "${f%.rpm}").opensuse.rpm" ;; esac
+            case $f in *-debuginfo-*|*-debugsource-*|*.src.rpm) ;; *) cp "$f" "dist/$(basename "${f%.rpm}").opensuse.rpm" ;; esac
           done
           find artifacts -name '*.flatpak' -exec cp {} dist/ktelly.flatpak \;
           (cd dist && sha256sum * > SHA256SUMS)
