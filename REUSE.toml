@@ -12,3 +12,9 @@ SPDX-License-Identifier = "CC0-1.0"
 path = "po/**"
 SPDX-FileCopyrightText = "2026 Telly contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Picture of the window for the README
+[[annotations]]
+path = "assets/telly-window.png"
+SPDX-FileCopyrightText = "2026 Telly contributors"
+SPDX-License-Identifier = "CC0-1.0"

@@ -23,31 +23,46 @@ SPDX-License-Identifier: CC0-1.0
 
 </div>
 
-## What it does
+<p align="center">
+  <img src="assets/telly-window.png" width="460" alt="The Telly window with TVs, a Chromecast, a projector and another screen, each in its own group">
+</p>
 
-Telly finds the TVs and other displays on your home network and shows your screen or a single window on them, sound included.
+## ✨ What it does
 
-You pick the device first and then choose what to share, so you always know where your screen is going. If a device does not show up on its own, type its IP address and Telly will find it.
+Telly puts your screen on the TV. It finds the TVs and other screens on your home network, and you pick one and press **Share**. No cables, no extra box, and no app on the TV.
 
-It also plays video and music files on the TV:
+- 🖥️ **Share your screen** or a single window, with sound.
+- 🎬 **Play video and music files** on the TV, with subtitles.
+- 🔎 **Finds devices on its own.** If one hides, type its IP address.
+- 📌 **Lives in the system tray** on Plasma, like the Bluetooth and Network widgets.
+- ⚡ **Uses your graphics card** to encode the video when it can, so the computer stays cool.
 
-- Press the film button next to a TV, or right click a file in Dolphin and open it with Telly.
+You always pick the device first and then what to share, so you know where your screen is going.
+
+## 📺 Works with
+
+| | Device | How Telly talks to it |
+|:---:|---|---|
+| <img src="src/icons/devices/device-tv.svg" width="40" alt=""> | **Smart TVs** from Samsung, LG, Sony, Philips and others | DLNA, which almost every smart TV has. Tested on a Samsung 7 Series. |
+| <img src="src/icons/devices/device-cast.svg" width="40" alt=""> | **Chromecast**, Google TV Streamer and TVs with Chromecast built in | Google Cast. If one does not show up, add it as `cast://` and its address, like `cast://192.168.1.42`. |
+| <img src="src/icons/devices/device-projector.svg" width="40" alt=""> | **Projectors** with network playback | DLNA |
+| <img src="src/icons/devices/device-display.svg" width="40" alt=""> | **Other screens and media players** | DLNA |
+
+🚧 **Miracast** (Screen Mirroring over Wi-Fi Direct) is in the works on the [`wifi-direct`](https://github.com/onuralpszr/telly/tree/wifi-direct) branch.
+
+### ⏱️ About the delay
+
+TVs keep a few seconds of video in a buffer before they play it, so the picture on the TV is a few seconds behind your screen. On Google Cast it is about five seconds. That is fine for films, videos and slides, but not for games. If the picture stutters, pick **Low** quality in Settings: Telly also lowers the quality on its own when the Wi-Fi cannot keep up.
+
+## 🎬 Playing files
+
+Press the film button next to a TV, or right click a file in Dolphin and open it with Telly.
+
 - The TV plays the file itself at full quality, so you can pause and skip with its remote or from the Telly window.
 - Subtitles next to the film, like `Film.srt` or `Film.en.srt`, are found on their own, even older ones that are not in UTF-8.
 - If the TV cannot play a file, for example a film with DTS sound, Telly converts it while it plays. Skipping does not work then.
 
-On Plasma, Telly lives in the system tray like the Bluetooth and Network widgets. Click it, press Share next to your TV and choose a screen or window. It starts on its own when the widget needs it, so you never have to open the app first. On other desktops a classic tray icon with a menu does the same job.
-
-## Works with
-
-- **DLNA**, which most smart TVs from Samsung, LG, Sony, Philips and others support. Tested on a Samsung 7 Series TV.
-- **Google Cast**: Chromecast, Google TV Streamer and TVs with Chromecast built in. If one does not show up, add it with `cast://` and its address, for example `cast://192.168.1.42`.
-
-Miracast is not supported, since it needs Wi-Fi Direct instead of your home network.
-
-There is a delay of a few seconds between your screen and the TV, because the TV buffers the video before it plays it. On Google Cast devices it is a little longer, about five seconds. That is fine for videos and slides, but not for games.
-
-## Install
+## 📦 Install
 
 ### Fedora (COPR)
 
@@ -94,7 +109,7 @@ Download `telly.flatpak` from the [latest release](https://github.com/onuralpszr
 flatpak install ./telly.flatpak
 ```
 
-### Video encoder
+### 🎞️ Video encoder
 
 Telly needs an H.264 encoder for GStreamer. It picks the fastest one that works: your graphics card first, then x264, then OpenH264, which Fedora and openSUSE ship by default. You can choose one yourself in Settings.
 
@@ -112,7 +127,7 @@ On openSUSE, `sudo zypper install opi && opi codecs` sets up Packman, which has 
 
 Fedora's own AMD driver leaves H.264 encoding out, which is why it comes from RPM Fusion. If your graphics card is not listed in Settings after installing, run `rm ~/.cache/gstreamer-1.0/registry.*.bin` and start Telly again.
 
-## Build from source
+## 🛠️ Build from source
 
 You need CMake, Extra CMake Modules, Qt 6, KDE Frameworks 6 (Config, CoreAddons, I18n, StatusNotifierItem and Kirigami), GStreamer and PipeWire development files.
 
@@ -139,7 +154,7 @@ To run the same test CI runs, which shares a test picture to a pretend TV and a 
 tests/smoke-test.sh build/bin/telly
 ```
 
-## Firewall
+## 🧱 Firewall
 
 The TV connects back to your computer to play the video, so a firewall has to let it in. Telly uses two fixed ports:
 
@@ -171,7 +186,7 @@ sudo ufw allow 47801/udp
 
 When the firewall blocks Telly, devices may not show up in the search, and a TV may say it could not play, or Telly reports that Play timed out.
 
-## Reporting problems
+## 🐞 Reporting problems
 
 If a device does not show up or will not play, run Telly in debug mode and try again:
 
@@ -183,12 +198,12 @@ This closes a Telly that is already running first. You can also turn on **Save a
 
 The log holds the names and addresses of devices on your home network, so look it over before you share it.
 
-## Contributing
+## 🤝 Contributing
 
 Bug reports and pull requests are welcome. The code follows the KDE style, and `cmake --build build --target clang-format` formats it for you. Every file carries an SPDX license header, which the [REUSE](https://reuse.software) check in CI looks for.
 
 Releases and packaging are described in [docs/releasing.md](docs/releasing.md).
 
-## License
+## 📄 License
 
 Telly is free software under the [GNU General Public License v3.0 or later](LICENSES/GPL-3.0-or-later.txt).
