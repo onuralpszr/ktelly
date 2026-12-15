@@ -10,13 +10,13 @@
 #include <QApplication>
 #include <QIcon>
 #include <QMenu>
-#include <QWindow>
 
-Tray::Tray(Backend *backend, QObject *parent)
+Tray::Tray(Backend *backend, std::function<void()> showWindow, QObject *parent)
     : QObject(parent)
     , m_backend(backend)
     , m_item(new KStatusNotifierItem(QStringLiteral("ktelly"), this))
     , m_menu(new QMenu)
+    , m_showWindow(std::move(showWindow))
 {
     m_item->setCategory(KStatusNotifierItem::ApplicationStatus);
     m_item->setStatus(KStatusNotifierItem::Active);
@@ -25,10 +25,7 @@ Tray::Tray(Backend *backend, QObject *parent)
     m_item->setContextMenu(m_menu);
 
     connect(m_item, &KStatusNotifierItem::activateRequested, this, [this] {
-        if (m_window && m_window->isVisible())
-            m_window->hide();
-        else
-            showWindow();
+        m_showWindow();
     });
     // Middle click stops sharing.
     connect(m_item, &KStatusNotifierItem::secondaryActivateRequested, m_backend, &Backend::stop);
@@ -38,24 +35,9 @@ Tray::Tray(Backend *backend, QObject *parent)
     connect(m_backend, &Backend::stateChanged, this, &Tray::rebuild);
     connect(m_backend, &Backend::rememberChoiceChanged, this, &Tray::rebuild);
     connect(m_backend, &Backend::notify, this, [this](const QString &title, const QString &text) {
-        if (!m_window || !m_window->isVisible())
-            m_item->showMessage(title, text, QStringLiteral("video-display"));
+        m_item->showMessage(title, text, QStringLiteral("video-display"));
     });
     rebuild();
-}
-
-void Tray::setWindow(QWindow *window)
-{
-    m_window = window;
-}
-
-void Tray::showWindow()
-{
-    if (!m_window)
-        return;
-    m_window->show();
-    m_window->raise();
-    m_window->requestActivate();
 }
 
 void Tray::updateIcon()
@@ -120,7 +102,9 @@ void Tray::rebuild()
     connect(remember, &QAction::toggled, m_backend, &Backend::setRememberChoice);
 
     m_menu->addSeparator();
-    m_menu->addAction(QIcon::fromTheme(QStringLiteral("window")), i18n("Open Ktelly"), this, &Tray::showWindow);
+    m_menu->addAction(QIcon::fromTheme(QStringLiteral("window")), i18n("Open Ktelly"), this, [this] {
+        m_showWindow();
+    });
     m_menu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")), i18n("Quit"), qApp, [this] {
         m_backend->stop();
         qApp->quit();

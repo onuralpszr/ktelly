@@ -5,11 +5,13 @@ SPDX-License-Identifier: CC0-1.0
 
 <div align="center">
 
-<img src="src/icons/io.github.ktelly.svg" width="96" alt="Ktelly icon">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ktelly-banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/ktelly-banner-light.svg">
+  <img src="assets/ktelly-banner-light.svg" width="560" alt="Ktelly — Share your screen to a TV or display from KDE Plasma">
+</picture>
 
-# Ktelly
-
-Share your screen to a TV or another display, right from KDE Plasma.
+<br>
 
 [![CI](https://github.com/onuralpszr/ktelly/actions/workflows/ci.yml/badge.svg)](https://github.com/onuralpszr/ktelly/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/onuralpszr/ktelly?sort=semver)](https://github.com/onuralpszr/ktelly/releases/latest)
@@ -26,7 +28,7 @@ Ktelly finds the TVs and other displays on your home network and shows your scre
 
 You pick the device first and then choose what to share, so you always know where your screen is going. If a device does not show up on its own, type its IP address and Ktelly will find it.
 
-The tray icon lets you share in two clicks without opening the window. Right click it, pick a device and choose a screen or window.
+On Plasma, Ktelly lives in the system tray like the Bluetooth and Network widgets. Click it, press Share next to your TV and choose a screen or window. It starts on its own when the widget needs it, so you never have to open the app first. On other desktops a classic tray icon with a menu does the same job.
 
 ## Works with
 

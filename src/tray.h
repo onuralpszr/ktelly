@@ -4,22 +4,19 @@
 #pragma once
 
 #include <QObject>
-#include <QPointer>
+
+#include <functional>
 
 class Backend;
 class KStatusNotifierItem;
 class QMenu;
-class QWindow;
 
 // The tray icon: pick a device and share in two clicks, without opening the window.
 class Tray : public QObject
 {
     Q_OBJECT
 public:
-    Tray(Backend *backend, QObject *parent = nullptr);
-
-    void setWindow(QWindow *window);
-    void showWindow();
+    Tray(Backend *backend, std::function<void()> showWindow, QObject *parent = nullptr);
 
 private:
     void rebuild();
@@ -28,5 +25,5 @@ private:
     Backend *m_backend;
     KStatusNotifierItem *m_item;
     QMenu *m_menu;
-    QPointer<QWindow> m_window;
+    std::function<void()> m_showWindow;
 };

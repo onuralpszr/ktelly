@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "backend.h"
+#include "dbusapi.h"
 #include "ktelly-version.h"
 #include "portal.h"
 #include "tray.h"
@@ -13,12 +14,15 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QIcon>
+#include <QPointer>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QSet>
+#include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
 
@@ -31,26 +35,12 @@ namespace
 
 const QString APP_ID = u"io.github.ktelly"_s;
 
-// Lets a second launch bring up the window of the one already running.
-class Activator : public QObject
+// True when Plasma runs and the Ktelly widget is installed for the system tray.
+bool hasPlasmaWidget()
 {
-    Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.ktelly")
-public:
-    explicit Activator(Tray *tray)
-        : m_tray(tray)
-    {
-    }
-
-public Q_SLOTS:
-    Q_SCRIPTABLE void Show()
-    {
-        m_tray->showWindow();
-    }
-
-private:
-    Tray *m_tray;
-};
+    const bool plasma = qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"KDE"_s, Qt::CaseInsensitive);
+    return plasma && !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"plasma/plasmoids/io.github.ktelly.applet/metadata.json"_s).isEmpty();
+}
 
 // ktelly --list: search for a few seconds and print what answers.
 int listDevices(QApplication &app, int seconds)
@@ -154,30 +144,58 @@ int main(int argc, char *argv[])
 
     // Only one Ktelly at a time: a second launch shows the window of the first.
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.registerService(APP_ID)) {
-        auto msg = QDBusMessage::createMethodCall(APP_ID, u"/"_s, APP_ID, u"Show"_s);
+    if (bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
+        auto msg = QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"Show"_s);
         bus.call(msg, QDBus::Block, 3000);
         return 0;
     }
 
-    Tray tray(&backend);
-    Activator activator(&tray);
-    bus.registerObject(u"/"_s, &activator, QDBusConnection::ExportScriptableSlots);
-
+    // The window is built the first time it is needed, so starting in the background stays light.
     QQmlApplicationEngine engine;
-    KLocalization::setupLocalizedContext(&engine);
-    engine.rootContext()->setContextProperty(u"ktelly"_s, &backend);
-    engine.loadFromModule("io.github.ktelly", "Main");
-    if (engine.rootObjects().isEmpty()) {
-        return 1;
+    QPointer<QQuickWindow> window;
+    auto showWindow = [&] {
+        if (!window) {
+            KLocalization::setupLocalizedContext(&engine);
+            engine.rootContext()->setContextProperty(u"ktelly"_s, &backend);
+            engine.loadFromModule("io.github.ktelly", "Main");
+            if (engine.rootObjects().isEmpty()) {
+                return;
+            }
+            window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+        }
+        window->show();
+        window->raise();
+        window->requestActivate();
+    };
+
+    // On Plasma the Ktelly widget lives in the system tray. Elsewhere, or without the widget,
+    // a classic tray icon with a menu takes its place.
+    std::unique_ptr<Tray> tray;
+    if (!hasPlasmaWidget()) {
+        tray = std::make_unique<Tray>(&backend, showWindow);
+    } else {
+        // Without the tray icon, problems show up as normal desktop notifications.
+        QObject::connect(&backend, &Backend::notify, &backend, [](const QString &title, const QString &text) {
+            auto msg = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s,
+                                                      u"/org/freedesktop/Notifications"_s,
+                                                      u"org.freedesktop.Notifications"_s,
+                                                      u"Notify"_s);
+            msg.setArguments({title, 0u, u"io.github.ktelly"_s, title, text, QStringList(), QVariantMap{{u"desktop-entry"_s, APP_ID}}, -1});
+            QDBusConnection::sessionBus().call(msg, QDBus::NoBlock);
+        });
     }
-    tray.setWindow(qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()));
+
+    DBusApi api(&backend, showWindow);
+    bus.registerObject(u"/Ktelly"_s, &api, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals);
+    if (!bus.registerService(APP_ID)) {
+        qWarning("Another Ktelly started at the same time");
+        return 0;
+    }
+
     if (!parser.isSet(hidden)) {
-        tray.showWindow();
+        showWindow();
     }
 
     backend.search();
     return app.exec();
 }
-
-#include "main.moc"

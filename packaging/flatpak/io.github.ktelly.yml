@@ -21,6 +21,8 @@ modules:
     buildsystem: cmake-ninja
     config-opts:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      # Plasma widgets cannot be installed from a Flatpak, the classic tray icon is used there
+      - -DBUILD_PLASMA_WIDGET=OFF
     sources:
       - type: dir
         path: ../..

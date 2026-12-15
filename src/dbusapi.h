@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include <QObject>
+
+#include <functional>
+
+class Backend;
+
+// The D-Bus interface the Plasma widget uses: io.github.ktelly at /Ktelly.
+// Arguments are strings and booleans only, so QML can call it without type helpers.
+class DBusApi : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "io.github.ktelly.Ktelly")
+public:
+    DBusApi(Backend *backend, std::function<void()> showWindow, QObject *parent = nullptr);
+
+public Q_SLOTS:
+    // Everything the widget shows, as JSON: state, message, warning, searching,
+    // rememberChoice, deviceName and devices (name, address, location, model, icon, online).
+    Q_SCRIPTABLE QString State() const;
+    Q_SCRIPTABLE void Search();
+    Q_SCRIPTABLE void Share(const QString &location);
+    Q_SCRIPTABLE void Stop();
+    Q_SCRIPTABLE void Show();
+    Q_SCRIPTABLE void AddAddress(const QString &address);
+    Q_SCRIPTABLE void Forget(const QString &location);
+    Q_SCRIPTABLE void SetRememberChoice(bool on);
+
+Q_SIGNALS:
+    // Something in State() changed.
+    Q_SCRIPTABLE void Changed();
+
+private:
+    int indexOf(const QString &location) const;
+
+    Backend *m_backend;
+    std::function<void()> m_showWindow;
+};
