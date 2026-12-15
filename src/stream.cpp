@@ -208,7 +208,11 @@ bool Stream::start(QString *error)
             "videotestsrc name=src is-live=true pattern=smpte ! clockoverlay time-format=\"%H:%M:%S\" "
             "font-desc=\"Sans 120\" halignment=center valignment=center");
     } else {
-        src = QStringLiteral("pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 ! videoconvert")
+        // Some compositors report a broken pixel shape (like 1/2147483647). The scaler then cannot
+        // keep the proportions and stretches the picture, so say the pixels are square.
+        src = QStringLiteral(
+                  "pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 "
+                  "! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\" ! videoconvert")
                   .arg(o.pipewireFd)
                   .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
     }
