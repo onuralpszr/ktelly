@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           ktelly
-Version:        0.3.3
+Version:        0.3.4
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -109,6 +109,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.ktelly.applet/
 
 %changelog
+* Tue Dec 15 2026 Ktelly contributors - 0.3.4-1
+- Play video and music files on a TV with subtitles, and much less delay on Samsung and other DLNA TVs.
+
 * Tue Dec 15 2026 Ktelly contributors - 0.3.3-1
 - Screen sharing works again (broken in 0.3.1 and 0.3.2), no more freezing when the video cannot start, faster updates when the screen stops changing, TVs show the computer's name, and a log file for each TV
 
