@@ -642,6 +642,14 @@ Kirigami.ApplicationWindow {
         Kirigami.AboutPage {
             aboutData: KCoreAddons.AboutData
             getInvolvedUrl: "https://github.com/onuralpszr/telly"
+
+            header: Kirigami.InlineMessage {
+                position: Kirigami.InlineMessage.Position.Header
+                visible: true
+                type: Kirigami.MessageType.Information
+                icon.name: "tools-report-bug"
+                text: i18n("Telly is in beta. Things can still change or break between releases. Please report anything that goes wrong.")
+            }
         }
     }
 }

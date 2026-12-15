@@ -14,6 +14,7 @@ SPDX-License-Identifier: CC0-1.0
 <br>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/onuralpszr/telly/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/onuralpszr/telly/actions/workflows/ci.yml)
+[![Status: beta](https://img.shields.io/badge/status-beta-f67400?logo=kde&logoColor=white)](#-what-it-does)
 [![Release](https://img.shields.io/github/v/release/onuralpszr/telly?sort=semver&label=release&logo=github&logoColor=white&color=3daee9)](https://github.com/onuralpszr/telly/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?logo=gnu&logoColor=white)](LICENSES/GPL-3.0-or-later.txt)
 [![REUSE](https://api.reuse.software/badge/github.com/onuralpszr/telly)](https://api.reuse.software/info/github.com/onuralpszr/telly)
@@ -35,6 +36,9 @@ SPDX-License-Identifier: CC0-1.0
 <p align="center">
   <img src="assets/telly-window.png" width="460" alt="The Telly window with TVs, a Chromecast, a projector and another screen, each in its own group">
 </p>
+
+> [!NOTE]
+> 🚧 **Telly is in beta.** It works well on the TVs we have tried, but things can still change or break between releases. If something goes wrong, please [open an issue](https://github.com/onuralpszr/telly/issues) with a [debug log](#-reporting-problems).
 
 ## ✨ What it does
 
