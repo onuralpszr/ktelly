@@ -56,12 +56,12 @@ constexpr qint64 CALM_MS = 20000;
 // Keep the kernel from holding seconds of video on its side of the connection.
 constexpr int SEND_BUFFER = 64 * 1024;
 
-// HLS: one second segments, a playlist of four. Players start about three segments back,
-// so this keeps the delay to a few seconds. The encoder makes a keyframe every second,
-// so every segment starts with one.
-constexpr int HLS_SEGMENT_SECONDS = 1;
-constexpr int HLS_PLAYLIST_LENGTH = 4;
-// A player fetches a new segment every second; this long without one means it left.
+// HLS: two second segments, a playlist of six. With one second segments Chromecast kept
+// running out of video, so the picture stuttered and the sound was dropped. The encoder
+// makes a keyframe every second, so every segment starts with one.
+constexpr int HLS_SEGMENT_SECONDS = 2;
+constexpr int HLS_PLAYLIST_LENGTH = 6;
+// A player fetches a new segment every two seconds; this long without one means it left.
 constexpr int HLS_IDLE_MS = 15000;
 
 // Pipelines stop on threads of their own, so a hanging stop never freezes the app. The program
