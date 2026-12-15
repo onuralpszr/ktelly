@@ -14,8 +14,9 @@ finish-args:
   - --device=dri
   # Send the computer's sound along with the picture
   - --socket=pulseaudio
-  # The tray icon
+  # The tray icon and its messages, like when a TV stops playing
   - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
 modules:
   - name: ktelly
     buildsystem: cmake-ninja
