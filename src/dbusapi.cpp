@@ -6,6 +6,7 @@
 #include "backend.h"
 #include <QCoreApplication>
 #include <QTimer>
+#include <QUrl>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -82,6 +83,21 @@ void DBusApi::Forget(const QString &location)
 void DBusApi::SetRememberChoice(bool on)
 {
     m_backend->setRememberChoice(on);
+}
+
+void DBusApi::PlayFile(const QString &location, const QString &file, const QString &subtitles)
+{
+    const bool none = subtitles == QLatin1String("none");
+    m_backend->playFile(indexOf(location),
+                        QUrl::fromUserInput(file, {}, QUrl::AssumeLocalFile),
+                        none || subtitles.isEmpty() ? QUrl() : QUrl::fromUserInput(subtitles, {}, QUrl::AssumeLocalFile),
+                        !none);
+}
+
+void DBusApi::OpenFile(const QString &file)
+{
+    m_backend->offerFile(QUrl::fromUserInput(file, {}, QUrl::AssumeLocalFile));
+    m_showWindow();
 }
 
 void DBusApi::Quit()

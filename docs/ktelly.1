@@ -6,11 +6,17 @@ ktelly \- share your screen to a TV or another display
 .SH SYNOPSIS
 .B ktelly
 .RI [ options ]
+.RI [ file ]
 .SH DESCRIPTION
 Ktelly finds TVs and other displays on your home network and shows your
 screen or a single window on them. It works with devices that can play
 video sent over DLNA, which most smart TVs can.
 .PP
+Ktelly also plays video and music files on a display, with subtitles. The
+display plays the file as it is when it can; otherwise Ktelly converts it while
+it plays and draws the subtitles into the picture.
+.PP
+With a file, Ktelly opens its window and asks which display to play it on.
 Without options Ktelly opens its window. On KDE Plasma it also has a widget
 in the system tray, where you can pick a device and start sharing.
 .SH OPTIONS
@@ -22,7 +28,22 @@ Start in the tray without opening the window.
 Print the devices found on the network and exit.
 .TP
 .BI \-\-cast " ip"
-Share to the device at this address without the window. Press Ctrl+C to stop.
+Share to the device at this address without the window. With a file, play the
+file there instead. Press Ctrl+C to stop.
+.TP
+.BI \-\-subtitles " file"
+With
+.B \-\-cast
+and a file: show these subtitles, in SRT or WebVTT, instead of the ones found
+next to the file, like
+.I Film.srt
+or
+.IR Film.en.srt .
+.TP
+.B \-\-no\-subtitles
+With
+.B \-\-cast
+and a file: play it without subtitles.
 .TP
 .B \-\-test
 Send a test picture with a clock instead of the screen.
@@ -42,6 +63,9 @@ Use this GStreamer H.264 encoder, for example
 or
 .BR openh264enc .
 .TP
+.B KTELLY_CONVERT
+Set to 1 to convert every file, even one the display could play as it is.
+.TP
 .B KTELLY_DEBUG
 Set to 1 to start in debug mode, like
 .BR \-\-debug .
@@ -59,5 +83,8 @@ See which displays are on the network.
 .TP
 .B ktelly \-\-cast 192.168.1.9 \-\-test
 Check that a display can play video from Ktelly.
+.TP
+.B ktelly \-\-cast 192.168.1.9 Film.mkv
+Play a film on a display, with the subtitles found next to it.
 .SH SEE ALSO
 https://github.com/onuralpszr/ktelly

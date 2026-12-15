@@ -29,6 +29,11 @@ public Q_SLOTS:
     Q_SCRIPTABLE void AddAddress(const QString &address);
     Q_SCRIPTABLE void Forget(const QString &location);
     Q_SCRIPTABLE void SetRememberChoice(bool on);
+    // Play a video or music file on the device at location. subtitles is a file path,
+    // empty to use the ones next to the file, or "none".
+    Q_SCRIPTABLE void PlayFile(const QString &location, const QString &file, const QString &subtitles);
+    // Show the window and ask where to play the file, a path or file:// URL.
+    Q_SCRIPTABLE void OpenFile(const QString &file);
     // Stop sharing and quit. Used by ktelly --debug to take over from a running Ktelly.
     Q_SCRIPTABLE void Quit();
 

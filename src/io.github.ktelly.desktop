@@ -5,9 +5,11 @@ Type=Application
 Name=Ktelly
 GenericName=Screen Sharing
 Comment=Share your screen to a TV or another display on your network
-Exec=ktelly
+Exec=ktelly %f
 Icon=io.github.ktelly
 Terminal=false
 Categories=Qt;KDE;AudioVideo;Video;
-Keywords=cast;mirror;screen;tv;dlna;display;share;
+Keywords=cast;mirror;screen;tv;dlna;display;share;movie;video;subtitles;
+# Open with Ktelly: play a video or music file on a TV.
+MimeType=video/mp4;video/x-m4v;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mp2t;video/mpeg;video/x-ms-wmv;video/x-flv;video/ogg;audio/mpeg;audio/mp4;audio/aac;audio/flac;audio/ogg;audio/x-opus+ogg;audio/x-wav;audio/x-ms-wma;
 StartupNotify=true

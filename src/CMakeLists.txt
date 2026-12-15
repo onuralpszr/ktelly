@@ -8,12 +8,15 @@ add_library(ktellycore STATIC
     castprotocol.cpp castprotocol.h
     dbusapi.cpp dbusapi.h
     discovery.cpp discovery.h
+    fileserver.cpp fileserver.h
     logging.cpp logging.h
+    mediainfo.cpp mediainfo.h
     ports.h
     player.h
     portal.cpp portal.h
     renderer.cpp renderer.h
     stream.cpp stream.h
+    subtitles.cpp subtitles.h
     tsscanner.cpp tsscanner.h
 )
 target_include_directories(ktellycore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
@@ -21,6 +24,7 @@ target_link_libraries(ktellycore PUBLIC
     Qt6::Core Qt6::Network Qt6::DBus
     KF6::ConfigCore KF6::I18n
     PkgConfig::GST
+    PkgConfig::GSTPBUTILS
     PkgConfig::PIPEWIRE
 )
 

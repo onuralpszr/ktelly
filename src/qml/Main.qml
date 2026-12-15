@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -15,6 +16,162 @@ Kirigami.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 20
     visible: false
 
+    // 1:02:03 or 2:03 for a time in milliseconds.
+    function clock(ms) {
+        const s = Math.max(0, Math.floor(ms / 1000))
+        const h = Math.floor(s / 3600)
+        const m = Math.floor(s / 60) % 60
+        const sec = (s % 60).toString().padStart(2, "0")
+        return h > 0 ? h + ":" + m.toString().padStart(2, "0") + ":" + sec : m + ":" + sec
+    }
+
+    function fileName(url) {
+        const text = decodeURIComponent(url.toString())
+        return text.substring(text.lastIndexOf("/") + 1)
+    }
+
+    // Ask what to play and where. device is the index of the screen to preselect, file a URL or "".
+    function openPlayDialog(device, file) {
+        // The one asked for, else the first that answered the search, else the first known.
+        const online = ktelly.devices.findIndex(d => d.online)
+        playDialog.device = device >= 0 ? device : online >= 0 ? online : (ktelly.devices.length > 0 ? 0 : -1)
+        playDialog.setFile(file)
+        playDialog.open()
+    }
+
+    // A file opened with Ktelly from the file manager.
+    Connections {
+        target: ktelly
+        function onOfferedFileChanged() {
+            if (ktelly.offeredFile.toString() !== "")
+                root.openPlayDialog(-1, ktelly.offeredFile)
+        }
+    }
+    Component.onCompleted: {
+        if (ktelly.offeredFile.toString() !== "")
+            openPlayDialog(-1, ktelly.offeredFile)
+    }
+
+    Dialogs.FileDialog {
+        id: mediaPicker
+        title: i18n("Choose a Video or Music File")
+        nameFilters: [
+            i18n("Videos and music (%1)", "*.mp4 *.m4v *.mkv *.webm *.avi *.mov *.ts *.m2ts *.mts *.mpg *.mpeg *.wmv *.flv *.ogv *.mp3 *.m4a *.aac *.flac *.ogg *.opus *.wav *.wma"),
+            i18n("All files (*)")
+        ]
+        onAccepted: playDialog.setFile(selectedFile)
+    }
+
+    Dialogs.FileDialog {
+        id: subtitlePicker
+        title: i18n("Choose Subtitles")
+        nameFilters: [i18n("Subtitles (%1)", "*.srt *.vtt"), i18n("All files (*)")]
+        onAccepted: {
+            playDialog.subtitles = selectedFile
+            playDialog.withSubtitles = true
+        }
+    }
+
+    Kirigami.Dialog {
+        id: playDialog
+        title: i18n("Play a File")
+        standardButtons: Kirigami.Dialog.NoButton
+        preferredWidth: Kirigami.Units.gridUnit * 24
+        padding: Kirigami.Units.largeSpacing
+
+        property int device: -1
+        property url file: ""
+        property url subtitles: ""
+        property bool withSubtitles: true
+
+        function setFile(url) {
+            file = url
+            subtitles = url.toString() !== "" ? ktelly.subtitlesFor(url) : ""
+            withSubtitles = true
+        }
+
+        customFooterActions: [
+            Kirigami.Action {
+                text: i18nc("@action:button", "Play")
+                icon.name: "media-playback-start"
+                enabled: playDialog.file.toString() !== "" && playDialog.device >= 0 && ktelly.idle
+                onTriggered: {
+                    ktelly.playFile(playDialog.device, playDialog.file, playDialog.subtitles, playDialog.withSubtitles)
+                    ktelly.offeredFile = ""
+                    playDialog.close()
+                }
+            },
+            Kirigami.Action {
+                text: i18nc("@action:button", "Cancel")
+                icon.name: "dialog-cancel"
+                onTriggered: {
+                    ktelly.offeredFile = ""
+                    playDialog.close()
+                }
+            }
+        ]
+
+        Kirigami.FormLayout {
+            QQC2.ComboBox {
+                Kirigami.FormData.label: i18n("Play on:")
+                Layout.fillWidth: true
+                model: ktelly.devices
+                textRole: "name"
+                currentIndex: playDialog.device
+                onCurrentIndexChanged: playDialog.device = currentIndex
+                displayText: currentIndex >= 0 ? currentText : i18n("No TV found yet")
+            }
+
+            RowLayout {
+                Kirigami.FormData.label: i18n("File:")
+                Layout.fillWidth: true
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideMiddle
+                    text: playDialog.file.toString() !== "" ? root.fileName(playDialog.file) : i18n("None chosen")
+                    color: playDialog.file.toString() !== "" ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                }
+                QQC2.Button {
+                    text: i18n("Choose…")
+                    icon.name: "document-open"
+                    onClicked: mediaPicker.open()
+                }
+            }
+
+            RowLayout {
+                Kirigami.FormData.label: i18n("Subtitles:")
+                Layout.fillWidth: true
+                QQC2.CheckBox {
+                    id: subtitleSwitch
+                    checked: playDialog.withSubtitles
+                    enabled: playDialog.subtitles.toString() !== ""
+                    onToggled: playDialog.withSubtitles = checked
+                    QQC2.ToolTip.text: i18n("Show the subtitles")
+                    QQC2.ToolTip.visible: hovered
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideMiddle
+                    text: playDialog.subtitles.toString() !== "" ? root.fileName(playDialog.subtitles) : i18n("None found next to the file")
+                    color: playDialog.subtitles.toString() !== "" && playDialog.withSubtitles ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                }
+                QQC2.Button {
+                    text: i18n("Choose…")
+                    icon.name: "document-open"
+                    onClicked: subtitlePicker.open()
+                }
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+                wrapMode: Text.WordWrap
+                color: Kirigami.Theme.disabledTextColor
+                text: i18n("The TV plays the file itself, so you can pause and skip with its remote. Files it cannot play are converted while they play, with the subtitles drawn into the picture.")
+            }
+        }
+    }
+
     pageStack.initialPage: Kirigami.ScrollablePage {
         id: page
         title: i18n("Share your screen")
@@ -25,6 +182,12 @@ Kirigami.ApplicationWindow {
                 icon.name: "view-refresh"
                 enabled: !ktelly.searching
                 onTriggered: ktelly.search()
+            },
+            Kirigami.Action {
+                text: i18n("Play a File…")
+                icon.name: "folder-videos"
+                enabled: ktelly.idle
+                onTriggered: root.openPlayDialog(-1, "")
             },
             Kirigami.Action {
                 text: i18n("Settings")
@@ -52,10 +215,51 @@ Kirigami.ApplicationWindow {
                 type: Kirigami.MessageType.Positive
                 icon.name: "video-display"
                 text: ktelly.message
-                actions: Kirigami.Action {
-                    text: i18n("Stop")
-                    icon.name: "media-playback-stop"
-                    onTriggered: ktelly.stop()
+                actions: [
+                    Kirigami.Action {
+                        visible: ktelly.canSeek
+                        text: ktelly.paused ? i18n("Play") : i18n("Pause")
+                        icon.name: ktelly.paused ? "media-playback-start" : "media-playback-pause"
+                        onTriggered: ktelly.setPaused(!ktelly.paused)
+                    },
+                    Kirigami.Action {
+                        text: i18n("Stop")
+                        icon.name: "media-playback-stop"
+                        onTriggered: ktelly.stop()
+                    }
+                ]
+            }
+
+            // Where the TV is in the file, and a slider to jump around in it.
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                // A converted file plays straight through, with nothing to show here.
+                visible: ktelly.canSeek && ktelly.duration > 0
+
+                QQC2.Label {
+                    text: root.clock(positionSlider.pressed ? positionSlider.value : ktelly.position)
+                    font.features: { "tnum": 1 }
+                }
+                QQC2.Slider {
+                    id: positionSlider
+                    Layout.fillWidth: true
+                    from: 0
+                    to: Math.max(1, ktelly.duration)
+                    onPressedChanged: {
+                        if (!pressed)
+                            ktelly.seek(value)
+                    }
+                    Binding on value {
+                        when: !positionSlider.pressed
+                        value: ktelly.position
+                        restoreMode: Binding.RestoreNone
+                    }
+                }
+                QQC2.Label {
+                    text: root.clock(ktelly.duration)
+                    font.features: { "tnum": 1 }
                 }
             }
 
@@ -140,6 +344,14 @@ Kirigami.ApplicationWindow {
                         text: i18nc("@action:button share the screen to this device", "Share")
                         icon.name: "media-playback-start"
                         onClicked: ktelly.cast(item.index)
+                    }
+                    QQC2.ToolButton {
+                        icon.name: "folder-videos"
+                        display: QQC2.AbstractButton.IconOnly
+                        text: i18n("Play a file on this device")
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.visible: hovered
+                        onClicked: root.openPlayDialog(item.index, "")
                     }
                     QQC2.ToolButton {
                         icon.name: "edit-delete-remove"

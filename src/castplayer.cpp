@@ -21,6 +21,8 @@ constexpr int HEARTBEAT_MS = 5000;
 // Some TVs leave the first connection hanging, so give up on one quickly and try again.
 constexpr int CONNECT_TIMEOUT_MS = 8000;
 constexpr int CONNECT_ATTEMPTS = 3;
+// How often to ask where the player is in a file.
+constexpr int STATUS_MS = 2000;
 
 } // namespace
 
@@ -70,6 +72,14 @@ CastPlayer::CastPlayer(const QString &address, quint16 port, QObject *parent)
         send(Receiver, Cast::HeartbeatNamespace, {{QStringLiteral("type"), QStringLiteral("PING")}});
     });
 
+    m_statusPoll.setInterval(STATUS_MS);
+    connect(&m_statusPoll, &QTimer::timeout, this, [this] {
+        if (m_mediaSession >= 0)
+            send(m_transport,
+                 Cast::MediaNamespace,
+                 {{QStringLiteral("type"), QStringLiteral("GET_STATUS")}, {QStringLiteral("mediaSessionId"), m_mediaSession}});
+    });
+
     m_timeout.setSingleShot(true);
     m_timeout.setInterval(START_TIMEOUT_MS);
     connect(&m_timeout, &QTimer::timeout, this, [this] {
@@ -77,10 +87,13 @@ CastPlayer::CastPlayer(const QString &address, quint16 port, QObject *parent)
     });
 }
 
-void CastPlayer::play(const QString &url, const QString &title)
+void CastPlayer::play(const Media &media)
 {
-    m_url = url;
-    m_title = title;
+    m_media = media;
+    m_duration = media.durationMs;
+    // A file is there from the start; the screen stream waits for its first segments.
+    if (!media.live)
+        m_mediaReady = true;
     m_timeout.start();
     connectToDevice();
 }
@@ -107,6 +120,7 @@ void CastPlayer::stop()
     m_timeout.stop();
     m_connectTimer.stop();
     m_heartbeat.stop();
+    m_statusPoll.stop();
     if (m_socket.state() != QAbstractSocket::ConnectedState) {
         m_socket.abort();
         return;
@@ -196,16 +210,55 @@ void CastPlayer::load()
     if (m_loadSent || !m_mediaReady || m_transport.isEmpty())
         return;
     m_loadSent = true;
-    const QJsonObject metadata{{QStringLiteral("metadataType"), 0}, {QStringLiteral("title"), m_title}};
-    const QJsonObject media{{QStringLiteral("contentId"), m_url},
-                            {QStringLiteral("contentType"), QStringLiteral("application/x-mpegURL")},
-                            {QStringLiteral("streamType"), QStringLiteral("LIVE")},
-                            {QStringLiteral("hlsSegmentFormat"), QStringLiteral("ts")},
-                            {QStringLiteral("hlsVideoSegmentFormat"), QStringLiteral("mpeg2_ts")},
-                            {QStringLiteral("metadata"), metadata}};
+    // Generic metadata for videos, music metadata for songs.
+    const QJsonObject metadata{{QStringLiteral("metadataType"), m_media.video ? 0 : 3}, {QStringLiteral("title"), m_media.title}};
+    QJsonObject media{{QStringLiteral("contentId"), m_media.url}, {QStringLiteral("metadata"), metadata}};
+    QJsonObject load{{QStringLiteral("type"), QStringLiteral("LOAD")}, {QStringLiteral("autoplay"), true}};
+    if (m_media.live) {
+        media.insert(QStringLiteral("contentType"), QStringLiteral("application/x-mpegURL"));
+        media.insert(QStringLiteral("streamType"), QStringLiteral("LIVE"));
+        media.insert(QStringLiteral("hlsSegmentFormat"), QStringLiteral("ts"));
+        media.insert(QStringLiteral("hlsVideoSegmentFormat"), QStringLiteral("mpeg2_ts"));
+    } else {
+        media.insert(QStringLiteral("contentType"), m_media.mimeTypes.value(0));
+        media.insert(QStringLiteral("streamType"), QStringLiteral("BUFFERED"));
+        if (m_media.durationMs > 0)
+            media.insert(QStringLiteral("duration"), double(m_media.durationMs) / 1000);
+        if (!m_media.vttUrl.isEmpty()) {
+            QJsonObject track{{QStringLiteral("trackId"), 1},
+                              {QStringLiteral("type"), QStringLiteral("TEXT")},
+                              {QStringLiteral("subtype"), QStringLiteral("SUBTITLES")},
+                              {QStringLiteral("trackContentId"), m_media.vttUrl},
+                              {QStringLiteral("trackContentType"), QStringLiteral("text/vtt")},
+                              {QStringLiteral("name"), i18n("Subtitles")}};
+            if (!m_media.subtitleLanguage.isEmpty())
+                track.insert(QStringLiteral("language"), m_media.subtitleLanguage);
+            media.insert(QStringLiteral("tracks"), QJsonArray{track});
+            load.insert(QStringLiteral("activeTrackIds"), QJsonArray{1});
+        }
+    }
+    load.insert(QStringLiteral("media"), media);
+    send(m_transport, Cast::MediaNamespace, load);
+}
+
+void CastPlayer::setPaused(bool paused)
+{
+    if (m_media.live || m_mediaSession < 0)
+        return;
     send(m_transport,
          Cast::MediaNamespace,
-         {{QStringLiteral("type"), QStringLiteral("LOAD")}, {QStringLiteral("autoplay"), true}, {QStringLiteral("media"), media}});
+         {{QStringLiteral("type"), paused ? QStringLiteral("PAUSE") : QStringLiteral("PLAY")}, {QStringLiteral("mediaSessionId"), m_mediaSession}});
+}
+
+void CastPlayer::seek(qint64 positionMs)
+{
+    if (m_media.live || m_mediaSession < 0)
+        return;
+    send(m_transport,
+         Cast::MediaNamespace,
+         {{QStringLiteral("type"), QStringLiteral("SEEK")},
+          {QStringLiteral("mediaSessionId"), m_mediaSession},
+          {QStringLiteral("currentTime"), double(positionMs) / 1000}});
 }
 
 void CastPlayer::onMediaStatus(const QJsonObject &payload)
@@ -222,14 +275,26 @@ void CastPlayer::onMediaStatus(const QJsonObject &payload)
         return;
     const QJsonObject status = statuses.first().toObject();
     const QString state = status.value(QStringLiteral("playerState")).toString();
-    if (state == QLatin1String("PLAYING") || state == QLatin1String("BUFFERING")) {
+    if (status.contains(QStringLiteral("mediaSessionId")))
+        m_mediaSession = status.value(QStringLiteral("mediaSessionId")).toInt();
+    const double duration = status.value(QStringLiteral("media")).toObject().value(QStringLiteral("duration")).toDouble();
+    if (duration > 0)
+        m_duration = qint64(duration * 1000);
+    if (!m_media.live && state != QLatin1String("IDLE") && status.contains(QStringLiteral("currentTime"))) {
+        Q_EMIT progress(qint64(status.value(QStringLiteral("currentTime")).toDouble() * 1000), m_duration, state == QLatin1String("PAUSED"));
+        if (!m_statusPoll.isActive() && !m_stopping)
+            m_statusPoll.start();
+    }
+    if (state == QLatin1String("PLAYING") || state == QLatin1String("BUFFERING") || state == QLatin1String("PAUSED")) {
         finish(true, {});
     } else if (state == QLatin1String("IDLE")) {
         const QString reason = status.value(QStringLiteral("idleReason")).toString();
         if (!m_reported && reason == QLatin1String("ERROR"))
             finish(false, i18n("The device could not play the video"));
-        else if (m_reported && !m_stopping && !reason.isEmpty())
+        else if (m_reported && !m_stopping && !reason.isEmpty()) {
+            m_statusPoll.stop();
             Q_EMIT ended();
+        }
     }
 }
 

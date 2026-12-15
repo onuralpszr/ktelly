@@ -29,6 +29,7 @@ set_package_properties(KF6Kirigami PROPERTIES TYPE RUNTIME DESCRIPTION "Used by 
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GST REQUIRED IMPORTED_TARGET gstreamer-1.0 gstreamer-app-1.0)
+pkg_check_modules(GSTPBUTILS REQUIRED IMPORTED_TARGET gstreamer-pbutils-1.0)
 pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
 
 qt_policy(SET QTP0001 NEW)

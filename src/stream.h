@@ -37,6 +37,13 @@ struct StreamOptions {
     bool hls = false;
     // The GStreamer element of the H.264 encoder to try first; empty picks the fastest.
     QString encoder;
+    // Converts this video or music file instead of the screen, for screens that cannot
+    // play it as it is. It plays at normal speed, from the start, without skipping.
+    QString file;
+    bool fileHasVideo = true;
+    qint64 fileDurationMs = 0;
+    // Subtitles in UTF-8 SRT to draw into the picture of the file.
+    QString subtitleFile;
 };
 
 // Encodes the screen to MPEG-TS and serves it over HTTP for the screen to play.
@@ -79,6 +86,8 @@ Q_SIGNALS:
     void failed(const QString &error);
     // HLS mode: the playlist has enough video for a player to start.
     void mediaReady();
+    // File mode: all of the file was sent.
+    void finished();
 
 private:
     struct Viewer {

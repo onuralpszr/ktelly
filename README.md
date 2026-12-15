@@ -29,6 +29,8 @@ Ktelly finds the TVs and other displays on your home network and shows your scre
 
 You pick the device first and then choose what to share, so you always know where your screen is going. If a device does not show up on its own, type its IP address and Ktelly will find it.
 
+It also plays video and music files on the TV, subtitles included. Press the film button next to a TV, or right click a file in Dolphin and open it with Ktelly. The TV plays the file itself, at full quality, so you can pause and skip with its remote or from the Ktelly window, and the laptop barely does any work. Subtitles next to the film, like `Film.srt` or `Film.en.srt`, are found on their own, and old Turkish, Greek, Russian and other subtitle files that are not in UTF-8 still show the right letters. When a TV cannot play a file, for example a film with DTS sound, Ktelly converts it while it plays and draws the subtitles into the picture; skipping does not work then.
+
 On Plasma, Ktelly lives in the system tray like the Bluetooth and Network widgets. Click it, press Share next to your TV and choose a screen or window. It starts on its own when the widget needs it, so you never have to open the app first. On other desktops a classic tray icon with a menu does the same job.
 
 ## Works with

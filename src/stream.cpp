@@ -35,6 +35,7 @@ namespace
 // How much video may wait for a slow viewer, in seconds. Anything more is old by the time it
 // arrives, so it is thrown away and the viewer skips ahead to the newest picture.
 constexpr double MAX_BEHIND_SECONDS = 1.0;
+constexpr double FILE_MAX_BEHIND_SECONDS = 30.0;
 
 // How long a viewer may read nothing at all before we give up on it.
 constexpr qint64 STALLED_MS = 20000;
@@ -406,7 +407,22 @@ bool Stream::launch(QString *error)
     m_encoderFailed = true; // until a failure shows otherwise
 
     QString src;
-    if (o.pipewireFd < 0) {
+    if (!o.file.isEmpty()) {
+        // Decode the file, draw the subtitles into it and hand it on at normal playing speed.
+        // videoconvert only takes video, so the sound of the file cannot end up here.
+        src = QStringLiteral("filesrc name=file ! decodebin name=dec ");
+        if (o.fileHasVideo) {
+            src += QStringLiteral("dec. ! queue ! videoconvert ! ");
+            if (!o.subtitleFile.isEmpty())
+                src += QStringLiteral("subtitleoverlay name=overlay ! ");
+        } else {
+            // Music: a black picture, since TVs expect one in a video stream.
+            // It ends with the music, so the stream ends too.
+            const qint64 frames = o.fileDurationMs > 0 ? o.fileDurationMs * o.fps / 1000 + 1 : -1;
+            src += QStringLiteral("videotestsrc pattern=black num-buffers=%2 ! video/x-raw,width=640,height=360,framerate=%1/1 ! ").arg(o.fps).arg(frames);
+        }
+        src += QStringLiteral("clocksync name=src");
+    } else if (o.pipewireFd < 0) {
         src = QStringLiteral(
             "videotestsrc name=src is-live=true pattern=smpte ! clockoverlay time-format=\"%H:%M:%S\" "
             "font-desc=\"Sans 120\" halignment=center valignment=center");
@@ -464,13 +480,21 @@ bool Stream::launch(QString *error)
     if (m_hasAudio) {
         // The test picture comes with a ticking tone, the screen with whatever the computer plays.
         // A small capture buffer keeps the sound from holding back the video in the muxer.
-        const QString audioSrc = o.pipewireFd < 0 ? QStringLiteral("audiotestsrc is-live=true wave=ticks volume=0.4")
-                                                  : QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true buffer-time=40000 latency-time=10000");
+        QString audioSrc;
+        if (!o.file.isEmpty())
+            audioSrc = QStringLiteral("dec. ! queue ! audioconvert ! clocksync");
+        else if (o.pipewireFd < 0)
+            audioSrc = QStringLiteral("audiotestsrc is-live=true wave=ticks volume=0.4");
+        else
+            audioSrc = QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true buffer-time=40000 latency-time=10000");
         // With debug output on, log how loud the captured sound is, to tell silence from a problem.
         const QString level = KTELLY_STREAM().isDebugEnabled() ? QStringLiteral("level interval=3000000000 ! ") : QString();
         desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %4%2 ! aacparse ! queue ! %3 ")
                     .arg(audioSrc, audioEncoder(), audioPad, level);
     }
+
+    if (!o.file.isEmpty() && !o.subtitleFile.isEmpty() && o.fileHasVideo)
+        desc += QStringLiteral("filesrc name=subtitles ! subparse ! overlay.subtitle_sink ");
 
     qCDebug(KTELLY_STREAM).noquote() << "video pipeline:" << desc;
 
@@ -483,6 +507,16 @@ bool Stream::launch(QString *error)
             g_error_free(err);
         teardown();
         return false;
+    }
+
+    // Paths go in after parsing, so no character in a file name can break the description.
+    if (GstElement *file = gst_bin_get_by_name(GST_BIN(m_pipeline), "file")) {
+        g_object_set(file, "location", o.file.toUtf8().constData(), nullptr);
+        gst_object_unref(file);
+    }
+    if (GstElement *subtitles = gst_bin_get_by_name(GST_BIN(m_pipeline), "subtitles")) {
+        g_object_set(subtitles, "location", o.subtitleFile.toUtf8().constData(), nullptr);
+        gst_object_unref(subtitles);
     }
 
     if (GstElement *out = gst_bin_get_by_name(GST_BIN(m_pipeline), "out")) {
@@ -654,7 +688,10 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
         QMetaObject::invokeMethod(
             stream,
             [stream] {
-                Q_EMIT stream->failed(i18n("Screen sharing ended"));
+                if (stream->m_options.file.isEmpty())
+                    Q_EMIT stream->failed(i18n("Screen sharing ended"));
+                else
+                    Q_EMIT stream->finished();
             },
             Qt::QueuedConnection);
     } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_ELEMENT && gst_message_has_name(msg, "level")) {
@@ -703,7 +740,9 @@ void Stream::onData(const QByteArray &data)
     for (const Viewer &v : std::as_const(m_viewers))
         waiting |= !v.ready;
     const int start = waiting ? m_scanner.scan(data) : -1;
-    const qint64 maxBehind = qint64(m_options.bitrate) * 1000 / 8 * MAX_BEHIND_SECONDS;
+    // A file is not live, so smooth playback matters more than delay there.
+    const double seconds = m_options.file.isEmpty() ? MAX_BEHIND_SECONDS : FILE_MAX_BEHIND_SECONDS;
+    const qint64 maxBehind = qint64(m_options.bitrate) * 1000 / 8 * seconds;
 
     QList<QTcpSocket *> drop;
     for (Viewer &v : m_viewers) {
@@ -789,7 +828,7 @@ void Stream::onRequest(QTcpSocket *socket)
         socket->disconnectFromHost();
         return;
     }
-    const QByteArray headers = QByteArrayLiteral("HTTP/1.1 200 OK\r\nContent-Type: ") + Renderer::mime()
+    const QByteArray headers = QByteArrayLiteral("HTTP/1.1 200 OK\r\nContent-Type: video/mpeg")
         + "\r\ntransferMode.dlna.org: Streaming\r\ncontentFeatures.dlna.org: " + Renderer::features()
         + "\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n";
     socket->write(headers);

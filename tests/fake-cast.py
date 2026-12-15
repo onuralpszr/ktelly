@@ -124,6 +124,22 @@ def play(conn, url, send):
     send("web-5", MEDIA, {"type": "MEDIA_STATUS", "status": [{"playerState": "IDLE", "idleReason": "FINISHED", "mediaSessionId": 1}]})
 
 
+def play_file(media, send):
+    """Do what the Chromecast player does with a file: download it and its subtitles."""
+    send("web-5", MEDIA, {"type": "MEDIA_STATUS", "status": [{"playerState": "BUFFERING", "mediaSessionId": 1}]})
+    for track in media.get("tracks", []):
+        headers, body = fetch(track["trackContentId"])
+        log("subtitles:", track["trackContentType"], "cors:", headers.get("Access-Control-Allow-Origin"), body.decode().splitlines()[0])
+    headers, body = fetch(media["contentId"])
+    with open(OUTPUT, "wb") as out:
+        out.write(body)
+    log(f"saved the file, {len(body)} bytes, content-type {headers.get('Content-Type')}")
+    send("web-5", MEDIA, {"type": "MEDIA_STATUS", "status": [{"playerState": "PLAYING", "mediaSessionId": 1, "currentTime": 1.0,
+                                                               "media": {"duration": 10.0}}]})
+    time.sleep(2)
+    send("web-5", MEDIA, {"type": "MEDIA_STATUS", "status": [{"playerState": "IDLE", "idleReason": "FINISHED", "mediaSessionId": 1}]})
+
+
 def serve(conn):
     lock = threading.Lock()
 
@@ -151,7 +167,10 @@ def serve(conn):
         elif kind == "LOAD":
             media = payload["media"]
             log("load", media["contentId"], media["contentType"], media["streamType"])
-            threading.Thread(target=play, args=(conn, media["contentId"], send), daemon=True).start()
+            if media["streamType"] == "BUFFERED":
+                threading.Thread(target=play_file, args=(media, send), daemon=True).start()
+            else:
+                threading.Thread(target=play, args=(conn, media["contentId"], send), daemon=True).start()
         elif kind == "STOP":
             send("receiver-0", RECEIVER, {"type": "RECEIVER_STATUS", "status": {"applications": []}})
 

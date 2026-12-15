@@ -19,6 +19,7 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDir>
 #include <QIcon>
 #include <QNetworkInterface>
 #include <QPointer>
@@ -76,7 +77,8 @@ int listDevices(QApplication &app, int seconds)
 }
 
 // ktelly --cast IP: share without the window, until Ctrl+C or the screen stops.
-int castTo(QApplication &app, Backend &backend, const QString &ip)
+// file plays that video or music file instead of sharing the screen.
+int castTo(QApplication &app, Backend &backend, const QString &ip, const QUrl &file, const QUrl &subtitles, bool withSubtitles)
 {
     // Either a plain address or cast://address:port for a Google Cast device.
     const QString target = ip.contains(QLatin1String("://")) ? QUrl(ip).host() : ip;
@@ -99,7 +101,10 @@ int castTo(QApplication &app, Backend &backend, const QString &ip)
         }
         for (int i = 0; i < backend.deviceCount(); ++i) {
             if (backend.device(i).address == target && backend.isOnline(i)) {
-                backend.cast(i);
+                if (file.isEmpty())
+                    backend.cast(i);
+                else
+                    backend.playFile(i, file, subtitles, withSubtitles);
                 return;
             }
         }
@@ -198,7 +203,12 @@ int main(int argc, char *argv[])
                                   u"address"_s);
     const QCommandLineOption test(u"test"_s, i18n("Send a test picture with a clock instead of the screen."));
     const QCommandLineOption debug(u"debug"_s, i18n("Log everything Ktelly does and save it to a file, to attach to a bug report."));
-    parser.addOptions({hidden, list, cast, test, debug});
+    const QCommandLineOption subtitles(u"subtitles"_s, i18n("With --cast and a file: show these subtitles instead of the ones next to the file."), u"file"_s);
+    const QCommandLineOption noSubtitles(u"no-subtitles"_s, i18n("With --cast and a file: play without subtitles."));
+    parser.addOptions({hidden, list, cast, test, debug, subtitles, noSubtitles});
+    parser.addPositionalArgument(u"file"_s,
+                                 i18n("A video or music file to play on a TV. With --cast it plays right away, otherwise the window asks where."),
+                                 u"[file]"_s);
     parser.process(app);
     about.processCommandLine(&parser);
 
@@ -223,8 +233,11 @@ int main(int argc, char *argv[])
     backend.setTestPattern(parser.isSet(test));
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &backend, &Backend::stop);
 
+    const QStringList files = parser.positionalArguments();
+    const QUrl file = files.isEmpty() ? QUrl() : QUrl::fromUserInput(files.constFirst(), QDir::currentPath(), QUrl::AssumeLocalFile);
     if (parser.isSet(cast)) {
-        return castTo(app, backend, parser.value(cast));
+        const QUrl subtitleFile = parser.isSet(subtitles) ? QUrl::fromUserInput(parser.value(subtitles), QDir::currentPath(), QUrl::AssumeLocalFile) : QUrl();
+        return castTo(app, backend, parser.value(cast), file, subtitleFile, !parser.isSet(noSubtitles));
     }
 
     // Only one Ktelly at a time: a second launch shows the window of the first.
@@ -238,10 +251,14 @@ int main(int argc, char *argv[])
         }
     }
     if (bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
-        auto msg = QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"Show"_s);
+        auto msg = file.isEmpty() ? QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"Show"_s)
+                                  : QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"OpenFile"_s);
+        if (!file.isEmpty())
+            msg << file.toString();
         bus.call(msg, QDBus::Block, 3000);
         return 0;
     }
+    backend.offerFile(file);
 
     // The debug log switch in the settings stays on until it is turned off.
     if (!debugMode && Backend::debugLogWanted()) {
@@ -326,7 +343,7 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    if (!parser.isSet(hidden)) {
+    if (!parser.isSet(hidden) || !file.isEmpty()) {
         showWindow();
     }
 

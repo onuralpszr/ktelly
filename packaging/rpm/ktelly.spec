@@ -28,6 +28,7 @@ BuildRequires:  cmake(KF6I18n)
 BuildRequires:  cmake(KF6StatusNotifierItem)
 BuildRequires:  pkgconfig(gstreamer-1.0)
 BuildRequires:  pkgconfig(gstreamer-app-1.0)
+BuildRequires:  pkgconfig(gstreamer-pbutils-1.0)
 BuildRequires:  pkgconfig(libpipewire-0.3)
 BuildRequires:  desktop-file-utils
 %if 0%{?suse_version}

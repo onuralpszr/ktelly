@@ -20,8 +20,10 @@ public:
 
     // Connects and opens the media player right away. The video is sent to it once
     // setMediaReady() was called too.
-    void play(const QString &url, const QString &title) override;
+    void play(const Media &media) override;
     void stop() override;
+    void setPaused(bool paused) override;
+    void seek(qint64 positionMs) override;
 
     // The stream has enough video for the player to start.
     void setMediaReady();
@@ -45,8 +47,10 @@ private:
     bool m_connected = false;
     QString m_address;
     quint16 m_port;
-    QString m_url;
-    QString m_title;
+    Media m_media;
+    QTimer m_statusPoll;
+    int m_mediaSession = -1;
+    qint64 m_duration = 0;
     QString m_transport; // the running media player app, once it started
     QString m_session;
     int m_requestId = 0;

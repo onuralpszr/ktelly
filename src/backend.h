@@ -4,16 +4,24 @@
 #pragma once
 
 #include "discovery.h"
+#include "mediainfo.h"
 
 #include <QObject>
 #include <QPointer>
 #include <QSet>
+#include <QTemporaryDir>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 
+#include <memory>
+
+class FileServer;
 class Portal;
 class Player;
 class Stream;
+struct Media;
+struct StreamOptions;
 
 // Everything the window and the tray share: the device list and the casting state.
 class Backend : public QObject
@@ -34,6 +42,15 @@ class Backend : public QObject
     Q_PROPERTY(int quality READ quality WRITE setQuality NOTIFY videoSettingsChanged)
     Q_PROPERTY(bool debugLog READ debugLog WRITE setDebugLog NOTIFY debugLogChanged)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
+    // Playing a file instead of sharing the screen.
+    Q_PROPERTY(bool playingFile READ playingFile NOTIFY stateChanged)
+    Q_PROPERTY(QString mediaTitle READ mediaTitle NOTIFY stateChanged)
+    Q_PROPERTY(bool canSeek READ canSeek NOTIFY stateChanged)
+    Q_PROPERTY(qint64 position READ position NOTIFY progressChanged)
+    Q_PROPERTY(qint64 duration READ duration NOTIFY progressChanged)
+    Q_PROPERTY(bool paused READ paused NOTIFY progressChanged)
+    // A file opened with Ktelly from the file manager, waiting for the user to pick a screen.
+    Q_PROPERTY(QUrl offeredFile READ offeredFile WRITE offerFile NOTIFY offeredFileChanged)
 
 public:
     enum class State {
@@ -115,6 +132,37 @@ public:
     // Whether the settings ask for a debug log, for the start of the app.
     static bool debugLogWanted();
 
+    bool playingFile() const
+    {
+        return m_fileMode;
+    }
+    QString mediaTitle() const;
+    // A file played as it is, so the screen can skip around in it.
+    bool canSeek() const
+    {
+        return m_fileMode && !m_converting && m_state == State::Sharing;
+    }
+    qint64 position() const
+    {
+        return m_position;
+    }
+    qint64 duration() const
+    {
+        return m_duration;
+    }
+    bool paused() const
+    {
+        return m_paused;
+    }
+    QUrl offeredFile() const
+    {
+        return m_offeredFile;
+    }
+    void offerFile(const QUrl &file);
+
+    // Subtitles found next to a video, for the window to show. Empty when there are none.
+    Q_INVOKABLE QUrl subtitlesFor(const QUrl &file) const;
+
     // Used by --test: stream a test pattern instead of asking for the screen.
     void setTestPattern(bool on)
     {
@@ -128,6 +176,11 @@ public Q_SLOTS:
     void cast(int index);
     void stop();
     void openLogFolder();
+    // Play a video or music file on a screen. subtitles empty finds them next to the file,
+    // unless withSubtitles is off.
+    void playFile(int index, const QUrl &file, const QUrl &subtitles = {}, bool withSubtitles = true);
+    void setPaused(bool paused);
+    void seek(qint64 positionMs);
 
 Q_SIGNALS:
     void devicesChanged();
@@ -136,6 +189,8 @@ Q_SIGNALS:
     void rememberChoiceChanged();
     void videoSettingsChanged();
     void debugLogChanged();
+    void progressChanged();
+    void offeredFileChanged();
     // The log file was started from the settings; path is empty when it could not be opened.
     void debugLogStarted(const QString &path);
     // Something the user should hear about even when the window is closed.
@@ -146,8 +201,14 @@ private:
     void save() const;
     void setState(State state, const QString &message = {}, bool warning = false);
     void startStream(int fd, uint node);
+    void launchStream(const StreamOptions &options, const QString &title);
+    Player *makePlayer();
+    void startFile(bool convert);
+    void onFileInspected(const MediaInfo &info);
+    void finishFile(bool completed);
     void fail(const QString &message);
-    void cleanup();
+    // keepFile: a file about to be tried again, converted this time.
+    void cleanup(bool keepFile = false);
 
     Discovery m_discovery;
     QList<Device> m_devices;
@@ -162,4 +223,19 @@ private:
     QTimer m_gone; // fires when the screen stopped reading for a while
     bool m_testPattern = false;
     bool m_keepDevices = true;
+
+    // Playing a file
+    bool m_fileMode = false;
+    bool m_converting = false;
+    int m_job = 0; // counts files opened, so a late answer about an old one is ignored
+    QString m_filePath;
+    QString m_subtitlePath;
+    bool m_withSubtitles = true;
+    MediaInfo m_info;
+    QPointer<FileServer> m_files;
+    std::unique_ptr<QTemporaryDir> m_scratch;
+    qint64 m_position = 0;
+    qint64 m_duration = 0;
+    bool m_paused = false;
+    QUrl m_offeredFile;
 };

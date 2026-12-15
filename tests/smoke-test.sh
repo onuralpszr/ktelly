@@ -57,3 +57,50 @@ sed 's/^/  /' "$WORK/cast.log"
 grep -q "cors: \*" "$WORK/cast.log" || { echo "The playlist was served without the CORS header Chromecast needs"; exit 1; }
 grep -q 'CODECS="avc1.*,mp4a.40.2"' "$WORK/cast.log" || { echo "The playlist does not say it has sound"; exit 1; }
 check "$WORK/cast.ts" "pretend Chromecast"
+
+echo "== Playing a file"
+# The pretend devices from above still hold their ports.
+kill $FAKE $CAST 2>/dev/null || true
+wait $FAKE $CAST 2>/dev/null || true
+# A short film with sound and Turkish subtitles in the old Windows code page.
+VENC=x264enc
+gst-inspect-1.0 --exists x264enc || VENC=openh264enc
+gst-launch-1.0 -q videotestsrc num-buffers=90 ! video/x-raw,width=640,height=360,framerate=30/1 ! $VENC ! h264parse ! queue ! mp4mux name=m \
+    ! filesink location="$WORK/film.mp4" audiotestsrc num-buffers=130 ! fdkaacenc ! queue ! m.
+printf '1\r\n00:00:00,500 --> 00:00:02,500\r\nG\xfcne\xfe \xfd\xfe\xfd\xf0\xfd\r\n' > "$WORK/film.tr.srt"
+
+python3 "$HERE/fake-renderer.py" "$WORK/film-tv.mp4" 3 > "$WORK/file.log" 2>&1 &
+FAKE=$!
+sleep 1
+timeout 30 "$KTELLY" --cast 127.0.0.1 "$WORK/film.mp4" > "$WORK/ktelly-file.log" 2>&1 || true
+kill $FAKE 2>/dev/null || true
+wait $FAKE 2>/dev/null || true
+echo "Ktelly said:"
+sed 's/^/  /' "$WORK/ktelly-file.log"
+echo "The pretend TV said:"
+grep -v "^action\|^user agent" "$WORK/file.log" | sed 's/^/  /'
+grep -q "status: 206" "$WORK/file.log" || { echo "The file was not served with byte ranges"; exit 1; }
+grep -q "subtitles: Güneş ışığı" "$WORK/file.log" || { echo "The TV did not get readable subtitles"; exit 1; }
+cmp -s "$WORK/film.mp4" "$WORK/film-tv.mp4" || { echo "The TV got a different file"; exit 1; }
+echo "The file arrived as it is, with its subtitles"
+
+echo "== A TV that cannot play the file"
+FAKE_REFUSE_FILES=1 python3 "$HERE/fake-renderer.py" "$WORK/converted.ts" 2 > "$WORK/refuse.log" 2>&1 &
+FAKE=$!
+sleep 1
+KTELLY_ENCODER=$ENCODER timeout 30 "$KTELLY" --cast 127.0.0.1 "$WORK/film.mp4" > "$WORK/ktelly-refuse.log" 2>&1 || true
+kill $FAKE 2>/dev/null || true
+wait $FAKE 2>/dev/null || true
+sed 's/^/  /' "$WORK/ktelly-refuse.log"
+grep -q "Converting" "$WORK/ktelly-refuse.log" || { echo "Ktelly did not convert the file"; exit 1; }
+check "$WORK/converted.ts" "pretend TV that cannot play the file"
+
+echo "== A file on Google Cast"
+python3 "$HERE/fake-cast.py" 18009 "$WORK/film-cast.mp4" 3 > "$WORK/cast-file.log" 2>&1 &
+CAST=$!
+sleep 2
+timeout 30 "$KTELLY" --cast cast://127.0.0.1:18009 "$WORK/film.mp4" > "$WORK/ktelly-cast-file.log" 2>&1 || true
+sed 's/^/  /' "$WORK/ktelly-cast-file.log" "$WORK/cast-file.log"
+grep -q "subtitles: text/vtt cors: \* WEBVTT" "$WORK/cast-file.log" || { echo "The Cast device did not get WebVTT subtitles it may load"; exit 1; }
+cmp -s "$WORK/film.mp4" "$WORK/film-cast.mp4" || { echo "The Cast device got a different file"; exit 1; }
+echo "The file arrived as it is at the pretend Chromecast"

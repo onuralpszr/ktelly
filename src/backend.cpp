@@ -3,11 +3,16 @@
 
 #include "backend.h"
 #include "castplayer.h"
+#include "fileserver.h"
 #include "logging.h"
 #include "portal.h"
 #include "renderer.h"
 #include "stream.h"
+#include "subtitles.h"
 
+#include <QFile>
+#include <QFileInfo>
+#include <QThread>
 #include <QUrl>
 
 #include <KConfigGroup>
@@ -56,7 +61,9 @@ Backend::Backend(bool keepDevices, QObject *parent)
     m_gone.setSingleShot(true);
     m_gone.setInterval(GONE_AFTER_MS);
     connect(&m_gone, &QTimer::timeout, this, [this] {
-        if (m_state == State::Sharing)
+        if (m_state == State::Sharing && m_fileMode)
+            finishFile(false);
+        else if (m_state == State::Sharing)
             fail(i18n("%1 stopped playing", m_current.name));
     });
 
@@ -369,6 +376,20 @@ void Backend::startStream(int fd, uint node)
     // kbit/s at 30 frames a second; 60 needs about half as much again for the same picture.
     const int kbps[] = {4000, 8000, 14000};
     options.bitrate = kbps[quality()] * (options.fps > 30 ? 3 : 2) / 2;
+    launchStream(options, QStringLiteral("Ktelly"));
+}
+
+Player *Backend::makePlayer()
+{
+    if (m_current.isCast()) {
+        const QUrl cast(m_current.location);
+        return new CastPlayer(cast.host(), quint16(cast.port(Cast::DefaultPort)), this);
+    }
+    return new Renderer(m_current.control, this);
+}
+
+void Backend::launchStream(const StreamOptions &options, const QString &title)
+{
     m_stream = new Stream(options, this);
     connect(m_stream, &Stream::failed, this, [this](const QString &error) {
         fail(error);
@@ -377,11 +398,19 @@ void Backend::startStream(int fd, uint node)
         m_gone.stop();
         // Some screens open the stream before they answer Play, or never answer it at all.
         if (m_state == State::Connecting)
-            setState(State::Sharing, i18n("Showing on %1", m_current.name));
+            setState(State::Sharing, m_fileMode ? i18n("Playing %1 on %2", mediaTitle(), m_current.name) : i18n("Showing on %1", m_current.name));
     });
     connect(m_stream, &Stream::viewerClosed, this, [this] {
         if (m_stream && m_stream->viewerCount() == 0)
             m_gone.start();
+    });
+    // The screen still plays what it has buffered, so give it a moment before saying it ended.
+    connect(m_stream, &Stream::finished, this, [this] {
+        m_gone.stop();
+        QTimer::singleShot(5000, this, [this, job = m_job] {
+            if (job == m_job && m_fileMode && m_state != State::Idle)
+                finishFile(true);
+        });
     });
 
     QString error;
@@ -397,17 +426,16 @@ void Backend::startStream(int fd, uint node)
     const QString url = QStringLiteral("http://%1:%2%3").arg(local).arg(m_stream->port()).arg(m_stream->path());
     qCInfo(KTELLY_APP) << "streaming at" << url;
 
-    if (m_current.isCast()) {
-        const QUrl cast(m_current.location);
-        auto *player = new CastPlayer(cast.host(), quint16(cast.port(Cast::DefaultPort)), this);
+    m_player = makePlayer();
+    if (auto *cast = qobject_cast<CastPlayer *>(m_player.data())) {
         // The Cast player opens while the first segments are made, and gets the video once they are.
-        connect(m_stream, &Stream::mediaReady, player, &CastPlayer::setMediaReady);
-        m_player = player;
-    } else {
-        m_player = new Renderer(m_current.control, this);
+        connect(m_stream, &Stream::mediaReady, cast, &CastPlayer::setMediaReady);
     }
     connect(m_player, &Player::ended, this, [this] {
-        fail(i18n("%1 stopped playing", m_current.name));
+        if (m_fileMode)
+            finishFile(false);
+        else
+            fail(i18n("%1 stopped playing", m_current.name));
     });
     connect(m_player, &Player::done, this, [this](bool ok, const QString &error) {
         if (!ok && m_stream && m_stream->viewerCount() > 0) {
@@ -419,12 +447,224 @@ void Backend::startStream(int fd, uint node)
             return;
         }
         if (m_state != State::Sharing)
-            setState(State::Sharing, i18n("Showing on %1", m_current.name));
+            setState(State::Sharing, m_fileMode ? i18n("Playing %1 on %2", mediaTitle(), m_current.name) : i18n("Showing on %1", m_current.name));
         // If the screen never opens the stream, treat it like it stopped.
         if (m_stream && m_stream->viewerCount() == 0)
             m_gone.start();
     });
-    m_player->play(url, QStringLiteral("Ktelly"));
+    Media media;
+    media.url = url;
+    media.title = title;
+    m_player->play(media);
+}
+
+QString Backend::mediaTitle() const
+{
+    return m_fileMode ? QFileInfo(m_filePath).completeBaseName() : QString();
+}
+
+void Backend::offerFile(const QUrl &file)
+{
+    if (file == m_offeredFile)
+        return;
+    m_offeredFile = file;
+    Q_EMIT offeredFileChanged();
+}
+
+QUrl Backend::subtitlesFor(const QUrl &file) const
+{
+    const QString found = file.isLocalFile() ? Subtitles::findFor(file.toLocalFile()) : QString();
+    return found.isEmpty() ? QUrl() : QUrl::fromLocalFile(found);
+}
+
+void Backend::playFile(int index, const QUrl &file, const QUrl &subtitles, bool withSubtitles)
+{
+    if (m_state != State::Idle || index < 0 || index >= m_devices.size())
+        return;
+    const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
+    if (!QFileInfo(path).isFile()) {
+        setState(State::Idle, i18n("%1 is not a file Ktelly can open", path), true);
+        return;
+    }
+    m_current = m_devices[index];
+    DebugLog::setDevice(m_current.name, m_current.address);
+    m_fileMode = true;
+    m_converting = false;
+    m_filePath = path;
+    m_withSubtitles = withSubtitles;
+    m_subtitlePath = !withSubtitles ? QString() : subtitles.isLocalFile() ? subtitles.toLocalFile() : Subtitles::findFor(path);
+    m_position = 0;
+    m_duration = 0;
+    m_paused = false;
+    Q_EMIT progressChanged();
+    qCInfo(KTELLY_APP).noquote() << "playing" << path << "with subtitles" << (m_subtitlePath.isEmpty() ? QStringLiteral("none") : m_subtitlePath) << "on"
+                                 << m_current.name << m_current.model << m_current.location;
+    setState(State::Connecting, i18n("Opening %1...", mediaTitle()));
+
+    // Looking into the file can take a moment, so it happens on a thread of its own.
+    auto info = std::make_shared<MediaInfo>();
+    QThread *thread = QThread::create([info, path] {
+        *info = MediaInfo::inspect(path);
+    });
+    connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+    connect(thread, &QThread::finished, this, [this, info, job = ++m_job] {
+        if (job == m_job && m_fileMode && m_state == State::Connecting)
+            onFileInspected(*info);
+    });
+    thread->start();
+}
+
+void Backend::onFileInspected(const MediaInfo &info)
+{
+    m_info = info;
+    if (!info.ok) {
+        fail(i18n("Cannot play %1: %2", QFileInfo(m_filePath).fileName(), info.error));
+        return;
+    }
+    m_duration = info.durationMs;
+    Q_EMIT progressChanged();
+    QString why = info.whyConvert(m_current.isCast());
+    if (why.isEmpty() && qEnvironmentVariableIntValue("KTELLY_CONVERT") == 1)
+        why = QStringLiteral("KTELLY_CONVERT=1");
+    if (!why.isEmpty())
+        qCInfo(KTELLY_APP).noquote() << "converting the file for" << m_current.name << "because of" << why;
+    startFile(!why.isEmpty());
+}
+
+void Backend::startFile(bool convert)
+{
+    m_converting = convert;
+    m_scratch.reset();
+
+    // The subtitles, read once and turned into what each screen wants.
+    QString srt;
+    if (!m_subtitlePath.isEmpty()) {
+        QString error;
+        const QString text = Subtitles::read(m_subtitlePath, &error);
+        if (text.isEmpty())
+            qCWarning(KTELLY_APP).noquote() << "playing without subtitles:" << error;
+        else
+            srt = Subtitles::toSrt(text);
+    }
+
+    if (convert) {
+        setState(State::Connecting, i18n("Converting %1 for %2...", mediaTitle(), m_current.name));
+        StreamOptions options;
+        options.file = m_filePath;
+        options.fileHasVideo = m_info.hasVideo();
+        options.fileDurationMs = m_info.durationMs;
+        options.audio = !m_info.audio.isEmpty();
+        options.hls = m_current.isCast();
+        options.encoder = encoder();
+        // Films keep their own frame rate, up to 60.
+        options.fps = m_info.fps >= 20 && m_info.fps <= 61 ? int(m_info.fps + 0.5) : 30;
+        // A film needs more than the screen to look good, as nearly every frame changes.
+        options.bitrate = quality() == Low ? 6000 : quality() == Balanced ? 12000 : 20000;
+        if (!srt.isEmpty() && m_info.hasVideo()) {
+            // Converting draws the subtitles into the picture, which works on every screen.
+            m_scratch = std::make_unique<QTemporaryDir>();
+            QFile out(m_scratch->filePath(QStringLiteral("subtitles.srt")));
+            if (m_scratch->isValid() && out.open(QIODevice::WriteOnly)) {
+                out.write(srt.toUtf8());
+                options.subtitleFile = out.fileName();
+            }
+        }
+        launchStream(options, mediaTitle());
+        return;
+    }
+
+    setState(State::Connecting, i18n("Connecting to %1...", m_current.name));
+    const QStringList mimes = m_info.mimeTypes();
+    m_files = new FileServer(this);
+    QString error;
+    if (!m_files->start(m_filePath, mimes.first(), Renderer::fileFeatures(), &error)) {
+        fail(i18n("Could not share the file: %1", error));
+        return;
+    }
+    const QString local = Stream::localAddressFor(m_current.address);
+    if (local.isEmpty()) {
+        fail(i18n("%1 is not reachable from this computer", m_current.name));
+        return;
+    }
+    const QString base = QStringLiteral("http://%1:%2").arg(local).arg(m_files->port());
+    m_files->setBase(base);
+    connect(m_files, &FileServer::viewerOpened, this, [this] {
+        if (m_state == State::Connecting)
+            setState(State::Sharing, i18n("Playing %1 on %2", mediaTitle(), m_current.name));
+    });
+
+    Media media;
+    media.url = base + m_files->path();
+    media.title = mediaTitle();
+    media.mimeTypes = mimes;
+    media.live = false;
+    media.video = m_info.hasVideo();
+    media.size = QFileInfo(m_filePath).size();
+    media.durationMs = m_info.durationMs;
+    if (!srt.isEmpty() && media.video) {
+        m_files->setSubtitles(srt, Subtitles::toVtt(srt));
+        media.srtUrl = base + m_files->subtitlePath(false);
+        media.vttUrl = base + m_files->subtitlePath(true);
+        media.subtitleLanguage = Subtitles::languageOf(m_subtitlePath);
+    }
+    qCInfo(KTELLY_APP) << "serving the file at" << media.url;
+
+    m_player = makePlayer();
+    if (auto *renderer = qobject_cast<Renderer *>(m_player.data()))
+        connect(renderer, &Renderer::mimeChosen, m_files, &FileServer::setMime);
+    connect(m_player, &Player::progress, this, [this](qint64 position, qint64 duration, bool paused) {
+        m_position = position;
+        if (duration > 0)
+            m_duration = duration;
+        m_paused = paused;
+        Q_EMIT progressChanged();
+    });
+    connect(m_player, &Player::ended, this, [this] {
+        // Near the end means it played through; earlier, someone stopped it on the screen.
+        finishFile(m_duration > 0 && m_position >= m_duration - std::min<qint64>(30000, m_duration / 10));
+    });
+    connect(m_player, &Player::done, this, [this](bool ok, const QString &error) {
+        if (!ok) {
+            // The screen does not take the file as it is. Converting it works on any screen.
+            qCWarning(KTELLY_APP).noquote() << m_current.name << "did not play the file as it is:" << error << "- converting it";
+            if (m_player)
+                m_player->stop();
+            cleanup(true);
+            startFile(true);
+            return;
+        }
+        if (m_state != State::Sharing)
+            setState(State::Sharing, i18n("Playing %1 on %2", mediaTitle(), m_current.name));
+    });
+    m_player->play(media);
+}
+
+void Backend::finishFile(bool completed)
+{
+    const QString message = completed ? i18n("Finished playing %1", mediaTitle()) : i18n("%1 stopped playing %2", m_current.name, mediaTitle());
+    qCInfo(KTELLY_APP).noquote() << message;
+    if (m_player)
+        m_player->stop();
+    cleanup();
+    setState(State::Idle, message);
+}
+
+void Backend::setPaused(bool paused)
+{
+    if (!canSeek() || !m_player)
+        return;
+    m_paused = paused;
+    Q_EMIT progressChanged();
+    m_player->setPaused(paused);
+}
+
+void Backend::seek(qint64 positionMs)
+{
+    if (!canSeek() || !m_player)
+        return;
+    m_position = std::clamp<qint64>(positionMs, 0, std::max<qint64>(0, m_duration - 1000));
+    Q_EMIT progressChanged();
+    m_player->seek(m_position);
 }
 
 void Backend::fail(const QString &message)
@@ -447,10 +687,22 @@ void Backend::stop()
     setState(State::Idle);
 }
 
-void Backend::cleanup()
+void Backend::cleanup(bool keepFile)
 {
     m_gone.stop();
-    DebugLog::setDevice({});
+    if (!keepFile) {
+        DebugLog::setDevice({});
+        if (m_fileMode) {
+            m_fileMode = false;
+            m_converting = false;
+            ++m_job;
+            m_scratch.reset();
+        }
+    }
+    if (m_files) {
+        m_files->stop();
+        m_files->deleteLater();
+    }
     if (m_stream) {
         m_stream->stop();
         m_stream->deleteLater();
