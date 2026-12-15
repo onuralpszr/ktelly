@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ktelly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
-"POT-Creation-Date: 2026-12-15 05:31+0300\n"
+"POT-Creation-Date: 2026-12-15 17:57+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -190,19 +190,23 @@ msgstr ""
 msgid "Nothing was shared"
 msgstr ""
 
-#: src/stream.cpp:270
+#: src/stream.cpp:316
 msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
 msgstr ""
 
-#: src/stream.cpp:384
+#: src/stream.cpp:438
 msgid "Could not build the video pipeline"
 msgstr ""
 
-#: src/stream.cpp:444
+#: src/stream.cpp:516
 msgid "The video pipeline did not start"
 msgstr ""
 
-#: src/stream.cpp:528
+#: src/stream.cpp:516
+msgid "The video pipeline did not start: %1"
+msgstr ""
+
+#: src/stream.cpp:618
 msgid "Screen sharing ended"
 msgstr ""
 
