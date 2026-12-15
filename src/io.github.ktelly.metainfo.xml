@@ -46,6 +46,11 @@ SPDX-License-Identifier: CC0-1.0
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.1" date="2026-12-15">
+      <description>
+        <p>Sound on Chromecast, shorter delay, no more stretched picture, Cast connection retries and a tray icon right after installing</p>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-15">
       <description>
         <p>Google Cast support: share to Chromecast, Google TV and TVs with Cast built in</p>
