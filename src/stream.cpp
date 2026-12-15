@@ -266,8 +266,10 @@ bool Stream::start(QString *error)
         // The test picture comes with a ticking tone, the screen with whatever the computer plays.
         const QString audioSrc = o.pipewireFd < 0 ? QStringLiteral("audiotestsrc is-live=true wave=ticks volume=0.4")
                                                   : QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true");
-        desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %2 ! aacparse ! queue ! %3 ")
-                    .arg(audioSrc, audioEncoder(), audioPad);
+        // With debug output on, log how loud the captured sound is, to tell silence from a problem.
+        const QString level = KTELLY_STREAM().isDebugEnabled() ? QStringLiteral("level interval=3000000000 ! ") : QString();
+        desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %4%2 ! aacparse ! queue ! %3 ")
+                    .arg(audioSrc, audioEncoder(), audioPad, level);
     }
 
     qCDebug(KTELLY_STREAM).noquote() << "video pipeline:" << desc;
@@ -398,6 +400,17 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
                 Q_EMIT stream->failed(i18n("Screen sharing ended"));
             },
             Qt::QueuedConnection);
+    } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_ELEMENT && gst_message_has_name(msg, "level")) {
+        const GValue *rms = gst_structure_get_value(gst_message_get_structure(msg), "rms");
+        if (rms && G_VALUE_HOLDS(rms, G_TYPE_VALUE_ARRAY)) {
+            G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+            auto *channels = static_cast<GValueArray *>(g_value_get_boxed(rms));
+            QStringList db;
+            for (guint i = 0; channels && i < channels->n_values; ++i)
+                db << QString::number(g_value_get_double(g_value_array_get_nth(channels, i)), 'f', 1);
+            G_GNUC_END_IGNORE_DEPRECATIONS
+            qCDebug(KTELLY_STREAM).noquote() << "sound level (dB, -700 or less is silence):" << db.join(QStringLiteral(" "));
+        }
     } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_WARNING) {
         GError *err = nullptr;
         gchar *details = nullptr;
