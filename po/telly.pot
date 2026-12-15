@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: telly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/telly/issues\n"
-"POT-Creation-Date: 2026-12-16 02:02+0300\n"
+"POT-Creation-Date: 2026-12-16 02:30+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -114,7 +114,7 @@ msgstr ""
 msgid "Finished playing %1"
 msgstr ""
 
-#: src/backend.cpp:817 src/main.cpp:188 src/tray.cpp:23 src/tray.cpp:55
+#: src/backend.cpp:817 src/main.cpp:223 src/tray.cpp:23 src/tray.cpp:55
 msgid "Telly"
 msgstr ""
 
@@ -146,121 +146,121 @@ msgstr ""
 msgid "The device could not play the video"
 msgstr ""
 
-#: src/main.cpp:64 src/tray.cpp:73
+#: src/main.cpp:99 src/tray.cpp:73
 msgid "Looking for devices..."
 msgstr ""
 
-#: src/main.cpp:190
+#: src/main.cpp:225
 msgid "Share your screen, videos and music to a TV or Chromecast"
 msgstr ""
 
-#: src/main.cpp:192
+#: src/main.cpp:227
 msgid "© 2026 Onuralp SEZER and Telly contributors"
 msgstr ""
 
-#: src/main.cpp:194
+#: src/main.cpp:229
 msgid ""
 "Telly finds TVs, Chromecasts and other screens on your home network and "
 "shows your screen, a single window, or a video or music file on them, over "
 "DLNA and Google Cast."
 msgstr ""
 
-#: src/main.cpp:196
+#: src/main.cpp:231
 msgid "Author and maintainer"
 msgstr ""
 
-#: src/main.cpp:196
+#: src/main.cpp:231
 msgid "Onuralp SEZER"
 msgstr ""
 
-#: src/main.cpp:197
+#: src/main.cpp:232
 msgid "Code, testing and ideas"
 msgstr ""
 
-#: src/main.cpp:197
+#: src/main.cpp:232
 msgid "Telly contributors"
 msgstr ""
 
-#: src/main.cpp:198
+#: src/main.cpp:233
 msgctxt "EMAIL OF TRANSLATORS"
 msgid "Your emails"
 msgstr ""
 
-#: src/main.cpp:198
+#: src/main.cpp:233
 msgctxt "NAME OF TRANSLATORS"
 msgid "Your names"
 msgstr ""
 
-#: src/main.cpp:215
+#: src/main.cpp:250
 msgid "Start in the tray without opening the window."
 msgstr ""
 
-#: src/main.cpp:216
+#: src/main.cpp:251
 msgid "Print the devices found on the network and exit."
 msgstr ""
 
-#: src/main.cpp:218
+#: src/main.cpp:253
 msgid ""
 "Share to the device at this address without the window. Use cast://address "
 "for a Google Cast device."
 msgstr ""
 
-#: src/main.cpp:220
+#: src/main.cpp:255
 msgid "Send a test picture with a clock instead of the screen."
 msgstr ""
 
-#: src/main.cpp:221
+#: src/main.cpp:256
 msgid ""
 "Log everything Telly does and save it to a file, to attach to a bug report."
 msgstr ""
 
-#: src/main.cpp:222
+#: src/main.cpp:257
 msgid ""
 "With --cast and a file: show these subtitles instead of the ones next to the "
 "file."
 msgstr ""
 
-#: src/main.cpp:223
+#: src/main.cpp:258
 msgid "With --cast and a file: play without subtitles."
 msgstr ""
 
-#: src/main.cpp:227
+#: src/main.cpp:262
 msgid ""
 "Video or music files to play on a TV, one after another. With --cast they "
 "play right away, otherwise the window asks where."
 msgstr ""
 
-#: src/main.cpp:236
+#: src/main.cpp:271
 msgid "Saving a debug log to %1"
 msgstr ""
 
-#: src/main.cpp:236
+#: src/main.cpp:271
 msgid "nowhere, the file could not be opened"
 msgstr ""
 
-#: src/main.cpp:265
+#: src/main.cpp:300
 msgid "Closing the Telly that is already running..."
 msgstr ""
 
-#: src/main.cpp:340
+#: src/main.cpp:375
 msgid "Could not save a debug log"
 msgstr ""
 
-#: src/main.cpp:340
+#: src/main.cpp:375
 msgid "The file %1 could not be opened."
 msgstr ""
 
-#: src/main.cpp:344
+#: src/main.cpp:379
 msgid "Saving a debug log"
 msgstr ""
 
-#: src/main.cpp:345
+#: src/main.cpp:380
 msgid ""
 "Telly now writes everything it does to %1. Attach this file to your bug "
 "report."
 msgstr ""
 
-#: src/main.cpp:346
+#: src/main.cpp:381
 msgid "Open Folder"
 msgstr ""
 
@@ -671,4 +671,10 @@ msgstr ""
 msgid ""
 "Writes everything Telly does to %1. Attach this file when you report a "
 "problem."
+msgstr ""
+
+#: src/qml/Main.qml:651
+msgid ""
+"Telly is in beta. Things can still change or break between releases. Please "
+"report anything that goes wrong."
 msgstr ""
