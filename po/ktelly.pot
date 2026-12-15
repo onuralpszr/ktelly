@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ktelly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
-"POT-Creation-Date: 2026-12-15 04:18+0300\n"
+"POT-Creation-Date: 2026-12-15 05:31+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,47 +17,67 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/backend.cpp:50
+#: src/backend.cpp:52
 msgid "Nothing answered at %1. Check the address and that the device is on."
 msgstr ""
 
-#: src/backend.cpp:58 src/backend.cpp:305
+#: src/backend.cpp:60 src/backend.cpp:410
 msgid "%1 stopped playing"
 msgstr ""
 
-#: src/backend.cpp:211
+#: src/backend.cpp:143
+msgid "Intel graphics, low power"
+msgstr ""
+
+#: src/backend.cpp:145
+msgid "Graphics card (VA-API)"
+msgstr ""
+
+#: src/backend.cpp:147
+msgid "NVIDIA graphics card"
+msgstr ""
+
+#: src/backend.cpp:149
+msgid "x264, on the processor"
+msgstr ""
+
+#: src/backend.cpp:151
+msgid "OpenH264, on the processor"
+msgstr ""
+
+#: src/backend.cpp:311
 msgid "Checking %1..."
 msgstr ""
 
-#: src/backend.cpp:236
+#: src/backend.cpp:336
 msgid "Choose what to show on %1"
 msgstr ""
 
-#: src/backend.cpp:251
+#: src/backend.cpp:351
 msgid "Screen sharing failed: %1"
 msgstr ""
 
-#: src/backend.cpp:260
+#: src/backend.cpp:360
 msgid "Connecting to %1..."
 msgstr ""
 
-#: src/backend.cpp:275 src/backend.cpp:317
+#: src/backend.cpp:380 src/backend.cpp:422
 msgid "Showing on %1"
 msgstr ""
 
-#: src/backend.cpp:284
+#: src/backend.cpp:389
 msgid "Could not start the video: %1"
 msgstr ""
 
-#: src/backend.cpp:289
+#: src/backend.cpp:394
 msgid "%1 is not reachable from this computer"
 msgstr ""
 
-#: src/backend.cpp:313
+#: src/backend.cpp:418
 msgid "%1 did not start playing: %2"
 msgstr ""
 
-#: src/backend.cpp:332 src/main.cpp:168 src/tray.cpp:23 src/tray.cpp:55
+#: src/backend.cpp:437 src/main.cpp:180 src/tray.cpp:23 src/tray.cpp:56
 msgid "Ktelly"
 msgstr ""
 
@@ -85,51 +105,73 @@ msgstr ""
 msgid "The device could not play the video"
 msgstr ""
 
-#: src/main.cpp:61 src/tray.cpp:74
+#: src/main.cpp:62 src/tray.cpp:75
 msgid "Looking for devices..."
 msgstr ""
 
-#: src/main.cpp:170
+#: src/main.cpp:182
 msgid "Share your screen to a TV or another display on your network"
 msgstr ""
 
-#: src/main.cpp:172
+#: src/main.cpp:184
 msgid "© 2026 Ktelly contributors"
 msgstr ""
 
-#: src/main.cpp:182
+#: src/main.cpp:194
 msgid "Start in the tray without opening the window."
 msgstr ""
 
-#: src/main.cpp:183
+#: src/main.cpp:195
 msgid "Print the devices found on the network and exit."
 msgstr ""
 
-#: src/main.cpp:185
+#: src/main.cpp:197
 msgid ""
 "Share to the device at this address without the window. Use cast://address "
 "for a Google Cast device."
 msgstr ""
 
-#: src/main.cpp:187
+#: src/main.cpp:199
 msgid "Send a test picture with a clock instead of the screen."
 msgstr ""
 
-#: src/main.cpp:188
+#: src/main.cpp:200
 msgid ""
 "Log everything Ktelly does and save it to a file, to attach to a bug report."
 msgstr ""
 
-#: src/main.cpp:197
+#: src/main.cpp:209
 msgid "Saving a debug log to %1"
 msgstr ""
 
-#: src/main.cpp:197
+#: src/main.cpp:209
 msgid "nowhere, the file could not be opened"
 msgstr ""
 
-#: src/main.cpp:222
+#: src/main.cpp:234
 msgid "Closing the Ktelly that is already running..."
+msgstr ""
+
+#: src/main.cpp:303
+msgid "Could not save a debug log"
+msgstr ""
+
+#: src/main.cpp:303
+msgid "The file %1 could not be opened."
+msgstr ""
+
+#: src/main.cpp:307
+msgid "Saving a debug log"
+msgstr ""
+
+#: src/main.cpp:308
+msgid ""
+"Ktelly now writes everything it does to %1. Attach this file to your bug "
+"report."
+msgstr ""
+
+#: src/main.cpp:309
+msgid "Open Folder"
 msgstr ""
 
 #: src/portal.cpp:86
@@ -148,65 +190,73 @@ msgstr ""
 msgid "Nothing was shared"
 msgstr ""
 
-#: src/stream.cpp:229
+#: src/stream.cpp:270
 msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
 msgstr ""
 
-#: src/stream.cpp:281
+#: src/stream.cpp:384
 msgid "Could not build the video pipeline"
 msgstr ""
 
-#: src/stream.cpp:338
+#: src/stream.cpp:444
 msgid "The video pipeline did not start"
 msgstr ""
 
-#: src/stream.cpp:400
+#: src/stream.cpp:528
 msgid "Screen sharing ended"
 msgstr ""
 
-#: src/tray.cpp:56
+#: src/tray.cpp:57
 msgid "Share your screen to a TV or another display"
 msgstr ""
 
-#: src/tray.cpp:68
+#: src/tray.cpp:69
 msgid "Stop sharing"
 msgstr ""
 
-#: src/tray.cpp:72
+#: src/tray.cpp:73
 msgctxt "@title:menu followed by a list of devices"
 msgid "Share to"
 msgstr ""
 
-#: src/tray.cpp:74
+#: src/tray.cpp:75
 msgid "No devices found yet"
 msgstr ""
 
-#: src/tray.cpp:81
+#: src/tray.cpp:82
 msgctxt "@action:inmenu a device that did not answer the last search"
 msgid "%1 (not seen)"
 msgstr ""
 
-#: src/tray.cpp:92
+#: src/tray.cpp:93
 msgid "Search for devices"
 msgstr ""
 
-#: src/tray.cpp:92
+#: src/tray.cpp:93
 msgid "Searching..."
 msgstr ""
 
-#: src/tray.cpp:97
+#: src/tray.cpp:98
 msgid "Remember what I share"
 msgstr ""
 
-#: src/tray.cpp:100
+#: src/tray.cpp:101
 msgid "Skip the screen picker next time and share the same screen or window"
 msgstr ""
 
 #: src/tray.cpp:104
+msgid "Save a debug log"
+msgstr ""
+
+#: src/tray.cpp:109
+msgid "Open Log Folder"
+msgstr ""
+
+#: src/tray.cpp:113
 msgid "Open Ktelly"
 msgstr ""
 
-#: src/tray.cpp:107
+#: src/tray.cpp:116
 msgid "Quit"
 msgstr ""
 
@@ -222,54 +272,118 @@ msgstr ""
 msgid "Searching"
 msgstr ""
 
-#: src/qml/Main.qml:50
+#: src/qml/Main.qml:30 src/qml/Main.qml:194
+msgid "Settings"
+msgstr ""
+
+#: src/qml/Main.qml:56
 msgid "Stop"
 msgstr ""
 
-#: src/qml/Main.qml:63
+#: src/qml/Main.qml:69
 msgid "Cancel"
 msgstr ""
 
-#: src/qml/Main.qml:81
+#: src/qml/Main.qml:87
 msgid "Looking for TVs and other displays on your network..."
 msgstr ""
 
-#: src/qml/Main.qml:128
+#: src/qml/Main.qml:134
 msgid "not seen right now"
 msgstr ""
 
-#: src/qml/Main.qml:129
+#: src/qml/Main.qml:135
 msgctxt "separator between address and model"
 msgid ", "
 msgstr ""
 
-#: src/qml/Main.qml:134
+#: src/qml/Main.qml:140
 msgctxt "@action:button share the screen to this device"
 msgid "Share"
 msgstr ""
 
-#: src/qml/Main.qml:141
+#: src/qml/Main.qml:147
 msgid "Forget this device"
 msgstr ""
 
-#: src/qml/Main.qml:154
+#: src/qml/Main.qml:160
 msgid "Nothing found"
 msgstr ""
 
-#: src/qml/Main.qml:156
+#: src/qml/Main.qml:162
 msgid "Displays show up here as soon as they answer."
 msgstr ""
 
-#: src/qml/Main.qml:157
+#: src/qml/Main.qml:163
 msgid ""
 "Make sure the TV or display is on and on the same network, or type its IP "
 "address below."
 msgstr ""
 
-#: src/qml/Main.qml:166
+#: src/qml/Main.qml:172
 msgid "IP address, for example 192.168.1.9"
 msgstr ""
 
-#: src/qml/Main.qml:172
+#: src/qml/Main.qml:178
 msgid "Add"
+msgstr ""
+
+#: src/qml/Main.qml:199
+msgid "Video encoder:"
+msgstr ""
+
+#: src/qml/Main.qml:202
+msgid "Automatic, the fastest one that works"
+msgstr ""
+
+#: src/qml/Main.qml:211
+msgid ""
+"The graphics card is the fastest and keeps the computer cool. When an "
+"encoder does not work, Ktelly tries the next one."
+msgstr ""
+
+#: src/qml/Main.qml:215
+msgid "Smoothness:"
+msgstr ""
+
+#: src/qml/Main.qml:219
+msgid "30 frames a second"
+msgstr ""
+
+#: src/qml/Main.qml:220
+msgid "60 frames a second, for videos and games"
+msgstr ""
+
+#: src/qml/Main.qml:227
+msgid "Quality:"
+msgstr ""
+
+#: src/qml/Main.qml:231
+msgid "Low, for weak Wi-Fi"
+msgstr ""
+
+#: src/qml/Main.qml:232
+msgid "Balanced"
+msgstr ""
+
+#: src/qml/Main.qml:233
+msgid "High, for a strong network"
+msgstr ""
+
+#: src/qml/Main.qml:243
+msgid "Changes take effect the next time you share."
+msgstr ""
+
+#: src/qml/Main.qml:248
+msgid "Problems"
+msgstr ""
+
+#: src/qml/Main.qml:252
+msgid "Debug log:"
+msgstr ""
+
+#: src/qml/Main.qml:262
+msgid ""
+"Writes everything Ktelly does to %1. Attach this file when you report a "
+"problem."
 msgstr ""
