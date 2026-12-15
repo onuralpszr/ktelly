@@ -43,6 +43,9 @@ constexpr qint64 STALLED_MS = 20000;
 // Data handed to the socket at once; the rest waits in our own queue, where it can be dropped.
 constexpr qint64 SOCKET_CHUNK = 64 * 1024;
 
+// MPEG-TS packet size. A skip must never cut one in half, or the TV shows a broken picture.
+constexpr int TS_PACKET = 188;
+
 // Keep the kernel from holding seconds of video on its side of the connection.
 constexpr int SEND_BUFFER = 64 * 1024;
 
@@ -762,8 +765,10 @@ void Stream::onData(const QByteArray &data)
                 continue;
             }
             qCDebug(KTELLY_STREAM) << "viewer fell behind by" << v.pending.size() / 1024 << "KiB, skipping ahead to the newest picture";
-            v.pending.clear();
+            // The front may be the rest of a packet the socket already has half of.
+            v.pending.truncate(v.pending.size() % TS_PACKET);
             v.ready = false;
+            flush(v);
             continue;
         }
         flush(v);
