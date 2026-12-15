@@ -370,11 +370,14 @@ bool Stream::launch(QString *error)
         // capssetter accepts anything, so the plain video/x-raw before it is needed: without it
         // PipeWire cannot tell this is a video stream and will not connect it to the screen.
         src = QStringLiteral(
-                  "pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 "
                   "! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\"")
+                  "pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=%3 "
                   "! video/x-raw ! capssetter caps=\"video/x-raw,pixel-aspect-ratio=1/1\"")
                   .arg(o.pipewireFd)
-                  .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
+                  .arg(pipewireSerial(o.pipewireFd, o.pipewireNode))
+                  // The screen only sends frames when something changes. Repeating the last one
+                  // every frame keeps videorate from holding it back for up to a second.
+                  .arg(1000 / o.fps);
     }
 
     QString format;
@@ -393,7 +396,7 @@ bool Stream::launch(QString *error)
                    .arg(HLS_PLAYLIST_LENGTH * 3)
                    .arg(m_hlsDir->path());
     } else {
-        sink = QStringLiteral("mpegtsmux name=mux alignment=7 ! appsink name=out sync=false max-buffers=200 drop=true ");
+        sink = QStringLiteral("mpegtsmux name=mux ! appsink name=out sync=false max-buffers=200 drop=true ");
     }
     // hlssink2 takes its video and sound on pads of their own; mpegtsmux picks pads itself.
     const QString videoPad = o.hls ? QStringLiteral("mux.video") : QStringLiteral("mux.");
