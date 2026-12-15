@@ -27,6 +27,7 @@ public:
     void setMediaReady();
 
 private:
+    void connectToDevice();
     void send(const QString &destination, const QString &nameSpace, QJsonObject payload);
     void onReadyRead();
     void handle(const Cast::Message &message);
@@ -39,6 +40,9 @@ private:
     QByteArray m_buffer;
     QTimer m_heartbeat;
     QTimer m_timeout;
+    QTimer m_connectTimer;
+    int m_attempt = 0;
+    bool m_connected = false;
     QString m_address;
     quint16 m_port;
     QString m_url;

@@ -18,6 +18,9 @@ const QString Receiver = QStringLiteral("receiver-0");
 // Opening the player and filling its buffer takes a while on older Chromecasts.
 constexpr int START_TIMEOUT_MS = 40000;
 constexpr int HEARTBEAT_MS = 5000;
+// Some TVs leave the first connection hanging, so give up on one quickly and try again.
+constexpr int CONNECT_TIMEOUT_MS = 8000;
+constexpr int CONNECT_ATTEMPTS = 3;
 
 } // namespace
 
@@ -29,6 +32,8 @@ CastPlayer::CastPlayer(const QString &address, quint16 port, QObject *parent)
     // Cast devices use certificates of their own that no one else signs.
     m_socket.setPeerVerifyMode(QSslSocket::VerifyNone);
     connect(&m_socket, &QSslSocket::encrypted, this, [this] {
+        m_connectTimer.stop();
+        m_connected = true;
         qCDebug(KTELLY_RENDERER) << "connected to the Cast device at" << m_address;
         send(Receiver, Cast::ConnectionNamespace, {{QStringLiteral("type"), QStringLiteral("CONNECT")}});
         send(Receiver, Cast::ReceiverNamespace, {{QStringLiteral("type"), QStringLiteral("LAUNCH")}, {QStringLiteral("appId"), Cast::MediaReceiverApp}});
@@ -37,11 +42,27 @@ CastPlayer::CastPlayer(const QString &address, quint16 port, QObject *parent)
     connect(&m_socket, &QSslSocket::readyRead, this, &CastPlayer::onReadyRead);
     connect(&m_socket, &QSslSocket::errorOccurred, this, [this] {
         qCDebug(KTELLY_RENDERER) << "Cast connection:" << m_socket.errorString();
+        if (!m_connected && !m_stopping && m_attempt < CONNECT_ATTEMPTS) {
+            m_connectTimer.stop();
+            QTimer::singleShot(1000, this, &CastPlayer::connectToDevice);
+            return;
+        }
         if (!m_reported)
             finish(false, m_socket.errorString());
         else if (!m_stopping)
             Q_EMIT ended();
         m_heartbeat.stop();
+    });
+
+    m_connectTimer.setSingleShot(true);
+    m_connectTimer.setInterval(CONNECT_TIMEOUT_MS);
+    connect(&m_connectTimer, &QTimer::timeout, this, [this] {
+        qCDebug(KTELLY_RENDERER) << "connecting to the Cast device took too long, attempt" << m_attempt;
+        m_socket.abort();
+        if (m_attempt < CONNECT_ATTEMPTS)
+            connectToDevice();
+        else
+            finish(false, i18n("Could not connect to the device"));
     });
 
     m_heartbeat.setInterval(HEARTBEAT_MS);
@@ -61,6 +82,16 @@ void CastPlayer::play(const QString &url, const QString &title)
     m_url = url;
     m_title = title;
     m_timeout.start();
+    connectToDevice();
+}
+
+void CastPlayer::connectToDevice()
+{
+    if (m_stopping || m_reported)
+        return;
+    ++m_attempt;
+    m_socket.abort();
+    m_connectTimer.start();
     m_socket.connectToHostEncrypted(m_address, m_port);
 }
 
@@ -74,6 +105,7 @@ void CastPlayer::stop()
 {
     m_stopping = true;
     m_timeout.stop();
+    m_connectTimer.stop();
     m_heartbeat.stop();
     if (m_socket.state() != QAbstractSocket::ConnectedState) {
         m_socket.abort();
