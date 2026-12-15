@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           ktelly
-Version:        0.2.0
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -108,6 +108,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.ktelly.applet/
 
 %changelog
+* Tue Dec 15 2026 Ktelly contributors - 0.3.0-1
+- Google Cast support: share to Chromecast, Google TV and TVs with Cast built in
+
 * Tue Dec 15 2026 Ktelly contributors - 0.2.0-1
 - Debug mode with a log file, better support for LG TVs, fixed ports with a firewalld service, unit tests and translation templates
 
