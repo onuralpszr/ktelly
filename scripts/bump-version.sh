@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Sets a new version in CMake, the RPM spec and AppStream, then commits and tags it.
@@ -16,12 +16,12 @@ cd "$(dirname "$0")/.."
 TODAY=$(date +%Y-%m-%d)
 SPEC_DATE=$(LC_ALL=C date +"%a %b %d %Y")
 
-sed -i "s/^project(ktelly VERSION [0-9.]*/project(ktelly VERSION $VERSION/" CMakeLists.txt
-sed -i "s/^Version: .*/Version:        $VERSION/" packaging/rpm/ktelly.spec
-sed -i "s/^%changelog$/%changelog\n* $SPEC_DATE Ktelly contributors - $VERSION-1\n- $NOTE\n/" packaging/rpm/ktelly.spec
-sed -i "s|  <releases>|  <releases>\n    <release version=\"$VERSION\" date=\"$TODAY\">\n      <description>\n        <p>$NOTE</p>\n      </description>\n    </release>|" src/io.github.ktelly.metainfo.xml
+sed -i "s/^project(telly VERSION [0-9.]*/project(telly VERSION $VERSION/" CMakeLists.txt
+sed -i "s/^Version: .*/Version:        $VERSION/" packaging/rpm/telly.spec
+sed -i "s/^%changelog$/%changelog\n* $SPEC_DATE Telly contributors - $VERSION-1\n- $NOTE\n/" packaging/rpm/telly.spec
+sed -i "s|  <releases>|  <releases>\n    <release version=\"$VERSION\" date=\"$TODAY\">\n      <description>\n        <p>$NOTE</p>\n      </description>\n    </release>|" src/io.github.telly.metainfo.xml
 
-git add CMakeLists.txt packaging/rpm/ktelly.spec src/io.github.ktelly.metainfo.xml
+git add CMakeLists.txt packaging/rpm/telly.spec src/io.github.telly.metainfo.xml
 git commit -sm "chore(release): 🔖 release v$VERSION"
-git tag -s "v$VERSION" -m "Ktelly $VERSION"
+git tag -s "v$VERSION" -m "Telly $VERSION"
 echo "Tagged v$VERSION. Push with: git push origin main --follow-tags"

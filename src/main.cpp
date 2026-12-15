@@ -1,12 +1,12 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "backend.h"
 #include "dbusapi.h"
-#include "ktelly-version.h"
 #include "logging.h"
 #include "notifier.h"
 #include "portal.h"
+#include "telly-version.h"
 #include "tray.h"
 
 #include <KAboutData>
@@ -20,6 +20,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDir>
+#include <QFile>
 #include <QIcon>
 #include <QNetworkInterface>
 #include <QPointer>
@@ -45,16 +46,16 @@ using namespace Qt::Literals::StringLiterals;
 namespace
 {
 
-const QString APP_ID = u"io.github.ktelly"_s;
+const QString APP_ID = u"io.github.telly"_s;
 
-// True when Plasma runs and the Ktelly widget is installed for the system tray.
+// True when Plasma runs and the Telly widget is installed for the system tray.
 bool hasPlasmaWidget()
 {
     const bool plasma = qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"KDE"_s, Qt::CaseInsensitive);
-    return plasma && !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"plasma/plasmoids/io.github.ktelly.applet/metadata.json"_s).isEmpty();
+    return plasma && !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"plasma/plasmoids/io.github.telly.applet/metadata.json"_s).isEmpty();
 }
 
-// ktelly --list: search for a few seconds and print what answers.
+// telly --list: search for a few seconds and print what answers.
 int listDevices(QApplication &app, int seconds)
 {
     Backend backend(false);
@@ -76,7 +77,7 @@ int listDevices(QApplication &app, int seconds)
     return app.exec();
 }
 
-// ktelly --cast IP: share without the window, until Ctrl+C or the screen stops.
+// telly --cast IP: share without the window, until Ctrl+C or the screen stops.
 // file plays that video or music file instead of sharing the screen.
 int castTo(QApplication &app, Backend &backend, const QString &ip, const QUrl &file, const QUrl &subtitles, bool withSubtitles)
 {
@@ -132,11 +133,11 @@ int castTo(QApplication &app, Backend &backend, const QString &ip, const QUrl &f
 // The first lines of a debug log: enough about this computer to make sense of the rest.
 void logSystemInfo()
 {
-    qCInfo(KTELLY_APP).noquote() << "Ktelly" << KTELLY_VERSION_STRING << "Qt" << qVersion() << "KDE Frameworks" << KCoreAddons::versionString()
-                                 << gst_version_string();
-    qCInfo(KTELLY_APP).noquote() << "system" << QSysInfo::prettyProductName() << QSysInfo::currentCpuArchitecture() << "desktop"
-                                 << qEnvironmentVariable("XDG_CURRENT_DESKTOP") << qEnvironmentVariable("XDG_SESSION_TYPE")
-                                 << (qEnvironmentVariableIsSet("FLATPAK_ID") ? "inside Flatpak" : "");
+    qCInfo(TELLY_APP).noquote() << "Telly" << TELLY_VERSION_STRING << "Qt" << qVersion() << "KDE Frameworks" << KCoreAddons::versionString()
+                                << gst_version_string();
+    qCInfo(TELLY_APP).noquote() << "system" << QSysInfo::prettyProductName() << QSysInfo::currentCpuArchitecture() << "desktop"
+                                << qEnvironmentVariable("XDG_CURRENT_DESKTOP") << qEnvironmentVariable("XDG_SESSION_TYPE")
+                                << (qEnvironmentVariableIsSet("FLATPAK_ID") ? "inside Flatpak" : "");
     QStringList found;
     for (const char *name : {"vah264lpenc",
                              "vah264enc",
@@ -155,7 +156,7 @@ void logSystemInfo()
             gst_object_unref(factory);
         }
     }
-    qCInfo(KTELLY_APP).noquote() << "GStreamer elements found:" << found.join(QLatin1Char(' '));
+    qCInfo(TELLY_APP).noquote() << "GStreamer elements found:" << found.join(QLatin1Char(' '));
     for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
         if (!(iface.flags() & QNetworkInterface::IsUp) || (iface.flags() & QNetworkInterface::IsLoopBack))
             continue;
@@ -165,8 +166,8 @@ void logSystemInfo()
                 addresses << entry.ip().toString() + QLatin1Char('/') + QString::number(entry.prefixLength());
         }
         if (!addresses.isEmpty())
-            qCInfo(KTELLY_APP).noquote() << "network" << iface.humanReadableName() << addresses.join(QLatin1Char(' '))
-                                         << (iface.flags() & QNetworkInterface::CanMulticast ? "multicast" : "no multicast");
+            qCInfo(TELLY_APP).noquote() << "network" << iface.humanReadableName() << addresses.join(QLatin1Char(' '))
+                                        << (iface.flags() & QNetworkInterface::CanMulticast ? "multicast" : "no multicast");
     }
 }
 
@@ -179,20 +180,25 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     app.setQuitOnLastWindowClosed(false);
-    KLocalizedString::setApplicationDomain("ktelly");
+    KLocalizedString::setApplicationDomain("telly");
 
-    KAboutData about(u"ktelly"_s,
-                     i18n("Ktelly"),
-                     QStringLiteral(KTELLY_VERSION_STRING),
+    KAboutData about(u"telly"_s,
+                     i18n("Telly"),
+                     QStringLiteral(TELLY_VERSION_STRING),
                      i18n("Share your screen to a TV or another display on your network"),
                      KAboutLicense::GPL_V3,
-                     i18n("© 2026 Ktelly contributors"));
-    about.setHomepage(u"https://github.com/onuralpszr/ktelly"_s);
-    about.setBugAddress("https://github.com/onuralpszr/ktelly/issues");
+                     i18n("© 2026 Telly contributors"));
+    about.setHomepage(u"https://github.com/onuralpszr/telly"_s);
+    about.setBugAddress("https://github.com/onuralpszr/telly/issues");
     about.setDesktopFileName(APP_ID);
     about.setOrganizationDomain("github.io");
     KAboutData::setApplicationData(about);
-    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.ktelly"_s, QIcon(u":/qt/qml/io/github/ktelly/icons/io.github.ktelly.svg"_s)));
+
+    // Telly used to be called Ktelly. Keep the saved devices and settings from back then.
+    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (!QFile::exists(configDir + u"/tellyrc"_s))
+        QFile::copy(configDir + u"/ktellyrc"_s, configDir + u"/tellyrc"_s);
+    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.telly"_s, QIcon(u":/qt/qml/io/github/telly/icons/io.github.telly.svg"_s)));
 
     QCommandLineParser parser;
     about.setupCommandLine(&parser);
@@ -202,7 +208,7 @@ int main(int argc, char *argv[])
                                   i18n("Share to the device at this address without the window. Use cast://address for a Google Cast device."),
                                   u"address"_s);
     const QCommandLineOption test(u"test"_s, i18n("Send a test picture with a clock instead of the screen."));
-    const QCommandLineOption debug(u"debug"_s, i18n("Log everything Ktelly does and save it to a file, to attach to a bug report."));
+    const QCommandLineOption debug(u"debug"_s, i18n("Log everything Telly does and save it to a file, to attach to a bug report."));
     const QCommandLineOption subtitles(u"subtitles"_s, i18n("With --cast and a file: show these subtitles instead of the ones next to the file."), u"file"_s);
     const QCommandLineOption noSubtitles(u"no-subtitles"_s, i18n("With --cast and a file: play without subtitles."));
     parser.addOptions({hidden, list, cast, test, debug, subtitles, noSubtitles});
@@ -212,7 +218,7 @@ int main(int argc, char *argv[])
     parser.process(app);
     about.processCommandLine(&parser);
 
-    const bool debugMode = parser.isSet(debug) || qEnvironmentVariableIntValue("KTELLY_DEBUG") == 1;
+    const bool debugMode = parser.isSet(debug) || qEnvironmentVariableIntValue("TELLY_DEBUG") == 1;
     if (debugMode) {
         const QString logPath = DebugLog::start();
         DebugLog::forwardGStreamer();
@@ -221,7 +227,7 @@ int main(int argc, char *argv[])
     }
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 11, 0)
-    // Tell the portal who we are, so the share dialog says Ktelly. Newer Qt does this itself.
+    // Tell the portal who we are, so the share dialog says Telly. Newer Qt does this itself.
     Portal::registerApp(APP_ID);
 #endif
 
@@ -240,19 +246,19 @@ int main(int argc, char *argv[])
         return castTo(app, backend, parser.value(cast), file, subtitleFile, !parser.isSet(noSubtitles));
     }
 
-    // Only one Ktelly at a time: a second launch shows the window of the first.
+    // Only one Telly at a time: a second launch shows the window of the first.
     QDBusConnection bus = QDBusConnection::sessionBus();
-    // A debug run asks the running Ktelly to quit, so everything goes through this one and its log.
+    // A debug run asks the running Telly to quit, so everything goes through this one and its log.
     if (debugMode && bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
-        QTextStream(stdout) << i18n("Closing the Ktelly that is already running...") << Qt::endl;
-        bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"Quit"_s), QDBus::Block, 3000);
+        QTextStream(stdout) << i18n("Closing the Telly that is already running...") << Qt::endl;
+        bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"Quit"_s), QDBus::Block, 3000);
         for (int i = 0; i < 30 && bus.interface()->isServiceRegistered(APP_ID); ++i) {
             QThread::msleep(100);
         }
     }
     if (bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
-        auto msg = file.isEmpty() ? QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"Show"_s)
-                                  : QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"OpenFile"_s);
+        auto msg = file.isEmpty() ? QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"Show"_s)
+                                  : QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"OpenFile"_s);
         if (!file.isEmpty())
             msg << file.toString();
         bus.call(msg, QDBus::Block, 3000);
@@ -273,8 +279,8 @@ int main(int argc, char *argv[])
     auto showWindow = [&] {
         if (!window) {
             KLocalization::setupLocalizedContext(&engine);
-            engine.rootContext()->setContextProperty(u"ktelly"_s, &backend);
-            engine.loadFromModule("io.github.ktelly", "Main");
+            engine.rootContext()->setContextProperty(u"telly"_s, &backend);
+            engine.loadFromModule("io.github.telly", "Main");
             if (engine.rootObjects().isEmpty()) {
                 return;
             }
@@ -285,7 +291,7 @@ int main(int argc, char *argv[])
         window->requestActivate();
     };
 
-    // On Plasma the Ktelly widget lives in the system tray. Elsewhere, or while Plasma has not
+    // On Plasma the Telly widget lives in the system tray. Elsewhere, or while Plasma has not
     // loaded the widget yet (right after installing, until the next login), a classic tray
     // icon with a menu takes its place.
     std::unique_ptr<Tray> tray;
@@ -298,7 +304,7 @@ int main(int argc, char *argv[])
         widgetWait.setSingleShot(true);
         widgetWait.setInterval(5000);
         QObject::connect(&widgetWait, &QTimer::timeout, &backend, [&] {
-            qCInfo(KTELLY_APP) << "the Plasma widget did not check in, showing the classic tray icon";
+            qCInfo(TELLY_APP) << "the Plasma widget did not check in, showing the classic tray icon";
             useTrayIcon();
         });
         widgetWait.start();
@@ -322,7 +328,7 @@ int main(int argc, char *argv[])
         }
         logSystemInfo();
         notifier.show(i18n("Saving a debug log"),
-                      i18n("Ktelly now writes everything it does to %1. Attach this file to your bug report.", path),
+                      i18n("Telly now writes everything it does to %1. Attach this file to your bug report.", path),
                       i18n("Open Folder"),
                       [&backend] {
                           backend.openLogFolder();
@@ -333,13 +339,13 @@ int main(int argc, char *argv[])
     QObject::connect(&api, &DBusApi::widgetSeen, &backend, [&] {
         widgetWait.stop();
         if (tray) {
-            qCInfo(KTELLY_APP) << "the Plasma widget is here, removing the classic tray icon";
+            qCInfo(TELLY_APP) << "the Plasma widget is here, removing the classic tray icon";
             tray.reset();
         }
     });
-    bus.registerObject(u"/Ktelly"_s, &api, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals);
+    bus.registerObject(u"/Telly"_s, &api, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals);
     if (!bus.registerService(APP_ID)) {
-        qWarning("Another Ktelly started at the same time");
+        qWarning("Another Telly started at the same time");
         return 0;
     }
 

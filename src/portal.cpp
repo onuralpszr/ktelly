@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "portal.h"
@@ -57,7 +57,7 @@ QVariant Portal::property(const QString &name) const
 // Portal calls answer later with a Response signal on a request object whose path we can predict.
 bool Portal::request(const QString &method, const QVariantList &args, QVariantMap options, std::function<void(const QVariantMap &)> next)
 {
-    const QString token = QStringLiteral("ktelly%1").arg(QRandomGenerator::global()->bounded(1 << 30));
+    const QString token = QStringLiteral("telly%1").arg(QRandomGenerator::global()->bounded(1 << 30));
     QString sender = bus().baseService().mid(1);
     sender.replace(QLatin1Char('.'), QLatin1Char('_'));
     m_requestPath = QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token);
@@ -78,7 +78,7 @@ bool Portal::request(const QString &method, const QVariantList &args, QVariantMa
 
 void Portal::onResponse(uint code, const QVariantMap &results)
 {
-    qCDebug(KTELLY_PORTAL) << "answer" << code << results;
+    qCDebug(TELLY_PORTAL) << "answer" << code << results;
     bus().disconnect(SERVICE, m_requestPath, REQUEST, QStringLiteral("Response"), this, SLOT(onResponse(uint, QVariantMap)));
     auto next = std::move(m_next);
     m_next = nullptr;
@@ -107,7 +107,7 @@ void Portal::start(const QString &restoreToken, bool remember)
 
     request(QStringLiteral("CreateSession"),
             {},
-            {{QStringLiteral("session_handle_token"), QStringLiteral("ktellysession")}},
+            {{QStringLiteral("session_handle_token"), QStringLiteral("tellysession")}},
             [this, wanted, cursor, restoreToken, remember](const QVariantMap &results) {
                 m_session = results.value(QStringLiteral("session_handle")).toString();
                 QVariantMap opts{{QStringLiteral("types"), QVariant::fromValue(wanted)},
@@ -153,7 +153,7 @@ void Portal::openRemote(uint node, const QString &token)
         return;
     }
     const auto fd = reply.arguments().first().value<QDBusUnixFileDescriptor>();
-    qCDebug(KTELLY_PORTAL) << "sharing PipeWire node" << node << (token.isEmpty() ? "without" : "with") << "a restore token";
+    qCDebug(TELLY_PORTAL) << "sharing PipeWire node" << node << (token.isEmpty() ? "without" : "with") << "a restore token";
     Q_EMIT ready(::dup(fd.fileDescriptor()), node, token);
 }
 

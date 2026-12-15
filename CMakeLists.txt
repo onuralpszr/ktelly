@@ -1,8 +1,8 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 cmake_minimum_required(VERSION 3.22)
-project(ktelly VERSION 0.3.4 LANGUAGES CXX)
+project(telly VERSION 0.3.4 LANGUAGES CXX)
 
 set(QT_MIN_VERSION "6.6.0")
 set(KF_MIN_VERSION "6.0.0")
@@ -20,7 +20,7 @@ include(ECMSetupVersion)
 include(ECMAddTests)
 include(FeatureSummary)
 
-ecm_setup_version(${PROJECT_VERSION} VARIABLE_PREFIX KTELLY VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/ktelly-version.h)
+ecm_setup_version(${PROJECT_VERSION} VARIABLE_PREFIX TELLY VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/telly-version.h)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network DBus)
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons I18n StatusNotifierItem)

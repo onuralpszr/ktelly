@@ -1,13 +1,13 @@
 # SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR Ktelly contributors
-# This file is distributed under the same license as the ktelly package.
+# Copyright (C) YEAR Telly contributors
+# This file is distributed under the same license as the telly package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ktelly\n"
-"Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
+"Project-Id-Version: telly\n"
+"Report-Msgid-Bugs-To: https://github.com/onuralpszr/telly/issues\n"
 "POT-Creation-Date: 2026-12-15 17:57+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -83,7 +83,7 @@ msgid "%1 did not start playing: %2"
 msgstr ""
 
 #: src/backend.cpp:486
-msgid "%1 is not a file Ktelly can open"
+msgid "%1 is not a file Telly can open"
 msgstr ""
 
 #: src/backend.cpp:502
@@ -111,7 +111,7 @@ msgid "Finished playing %1"
 msgstr ""
 
 #: src/backend.cpp:677 src/main.cpp:185 src/tray.cpp:23 src/tray.cpp:56
-msgid "Ktelly"
+msgid "Telly"
 msgstr ""
 
 #: src/castplayer.cpp:67
@@ -151,7 +151,7 @@ msgid "Share your screen to a TV or another display on your network"
 msgstr ""
 
 #: src/main.cpp:189
-msgid "© 2026 Ktelly contributors"
+msgid "© 2026 Telly contributors"
 msgstr ""
 
 #: src/main.cpp:199
@@ -174,7 +174,7 @@ msgstr ""
 
 #: src/main.cpp:205
 msgid ""
-"Log everything Ktelly does and save it to a file, to attach to a bug report."
+"Log everything Telly does and save it to a file, to attach to a bug report."
 msgstr ""
 
 #: src/main.cpp:206
@@ -202,7 +202,7 @@ msgid "nowhere, the file could not be opened"
 msgstr ""
 
 #: src/main.cpp:247
-msgid "Closing the Ktelly that is already running..."
+msgid "Closing the Telly that is already running..."
 msgstr ""
 
 #: src/main.cpp:320
@@ -219,7 +219,7 @@ msgstr ""
 
 #: src/main.cpp:325
 msgid ""
-"Ktelly now writes everything it does to %1. Attach this file to your bug "
+"Telly now writes everything it does to %1. Attach this file to your bug "
 "report."
 msgstr ""
 
@@ -346,7 +346,7 @@ msgid "Open Log Folder"
 msgstr ""
 
 #: src/tray.cpp:113
-msgid "Open Ktelly"
+msgid "Open Telly"
 msgstr ""
 
 #: src/tray.cpp:116
@@ -521,7 +521,7 @@ msgstr ""
 #: src/qml/Main.qml:423
 msgid ""
 "The graphics card is the fastest and keeps the computer cool. When an "
-"encoder does not work, Ktelly tries the next one."
+"encoder does not work, Telly tries the next one."
 msgstr ""
 
 #: src/qml/Main.qml:427
@@ -566,6 +566,6 @@ msgstr ""
 
 #: src/qml/Main.qml:474
 msgid ""
-"Writes everything Ktelly does to %1. Attach this file when you report a "
+"Writes everything Telly does to %1. Attach this file when you report a "
 "problem."
 msgstr ""

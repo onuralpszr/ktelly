@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
@@ -11,7 +11,7 @@
 namespace Subtitles
 {
 
-// Whether Ktelly can read this subtitle file, going by its extension.
+// Whether Telly can read this subtitle file, going by its extension.
 bool isSupported(const QString &path);
 
 // Subtitles next to a video, like movie.srt or movie.en.srt for movie.mkv. Prefers the

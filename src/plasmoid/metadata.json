@@ -3,18 +3,18 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Ktelly contributors"
+                "Name": "Telly contributors"
             }
         ],
         "Category": "Multimedia",
         "Description": "Share your screen to a TV or another display",
         "EnabledByDefault": true,
-        "Icon": "io.github.ktelly",
-        "Id": "io.github.ktelly.applet",
+        "Icon": "io.github.telly",
+        "Id": "io.github.telly.applet",
         "License": "GPL-3.0-or-later",
-        "Name": "Ktelly",
+        "Name": "Telly",
         "Version": "0.1.0",
-        "Website": "https://github.com/onuralpszr/ktelly"
+        "Website": "https://github.com/onuralpszr/telly"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-NotificationArea": "true",

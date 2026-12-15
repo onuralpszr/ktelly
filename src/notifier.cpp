@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "notifier.h"
@@ -25,13 +25,13 @@ void Notifier::show(const QString &title, const QString &text, const QString &bu
     auto msg = QDBusMessage::createMethodCall(SERVICE, PATH, SERVICE, QStringLiteral("Notify"));
     // The button, and the same for clicking the notification itself.
     const QStringList actions = button.isEmpty() ? QStringList() : QStringList{QStringLiteral("button"), button, QStringLiteral("default"), button};
-    msg.setArguments({QStringLiteral("Ktelly"),
+    msg.setArguments({QStringLiteral("Telly"),
                       0u,
-                      QStringLiteral("io.github.ktelly"),
+                      QStringLiteral("io.github.telly"),
                       title,
                       text,
                       actions,
-                      QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("io.github.ktelly")}},
+                      QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("io.github.telly")}},
                       -1});
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, onClick = std::move(onClick)] {

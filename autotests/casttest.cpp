@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "castprotocol.h"
@@ -95,7 +95,7 @@ private Q_SLOTS:
 
     void readsBackWhatItWrites()
     {
-        const Cast::Message sent{QStringLiteral("sender-ktelly"),
+        const Cast::Message sent{QStringLiteral("sender-telly"),
                                  QStringLiteral("receiver-0"),
                                  Cast::ReceiverNamespace,
                                  QStringLiteral("{\"type\":\"LAUNCH\",\"appId\":\"CC1AD845\",\"requestId\":1}")};

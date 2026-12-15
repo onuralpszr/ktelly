@@ -1,8 +1,8 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Everything except the user interface, shared by the app and the tests.
-add_library(ktellycore STATIC
+add_library(tellycore STATIC
     backend.cpp backend.h
     castplayer.cpp castplayer.h
     castprotocol.cpp castprotocol.h
@@ -19,8 +19,8 @@ add_library(ktellycore STATIC
     subtitles.cpp subtitles.h
     tsscanner.cpp tsscanner.h
 )
-target_include_directories(ktellycore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
-target_link_libraries(ktellycore PUBLIC
+target_include_directories(tellycore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
+target_link_libraries(tellycore PUBLIC
     Qt6::Core Qt6::Network Qt6::DBus
     KF6::ConfigCore KF6::I18n
     PkgConfig::GST
@@ -28,44 +28,44 @@ target_link_libraries(ktellycore PUBLIC
     PkgConfig::PIPEWIRE
 )
 
-add_executable(ktelly
+add_executable(telly
     main.cpp
     notifier.cpp notifier.h
     tray.cpp tray.h
 )
 
-qt_add_qml_module(ktelly
-    URI io.github.ktelly
+qt_add_qml_module(telly
+    URI io.github.telly
     VERSION 1.0
     QML_FILES qml/Main.qml
-    RESOURCES icons/io.github.ktelly.svg icons/io.github.ktelly-symbolic.svg
+    RESOURCES icons/io.github.telly.svg icons/io.github.telly-symbolic.svg
 )
 
-target_include_directories(ktelly PRIVATE ${CMAKE_BINARY_DIR})
+target_include_directories(telly PRIVATE ${CMAKE_BINARY_DIR})
 
-target_link_libraries(ktelly PRIVATE
-    ktellycore
+target_link_libraries(telly PRIVATE
+    tellycore
     Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
     KF6::CoreAddons KF6::I18nQml KF6::StatusNotifierItem
 )
 
-install(TARGETS ktelly ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES io.github.ktelly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
-install(FILES ${PROJECT_SOURCE_DIR}/docs/ktelly.1 DESTINATION ${KDE_INSTALL_MANDIR}/man1)
-install(FILES io.github.ktelly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
-install(FILES icons/io.github.ktelly.svg icons/io.github.ktelly-symbolic.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
+install(TARGETS telly ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(FILES io.github.telly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES ${PROJECT_SOURCE_DIR}/docs/telly.1 DESTINATION ${KDE_INSTALL_MANDIR}/man1)
+install(FILES io.github.telly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
+install(FILES icons/io.github.telly.svg icons/io.github.telly-symbolic.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
 
-# A firewalld service, so "firewall-cmd --add-service=ktelly" opens the ports Ktelly uses.
+# A firewalld service, so "firewall-cmd --add-service=telly" opens the ports Telly uses.
 option(INSTALL_FIREWALLD_SERVICE "Install a firewalld service definition" ON)
 if(INSTALL_FIREWALLD_SERVICE)
-    install(FILES firewalld/ktelly.xml DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/firewalld/services)
+    install(FILES firewalld/telly.xml DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/firewalld/services)
 endif()
 
-# Lets the Plasma widget start Ktelly in the background when it needs it.
-configure_file(io.github.ktelly.service.in ${CMAKE_CURRENT_BINARY_DIR}/io.github.ktelly.service)
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.ktelly.service DESTINATION ${KDE_INSTALL_DBUSSERVICEDIR})
+# Lets the Plasma widget start Telly in the background when it needs it.
+configure_file(io.github.telly.service.in ${CMAKE_CURRENT_BINARY_DIR}/io.github.telly.service)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.telly.service DESTINATION ${KDE_INSTALL_DBUSSERVICEDIR})
 
-option(BUILD_PLASMA_WIDGET "Install the Ktelly widget for the Plasma system tray" ON)
+option(BUILD_PLASMA_WIDGET "Install the Telly widget for the Plasma system tray" ON)
 if(BUILD_PLASMA_WIDGET)
-    install(DIRECTORY plasmoid/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.ktelly.applet)
+    install(DIRECTORY plasmoid/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.telly.applet)
 endif()

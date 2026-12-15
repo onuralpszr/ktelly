@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "mediainfo.h"
@@ -131,8 +131,8 @@ MediaInfo MediaInfo::inspect(const QString &path)
         gst_discoverer_info_unref(found);
     g_object_unref(discoverer);
 
-    qCInfo(KTELLY_APP).noquote() << "file" << path << "container" << info.container << "video" << info.video << info.width << "x" << info.height << info.fps
-                                 << "fps audio" << info.audio.join(QLatin1Char(',')) << "length" << info.durationMs / 1000 << "s" << info.error;
+    qCInfo(TELLY_APP).noquote() << "file" << path << "container" << info.container << "video" << info.video << info.width << "x" << info.height << info.fps
+                                << "fps audio" << info.audio.join(QLatin1Char(',')) << "length" << info.durationMs / 1000 << "s" << info.error;
     return info;
 }
 

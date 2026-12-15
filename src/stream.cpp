@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "stream.h"
@@ -199,7 +199,7 @@ bool hardwareEncoderWorks(const QString &element)
     }
     if (pipeline)
         stopInBackground(pipeline);
-    qCInfo(KTELLY_STREAM) << element << (works ? "works" : "does not work on this computer, skipping it");
+    qCInfo(TELLY_STREAM) << element << (works ? "works" : "does not work on this computer, skipping it");
     known.insert(element, works);
     return works;
 }
@@ -228,7 +228,7 @@ Stream::Stream(const StreamOptions &options, QObject *parent)
     m_hlsIdle.setInterval(HLS_IDLE_MS);
     connect(&m_hlsIdle, &QTimer::timeout, this, [this] {
         m_hlsWatching = false;
-        qCInfo(KTELLY_STREAM) << "the player stopped fetching the video";
+        qCInfo(TELLY_STREAM) << "the player stopped fetching the video";
         Q_EMIT viewerClosed();
     });
 }
@@ -347,8 +347,8 @@ bool Stream::start(QString *error)
 {
     const auto &o = m_options;
 
-    // The chosen encoder first, then the rest as a fallback. KTELLY_ENCODER forces one, for testing.
-    const QString forced = qEnvironmentVariable("KTELLY_ENCODER");
+    // The chosen encoder first, then the rest as a fallback. TELLY_ENCODER forces one, for testing.
+    const QString forced = qEnvironmentVariable("TELLY_ENCODER");
     const QString first = forced.isEmpty() ? o.encoder : forced;
     m_candidates.clear();
     m_candidate = 0;
@@ -382,7 +382,7 @@ bool Stream::start(QString *error)
 
     // Use the fixed port when it is free, so a firewall rule for it works.
     if (!m_server.listen(QHostAddress::AnyIPv4, Ports::Stream)) {
-        qCWarning(KTELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
+        qCWarning(TELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
     }
     if (!m_server.isListening() && !m_server.listen(QHostAddress::AnyIPv4, 0)) {
         if (error)
@@ -395,7 +395,7 @@ bool Stream::start(QString *error)
     for (; m_candidate < m_candidates.size(); ++m_candidate) {
         if (launch(&lastError))
             break;
-        qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << lastError;
+        qCWarning(TELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << lastError;
         if (!m_encoderFailed)
             break; // the screen capture or something else failed, not the encoder
     }
@@ -455,9 +455,9 @@ bool Stream::launch(QString *error)
     const QString encoder = encoderPipeline(m_candidates.at(m_candidate), o.bitrate, o.fps, &format, &m_videoCodec);
     m_bitrate = o.bitrate;
     m_sinceSlowdown.start();
-    qCInfo(KTELLY_STREAM).noquote() << "video encoder:" << m_candidates.at(m_candidate) << "audio encoder:"
-                                    << (audioEncoder().isEmpty() ? QStringLiteral("none found, sharing without sound")
-                                                                 : audioEncoder().section(QLatin1Char(' '), 0, 0));
+    qCInfo(TELLY_STREAM).noquote() << "video encoder:" << m_candidates.at(m_candidate) << "audio encoder:"
+                                   << (audioEncoder().isEmpty() ? QStringLiteral("none found, sharing without sound")
+                                                                : audioEncoder().section(QLatin1Char(' '), 0, 0));
 
     QString sink;
     if (o.hls) {
@@ -500,7 +500,7 @@ bool Stream::launch(QString *error)
         else
             audioSrc = QStringLiteral("pulsesrc device=@DEFAULT_MONITOR@ do-timestamp=true buffer-time=40000 latency-time=10000");
         // With debug output on, log how loud the captured sound is, to tell silence from a problem.
-        const QString level = KTELLY_STREAM().isDebugEnabled() ? QStringLiteral("level interval=3000000000 ! ") : QString();
+        const QString level = TELLY_STREAM().isDebugEnabled() ? QStringLiteral("level interval=3000000000 ! ") : QString();
         desc += QStringLiteral("%1 ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! %4%2 ! aacparse ! queue ! %3 ")
                     .arg(audioSrc, audioEncoder(), audioPad, level);
     }
@@ -508,7 +508,7 @@ bool Stream::launch(QString *error)
     if (!o.file.isEmpty() && !o.subtitleFile.isEmpty() && o.fileHasVideo)
         desc += QStringLiteral("filesrc name=subtitles ! subparse ! overlay.subtitle_sink ");
 
-    qCDebug(KTELLY_STREAM).noquote() << "video pipeline:" << desc;
+    qCDebug(TELLY_STREAM).noquote() << "video pipeline:" << desc;
 
     GError *err = nullptr;
     m_pipeline = gst_parse_launch(desc.toUtf8().constData(), &err);
@@ -555,7 +555,7 @@ bool Stream::launch(QString *error)
     }
 
     // Log the size and format the screen capture sends, and every time it changes.
-    if (KTELLY_STREAM().isDebugEnabled()) {
+    if (TELLY_STREAM().isDebugEnabled()) {
         GstElement *source = gst_bin_get_by_name(GST_BIN(m_pipeline), "src");
         GstPad *pad = gst_element_get_static_pad(source, "src");
         gst_pad_add_probe(
@@ -567,7 +567,7 @@ bool Stream::launch(QString *error)
                     GstCaps *caps = nullptr;
                     gst_event_parse_caps(event, &caps);
                     gchar *text = gst_caps_to_string(caps);
-                    qCDebug(KTELLY_STREAM) << "picture from the source:" << text;
+                    qCDebug(TELLY_STREAM) << "picture from the source:" << text;
                     g_free(text);
                 }
                 return GST_PAD_PROBE_OK;
@@ -595,7 +595,7 @@ bool Stream::launch(QString *error)
                 m_encoderFailed = true;
             if (reason.isEmpty() && err)
                 reason = QString::fromUtf8(err->message);
-            qCWarning(KTELLY_STREAM) << "GStreamer error from" << GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)) << ":" << (err ? err->message : "");
+            qCWarning(TELLY_STREAM) << "GStreamer error from" << GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)) << ":" << (err ? err->message : "");
             if (err)
                 g_error_free(err);
             gst_message_unref(msg);
@@ -639,13 +639,13 @@ void Stream::onPipelineError(const QString &text, bool fromEncoder)
     // An encoder that fails before its first frame, like a hardware encoder without driver
     // support, makes way for the next one. Later errors end the share.
     if (m_pipeline && fromEncoder && !m_encoderWorks && m_candidate + 1 < m_candidates.size()) {
-        qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "failed before its first frame:" << text << "- trying the next encoder";
+        qCWarning(TELLY_STREAM) << m_candidates.at(m_candidate) << "failed before its first frame:" << text << "- trying the next encoder";
         teardown();
         QString error;
         for (++m_candidate; m_candidate < m_candidates.size(); ++m_candidate) {
             if (launch(&error))
                 return;
-            qCWarning(KTELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << error;
+            qCWarning(TELLY_STREAM) << m_candidates.at(m_candidate) << "did not start:" << error;
             if (!m_encoderFailed)
                 break;
         }
@@ -715,13 +715,13 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
             for (guint i = 0; channels && i < channels->n_values; ++i)
                 db << QString::number(g_value_get_double(g_value_array_get_nth(channels, i)), 'f', 1);
             G_GNUC_END_IGNORE_DEPRECATIONS
-            qCDebug(KTELLY_STREAM).noquote() << "sound level (dB, -700 or less is silence):" << db.join(QStringLiteral(" "));
+            qCDebug(TELLY_STREAM).noquote() << "sound level (dB, -700 or less is silence):" << db.join(QStringLiteral(" "));
         }
     } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_WARNING) {
         GError *err = nullptr;
         gchar *details = nullptr;
         gst_message_parse_warning(msg, &err, &details);
-        qCWarning(KTELLY_STREAM) << "GStreamer:" << (err ? err->message : "") << details;
+        qCWarning(TELLY_STREAM) << "GStreamer:" << (err ? err->message : "") << details;
         if (err)
             g_error_free(err);
         g_free(details);
@@ -731,7 +731,7 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
         gst_message_parse_error(msg, &err, &details);
         const QString text = err ? QString::fromUtf8(err->message) : QStringLiteral("unknown error");
         const bool fromEncoder = qstrcmp(GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)), "enc") == 0;
-        qCWarning(KTELLY_STREAM) << "GStreamer error from" << GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)) << ":" << text << details;
+        qCWarning(TELLY_STREAM) << "GStreamer error from" << GST_OBJECT_NAME(GST_MESSAGE_SRC(msg)) << ":" << text << details;
         if (err)
             g_error_free(err);
         g_free(details);
@@ -777,7 +777,7 @@ void Stream::onData(const QByteArray &data)
                 drop.append(v.socket);
                 continue;
             }
-            qCDebug(KTELLY_STREAM) << "viewer fell behind by" << v.pending.size() / 1024 << "KiB, skipping ahead to the newest picture";
+            qCDebug(TELLY_STREAM) << "viewer fell behind by" << v.pending.size() / 1024 << "KiB, skipping ahead to the newest picture";
             // The front may be the rest of a packet the socket already has half of.
             v.pending.truncate(v.pending.size() % TS_PACKET);
             v.ready = false;
@@ -788,7 +788,7 @@ void Stream::onData(const QByteArray &data)
         flush(v);
     }
     for (QTcpSocket *s : drop) {
-        qCInfo(KTELLY_STREAM) << "dropped a viewer that stopped reading";
+        qCInfo(TELLY_STREAM) << "dropped a viewer that stopped reading";
         dropViewer(s);
     }
 }
@@ -816,7 +816,7 @@ void Stream::setBitrate(int kbps)
     const bool inBits = m_candidates.value(m_candidate) == QLatin1String("openh264enc");
     g_object_set(enc, "bitrate", guint(inBits ? kbps * 1000 : kbps), nullptr);
     gst_object_unref(enc);
-    qCInfo(KTELLY_STREAM) << "video bitrate" << m_bitrate << "to" << kbps << "kbit/s";
+    qCInfo(TELLY_STREAM) << "video bitrate" << m_bitrate << "to" << kbps << "kbit/s";
     m_bitrate = kbps;
 }
 
@@ -862,7 +862,7 @@ void Stream::onRequest(QTcpSocket *socket)
             socket->setProperty("head", head);
         return;
     }
-    qCDebug(KTELLY_STREAM).noquote() << "request from" << socket->peerAddress().toString() << "\n" << head.trimmed();
+    qCDebug(TELLY_STREAM).noquote() << "request from" << socket->peerAddress().toString() << "\n" << head.trimmed();
     if (m_options.hls) {
         serveFile(socket, head);
         return;
@@ -896,7 +896,7 @@ void Stream::onRequest(QTcpSocket *socket)
             }
         }
     });
-    qCInfo(KTELLY_STREAM) << "viewer opened the stream:" << socket->peerAddress().toString();
+    qCInfo(TELLY_STREAM) << "viewer opened the stream:" << socket->peerAddress().toString();
     Q_EMIT viewerOpened(socket->peerAddress().toString());
 }
 
@@ -914,7 +914,7 @@ void Stream::dropViewer(QTcpSocket *socket)
     socket->abort();
     socket->deleteLater();
     if (wasViewer) {
-        qCInfo(KTELLY_STREAM) << "viewer closed the stream";
+        qCInfo(TELLY_STREAM) << "viewer closed the stream";
         Q_EMIT viewerClosed();
     }
 }
@@ -927,7 +927,7 @@ void Stream::checkPlaylist()
     // Two segments give the player something to start with and one to fetch next.
     if (playlist.readAll().count("#EXTINF") >= 2) {
         m_playlistCheck.stop();
-        qCDebug(KTELLY_STREAM) << "the HLS playlist is ready";
+        qCDebug(TELLY_STREAM) << "the HLS playlist is ready";
         Q_EMIT mediaReady();
     }
 }
@@ -960,7 +960,7 @@ void Stream::serveFile(QTcpSocket *socket, const QByteArray &head)
             m_hlsIdle.start();
             if (!m_hlsWatching) {
                 m_hlsWatching = true;
-                qCInfo(KTELLY_STREAM) << "viewer opened the stream:" << socket->peerAddress().toString();
+                qCInfo(TELLY_STREAM) << "viewer opened the stream:" << socket->peerAddress().toString();
                 Q_EMIT viewerOpened(socket->peerAddress().toString());
             }
         }

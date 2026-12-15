@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "fileserver.h"
@@ -59,7 +59,7 @@ bool FileServer::start(const QString &path, const QString &mime, const QByteArra
     m_path = QStringLiteral("/media") + (ext.isEmpty() ? QString() : QLatin1Char('.') + ext);
 
     if (!m_server.listen(QHostAddress::AnyIPv4, Ports::Stream)) {
-        qCWarning(KTELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
+        qCWarning(TELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
         if (!m_server.listen(QHostAddress::AnyIPv4, 0)) {
             if (error)
                 *error = m_server.errorString();
@@ -135,7 +135,7 @@ void FileServer::onRequest(QTcpSocket *socket)
         return;
     }
     socket->setProperty("head", QByteArray());
-    qCDebug(KTELLY_STREAM).noquote() << "request from" << socket->peerAddress().toString() << "\n" << head.trimmed();
+    qCDebug(TELLY_STREAM).noquote() << "request from" << socket->peerAddress().toString() << "\n" << head.trimmed();
 
     const QList<QByteArray> requestLine = head.left(head.indexOf('\r')).split(' ');
     const QByteArray method = requestLine.value(0);
@@ -203,15 +203,15 @@ void FileServer::onRequest(QTcpSocket *socket)
 
     auto *file = new QFile(m_file, socket);
     if (!file->open(QIODevice::ReadOnly) || !file->seek(first)) {
-        qCWarning(KTELLY_STREAM) << "could not read" << m_file << file->errorString();
+        qCWarning(TELLY_STREAM) << "could not read" << m_file << file->errorString();
         socket->abort();
         return;
     }
     m_transfers.insert(socket, {file, last - first + 1});
-    qCDebug(KTELLY_STREAM) << "sending bytes" << first << "to" << last << "of" << m_size << "to" << socket->peerAddress().toString();
+    qCDebug(TELLY_STREAM) << "sending bytes" << first << "to" << last << "of" << m_size << "to" << socket->peerAddress().toString();
     if (!m_seen) {
         m_seen = true;
-        qCInfo(KTELLY_STREAM) << "viewer opened the file:" << socket->peerAddress().toString();
+        qCInfo(TELLY_STREAM) << "viewer opened the file:" << socket->peerAddress().toString();
     }
     Q_EMIT viewerOpened(socket->peerAddress().toString());
     refill(socket);
@@ -225,7 +225,7 @@ void FileServer::refill(QTcpSocket *socket)
     while (it->left > 0 && socket->bytesToWrite() < AHEAD) {
         const QByteArray chunk = it->file->read(std::min(CHUNK, it->left));
         if (chunk.isEmpty()) {
-            qCWarning(KTELLY_STREAM) << "the file ended early or could not be read:" << it->file->errorString();
+            qCWarning(TELLY_STREAM) << "the file ended early or could not be read:" << it->file->errorString();
             socket->abort();
             return;
         }

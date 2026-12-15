@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: CC0-1.0
 name: Release
 
@@ -18,11 +18,11 @@ jobs:
       - name: Tag, CMake, spec and AppStream must agree
         run: |
           tag=${GITHUB_REF_NAME#v}
-          cmake=$(sed -n 's/^project(ktelly VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          spec=$(sed -n 's/^Version: *//p' packaging/rpm/ktelly.spec)
-          grep -q "<release version=\"$tag\"" src/io.github.ktelly.metainfo.xml || { echo "AppStream has no release $tag"; exit 1; }
+          cmake=$(sed -n 's/^project(telly VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          spec=$(sed -n 's/^Version: *//p' packaging/rpm/telly.spec)
+          grep -q "<release version=\"$tag\"" src/io.github.telly.metainfo.xml || { echo "AppStream has no release $tag"; exit 1; }
           [ "$tag" = "$cmake" ] || { echo "CMakeLists.txt says $cmake, tag says $tag"; exit 1; }
-          [ "$tag" = "$spec" ] || { echo "ktelly.spec says $spec, tag says $tag"; exit 1; }
+          [ "$tag" = "$spec" ] || { echo "telly.spec says $spec, tag says $tag"; exit 1; }
           echo "Version $tag everywhere"
 
   ci:
@@ -44,7 +44,7 @@ jobs:
         run: |
           version=${GITHUB_REF_NAME#v}
           mkdir dist
-          git archive --prefix="ktelly-$version/" -o "dist/ktelly-$version.tar.gz" "$GITHUB_REF_NAME"
+          git archive --prefix="telly-$version/" -o "dist/telly-$version.tar.gz" "$GITHUB_REF_NAME"
           # Debug info packages stay out of the release, they only matter to distributions.
           for f in artifacts/rpm-fedora/*.rpm; do
             case $f in *-debuginfo-*|*-debugsource-*) ;; *.src.rpm) cp "$f" dist/ ;; *) cp "$f" "dist/$(basename "${f%.rpm}").fedora.rpm" ;; esac
@@ -52,7 +52,7 @@ jobs:
           for f in artifacts/rpm-opensuse/*.rpm; do
             case $f in *-debuginfo-*|*-debugsource-*|*.src.rpm) ;; *) cp "$f" "dist/$(basename "${f%.rpm}").opensuse.rpm" ;; esac
           done
-          find artifacts -name '*.flatpak' -exec cp {} dist/ktelly.flatpak \;
+          find artifacts -name '*.flatpak' -exec cp {} dist/telly.flatpak \;
           (cd dist && sha256sum * > SHA256SUMS)
           ls -l dist
       - name: Create the GitHub release
@@ -60,7 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "Ktelly ${GITHUB_REF_NAME#v}" \
+            --title "Telly ${GITHUB_REF_NAME#v}" \
             --generate-notes \
             --verify-tag
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Telly contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<service>
+  <short>Telly</short>
+  <description>Lets TVs and other displays on your network play the screen Telly shares (TCP 47800) and lets Telly hear devices that answer its search (UDP 47801).</description>
+  <port protocol="tcp" port="47800"/>
+  <port protocol="udp" port="47801"/>
+</service>

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A pretend DLNA screen for tests.
 
-It answers like a TV on port 9197, and when Ktelly says Play it downloads the
+It answers like a TV on port 9197, and when Telly says Play it downloads the
 stream for a few seconds into a file, so the result can be checked with ffprobe.
 Usage: fake-renderer.py OUTPUT.ts [SECONDS]
 With FAKE_REFUSE_FILES=1 it turns down anything but the live stream, like a TV that
@@ -25,7 +25,7 @@ SECONDS = float(sys.argv[2]) if len(sys.argv) > 2 else 6
 DESCRIPTION = """<?xml version="1.0"?>
 <root xmlns="urn:schemas-upnp-org:device-1-0"><device>
 <deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType>
-<friendlyName>Test Screen</friendlyName><manufacturer>Ktelly</manufacturer><modelName>Fake TV</modelName>
+<friendlyName>Test Screen</friendlyName><manufacturer>Telly</manufacturer><modelName>Fake TV</modelName>
 <serviceList><service>
 <serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType>
 <controlURL>/upnp/control/AVTransport1</controlURL>

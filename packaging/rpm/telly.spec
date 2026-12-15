@@ -1,14 +1,14 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # One spec for Fedora, COPR and openSUSE (OBS).
 
-Name:           ktelly
+Name:           telly
 Version:        0.3.4
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
-URL:            https://github.com/onuralpszr/ktelly
+URL:            https://github.com/onuralpszr/telly
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  cmake >= 3.22
@@ -40,7 +40,12 @@ BuildRequires:  extra-cmake-modules
 BuildRequires:  libappstream-glib
 %endif
 
+# Telly used to be called Ktelly.
+Obsoletes:      ktelly < 0.4.0
+Provides:       ktelly = %{version}-%{release}
+
 # Runtime pieces: the window, screen capture and the video pipeline
+
 %if 0%{?suse_version}
 Requires:       kf6-kirigami-imports
 Requires:       qt6-declarative-imports
@@ -69,7 +74,7 @@ Recommends:     plasma-workspace
 %endif
 
 %description
-Ktelly finds TVs and other displays on your home network and shows your
+Telly finds TVs and other displays on your home network and shows your
 screen or a single window on them. Pick a device first, then choose what to
 share. You can also share straight from the tray icon.
 
@@ -89,43 +94,43 @@ grep -q README %{name}.lang || echo "%%doc README.md" >> %{name}.lang
 
 %check
 %ctest
-desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.ktelly.desktop
-appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.ktelly.metainfo.xml
+desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.telly.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.telly.metainfo.xml
 
 %files -f %{name}.lang
 %license LICENSES/GPL-3.0-or-later.txt
-%{_bindir}/ktelly
-%{_mandir}/man1/ktelly.1*
-%{_datadir}/applications/io.github.ktelly.desktop
-%{_datadir}/metainfo/io.github.ktelly.metainfo.xml
-%{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
-%{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly-symbolic.svg
-%{_datadir}/dbus-1/services/io.github.ktelly.service
+%{_bindir}/telly
+%{_mandir}/man1/telly.1*
+%{_datadir}/applications/io.github.telly.desktop
+%{_datadir}/metainfo/io.github.telly.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/io.github.telly.svg
+%{_datadir}/icons/hicolor/scalable/apps/io.github.telly-symbolic.svg
+%{_datadir}/dbus-1/services/io.github.telly.service
 %if 0%{?suse_version}
 %dir %{_prefix}/lib/firewalld
 %dir %{_prefix}/lib/firewalld/services
 %endif
-%{_prefix}/lib/firewalld/services/ktelly.xml
-%{_datadir}/plasma/plasmoids/io.github.ktelly.applet/
+%{_prefix}/lib/firewalld/services/telly.xml
+%{_datadir}/plasma/plasmoids/io.github.telly.applet/
 
 %changelog
-* Tue Dec 15 2026 Ktelly contributors - 0.3.4-1
+* Tue Dec 15 2026 Telly contributors - 0.3.4-1
 - Play video and music files on a TV with subtitles, and much less delay on Samsung and other DLNA TVs.
 
-* Tue Dec 15 2026 Ktelly contributors - 0.3.3-1
+* Tue Dec 15 2026 Telly contributors - 0.3.3-1
 - Screen sharing works again (broken in 0.3.1 and 0.3.2), no more freezing when the video cannot start, faster updates when the screen stops changing, TVs show the computer's name, and a log file for each TV
 
-* Tue Dec 15 2026 Ktelly contributors - 0.3.2-1
+* Tue Dec 15 2026 Telly contributors - 0.3.2-1
 - Graphics card encoding for NVIDIA, AMD and Intel, a settings page for the encoder, smoothness and quality, a debug log switch with a button to open its folder, and faster sound and picture
 
-* Tue Dec 15 2026 Ktelly contributors - 0.3.1-1
+* Tue Dec 15 2026 Telly contributors - 0.3.1-1
 - Sound on Chromecast, shorter delay, no more stretched picture, Cast connection retries and a tray icon right after installing
 
-* Tue Dec 15 2026 Ktelly contributors - 0.3.0-1
+* Tue Dec 15 2026 Telly contributors - 0.3.0-1
 - Google Cast support: share to Chromecast, Google TV and TVs with Cast built in
 
-* Tue Dec 15 2026 Ktelly contributors - 0.2.0-1
+* Tue Dec 15 2026 Telly contributors - 0.2.0-1
 - Debug mode with a log file, better support for LG TVs, fixed ports with a firewalld service, unit tests and translation templates
 
-* Tue Dec 15 2026 Ktelly contributors - 0.1.0-1
+* Tue Dec 15 2026 Telly contributors - 0.1.0-1
 - First release

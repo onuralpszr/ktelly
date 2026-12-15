@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 pragma ComponentBehavior: Bound
@@ -71,7 +71,7 @@ PlasmaExtras.Representation {
             PlasmaComponents3.ToolButton {
                 icon.name: "configure"
                 display: PlasmaComponents3.AbstractButton.IconOnly
-                text: i18n("Open Ktelly")
+                text: i18n("Open Telly")
                 onClicked: full.plasmoidItem.call("Show")
                 PlasmaComponents3.ToolTip.text: text
                 PlasmaComponents3.ToolTip.visible: hovered
@@ -162,14 +162,14 @@ PlasmaExtras.Representation {
                     sourceComponent: PlasmaExtras.PlaceholderMessage {
                         iconName: !full.plasmoidItem.reachable ? "dialog-warning"
                             : full.info.searching ? "network-wireless-acquiring" : "video-display"
-                        text: !full.plasmoidItem.reachable ? i18n("Ktelly is not running")
+                        text: !full.plasmoidItem.reachable ? i18n("Telly is not running")
                             : full.info.searching ? i18n("Looking for displays…") : i18n("No displays found")
                         explanation: !full.plasmoidItem.reachable ? ""
                             : full.info.searching ? i18n("TVs and other displays on your network show up here.")
                             : i18n("Make sure the TV is on and on the same network, or add it by its address.")
                         helpfulAction: QQC2.Action {
                             enabled: !full.info.searching
-                            text: full.plasmoidItem.reachable ? i18n("Search Again") : i18n("Start Ktelly")
+                            text: full.plasmoidItem.reachable ? i18n("Search Again") : i18n("Start Telly")
                             icon.name: full.plasmoidItem.reachable ? "view-refresh" : "media-playback-start"
                             onTriggered: full.plasmoidItem.reachable ? full.plasmoidItem.call("Search") : full.plasmoidItem.refresh()
                         }

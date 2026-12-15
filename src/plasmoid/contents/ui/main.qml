@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 pragma ComponentBehavior: Bound
@@ -12,7 +12,7 @@ import org.kde.plasma.workspace.dbus as DBus
 PlasmoidItem {
     id: root
 
-    // What the Ktelly app reports over D-Bus, see State() in src/dbusapi.h.
+    // What the Telly app reports over D-Bus, see State() in src/dbusapi.h.
     property var info: ({
         state: "idle",
         message: "",
@@ -35,9 +35,9 @@ PlasmoidItem {
 
     function call(member, args, onReply) {
         DBus.SessionBus.asyncCall({
-            service: "io.github.ktelly",
-            path: "/Ktelly",
-            iface: "io.github.ktelly.Ktelly",
+            service: "io.github.telly",
+            path: "/Telly",
+            iface: "io.github.telly.Telly",
             member: member,
             arguments: args ?? []
         }, reply => {
@@ -47,7 +47,7 @@ PlasmoidItem {
             }
         }, error => {
             root.reachable = false;
-            console.warn("Ktelly:", member, error.message ?? error);
+            console.warn("Telly:", member, error.message ?? error);
         });
     }
 
@@ -57,16 +57,16 @@ PlasmoidItem {
             try {
                 root.info = JSON.parse(text);
             } catch (e) {
-                console.warn("Ktelly: could not read the state", e);
+                console.warn("Telly: could not read the state", e);
             }
         });
     }
 
-    Plasmoid.icon: inPanel ? "io.github.ktelly-symbolic" : "io.github.ktelly"
+    Plasmoid.icon: inPanel ? "io.github.telly-symbolic" : "io.github.telly"
     // Always shown, so sharing is one click away.
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
-    Plasmoid.title: i18n("Ktelly")
-    toolTipMainText: i18n("Ktelly")
+    Plasmoid.title: i18n("Telly")
+    toolTipMainText: i18n("Telly")
     toolTipSubText: sharing || busy ? info.message : i18n("Share your screen to a TV or another display")
 
     compactRepresentation: CompactRepresentation {
@@ -78,12 +78,12 @@ PlasmoidItem {
         Plasmoid.backgroundHints: root.inPanel ? PlasmaCore.Types.NoBackground : PlasmaCore.Types.DefaultBackground
     }
 
-    // Ktelly says Changed() whenever something in its state moves.
+    // Telly says Changed() whenever something in its state moves.
     DBus.SignalWatcher {
         busType: DBus.BusType.Session
-        service: "io.github.ktelly"
-        path: "/Ktelly"
-        iface: "io.github.ktelly.Ktelly"
+        service: "io.github.telly"
+        path: "/Telly"
+        iface: "io.github.telly.Telly"
 
         // The watcher calls dbus<SignalName> for each signal.
         function dbusChanged() {
@@ -93,7 +93,7 @@ PlasmoidItem {
 
     DBus.DBusServiceWatcher {
         busType: DBus.BusType.Session
-        watchedService: "io.github.ktelly"
+        watchedService: "io.github.telly"
         onRegisteredChanged: root.refresh()
     }
 
@@ -105,12 +105,12 @@ PlasmoidItem {
 
     PlasmaCore.Action {
         id: openAction
-        text: i18n("Open Ktelly")
-        icon.name: "io.github.ktelly"
+        text: i18n("Open Telly")
+        icon.name: "io.github.telly"
         onTriggered: root.call("Show")
     }
 
-    // Asking for the state also starts Ktelly in the background through D-Bus activation.
+    // Asking for the state also starts Telly in the background through D-Bus activation.
     Component.onCompleted: {
         Plasmoid.contextualActions = [openAction];
         refresh();

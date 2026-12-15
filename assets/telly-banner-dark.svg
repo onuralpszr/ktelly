@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="124" viewBox="0 0 560 124">
-  <!-- SPDX-FileCopyrightText: 2026 Ktelly contributors -->
+  <!-- SPDX-FileCopyrightText: 2026 Telly contributors -->
   <!-- SPDX-License-Identifier: CC0-1.0 -->
   <defs>
     <radialGradient id="iconShadow" cx="50%" cy="50%" r="50%">
@@ -58,7 +58,7 @@
     </clipPath>
   </defs>
 
-  <!-- Ktelly Icon -->
+  <!-- Telly Icon -->
   <g transform="translate(14, 7) scale(0.86)">
     <ellipse cx="64" cy="115" rx="40" ry="5" fill="url(#iconShadow)"/>
     <path d="M53 93 L75 93 L78 107 L50 107 Z" fill="url(#standNeck)"/>
@@ -112,7 +112,7 @@
 
   <!-- Clean wordmark and subtitle -->
   <g transform="translate(142, 0)">
-    <text x="0" y="64" font-family="'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="700" letter-spacing="-0.8" fill="#f0f6fc">Ktelly</text>
+    <text x="0" y="64" font-family="'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="700" letter-spacing="-0.8" fill="#f0f6fc">Telly</text>
     <text x="1" y="92" font-family="'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="400" fill="#8b949e">Share your screen to a TV or display from KDE Plasma</text>
   </g>
 </svg>

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: CC0-1.0
 name: CI
 
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install build dependencies
         run: |
-          dnf -y builddep packaging/rpm/ktelly.spec
+          dnf -y builddep packaging/rpm/telly.spec
           dnf -y install --enablerepo=fedora-cisco-openh264 \
             clang-tools-extra appstream desktop-file-utils python3 openssl ffmpeg-free \
             gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-openh264
@@ -56,12 +56,12 @@ jobs:
           scripts/update-translations.sh --check
       - name: Check AppStream and desktop files
         run: |
-          appstreamcli validate --no-net src/io.github.ktelly.metainfo.xml
-          desktop-file-validate src/io.github.ktelly.desktop
+          appstreamcli validate --no-net src/io.github.telly.metainfo.xml
+          desktop-file-validate src/io.github.telly.desktop
       - name: Share a test picture to a pretend TV
         env:
           QT_QPA_PLATFORM: offscreen
-        run: tests/smoke-test.sh build/bin/ktelly
+        run: tests/smoke-test.sh build/bin/telly
 
   rpm:
     name: RPM on ${{ matrix.name }}
@@ -87,23 +87,23 @@ jobs:
       - name: Install build dependencies
         run: |
           if command -v dnf >/dev/null; then
-            dnf -y builddep packaging/rpm/ktelly.spec
+            dnf -y builddep packaging/rpm/telly.spec
           else
-            rpmspec -q --buildrequires packaging/rpm/ktelly.spec | xargs -d '\n' zypper -n install
+            rpmspec -q --buildrequires packaging/rpm/telly.spec | xargs -d '\n' zypper -n install
           fi
       - name: Build the RPM
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          version=$(rpmspec -q --srpm --qf '%{version}' packaging/rpm/ktelly.spec)
+          version=$(rpmspec -q --srpm --qf '%{version}' packaging/rpm/telly.spec)
           mkdir -p ~/rpmbuild/SOURCES
-          git archive --prefix="ktelly-$version/" -o ~/rpmbuild/SOURCES/ktelly-$version.tar.gz HEAD
-          rpmbuild --define "_topdir $HOME/rpmbuild" -ba packaging/rpm/ktelly.spec
+          git archive --prefix="telly-$version/" -o ~/rpmbuild/SOURCES/telly-$version.tar.gz HEAD
+          rpmbuild --define "_topdir $HOME/rpmbuild" -ba packaging/rpm/telly.spec
       - name: rpmlint
-        run: rpmlint packaging/rpm/ktelly.spec ~/rpmbuild/RPMS/*/ktelly-*.rpm ~/rpmbuild/SRPMS/*.rpm
+        run: rpmlint packaging/rpm/telly.spec ~/rpmbuild/RPMS/*/telly-*.rpm ~/rpmbuild/SRPMS/*.rpm
       - name: Collect packages
         run: |
           mkdir -p dist
-          cp ~/rpmbuild/RPMS/*/ktelly-*.rpm ~/rpmbuild/SRPMS/*.rpm dist/
+          cp ~/rpmbuild/RPMS/*/telly-*.rpm ~/rpmbuild/SRPMS/*.rpm dist/
       - uses: actions/upload-artifact@v7
         with:
           name: rpm-${{ matrix.name == 'Fedora' && 'fedora' || 'opensuse' }}
@@ -119,6 +119,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: ktelly.flatpak
-          manifest-path: packaging/flatpak/io.github.ktelly.yml
+          bundle: telly.flatpak
+          manifest-path: packaging/flatpak/io.github.telly.yml
           cache-key: flatpak-builder-${{ github.sha }}

@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 Ktelly contributors
+SPDX-FileCopyrightText: 2026 Telly contributors
 SPDX-License-Identifier: CC0-1.0
 -->
 
@@ -20,14 +20,14 @@ Pushing the tag starts the Release workflow. It checks that all versions match t
 
 ## COPR setup (one time)
 
-1. Sign in at [copr.fedorainfracloud.org](https://copr.fedorainfracloud.org) and create a project named `ktelly`. Pick the Fedora releases and architectures you want.
+1. Sign in at [copr.fedorainfracloud.org](https://copr.fedorainfracloud.org) and create a project named `telly`. Pick the Fedora releases and architectures you want.
 2. In the project, open Packages, then New package, and choose SCM.
-   * Package name: `ktelly`
-   * Clone URL: `https://github.com/onuralpszr/ktelly.git`
+   * Package name: `telly`
+   * Clone URL: `https://github.com/onuralpszr/telly.git`
    * Committish: `main`
-   * Spec file: `packaging/rpm/ktelly.spec`
+   * Spec file: `packaging/rpm/telly.spec`
    * Build SRPM with: `make_srpm`
-3. Open Settings, then Integrations, and copy the custom webhook URL. It ends with `/ktelly/`.
+3. Open Settings, then Integrations, and copy the custom webhook URL. It ends with `/telly/`.
 4. On GitHub, add it as a repository secret named `COPR_WEBHOOK_URL`.
 
 ## openSUSE Build Service setup (one time)
@@ -38,16 +38,16 @@ Pushing the tag starts the Release workflow. It checks that all versions match t
    ```bash
    osc checkout home:<your user>
    cd home:<your user>
-   osc mkpac ktelly
-   cp ~/Github/ktelly/packaging/obs/_service ktelly/
-   cd ktelly
+   osc mkpac telly
+   cp ~/Github/telly/packaging/obs/_service telly/
+   cd telly
    osc add _service
-   osc commit -m "Add ktelly"
+   osc commit -m "Add telly"
    ```
 
 3. In the web page of the project, open Repositories and add openSUSE Tumbleweed (and Leap or Slowroll if you like).
 4. Create a token that can only refresh this package, and add the string it prints as a GitHub secret named `OBS_TOKEN`:
 
    ```bash
-   osc token --create --operation runservice home:<your user> ktelly
+   osc token --create --operation runservice home:<your user> telly
    ```

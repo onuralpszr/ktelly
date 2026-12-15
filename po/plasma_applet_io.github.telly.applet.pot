@@ -1,13 +1,13 @@
 # SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR Ktelly contributors
-# This file is distributed under the same license as the ktelly package.
+# Copyright (C) YEAR Telly contributors
+# This file is distributed under the same license as the telly package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ktelly\n"
-"Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
+"Project-Id-Version: telly\n"
+"Report-Msgid-Bugs-To: https://github.com/onuralpszr/telly/issues\n"
 "POT-Creation-Date: 2026-12-15 03:24+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -63,7 +63,7 @@ msgstr ""
 
 #: src/plasmoid/contents/ui/FullRepresentation.qml:74
 #: src/plasmoid/contents/ui/main.qml:108
-msgid "Open Ktelly"
+msgid "Open Telly"
 msgstr ""
 
 #: src/plasmoid/contents/ui/FullRepresentation.qml:104
@@ -79,7 +79,7 @@ msgid "Looking for more displays…"
 msgstr ""
 
 #: src/plasmoid/contents/ui/FullRepresentation.qml:165
-msgid "Ktelly is not running"
+msgid "Telly is not running"
 msgstr ""
 
 #: src/plasmoid/contents/ui/FullRepresentation.qml:166
@@ -103,11 +103,11 @@ msgid "Search Again"
 msgstr ""
 
 #: src/plasmoid/contents/ui/FullRepresentation.qml:172
-msgid "Start Ktelly"
+msgid "Start Telly"
 msgstr ""
 
 #: src/plasmoid/contents/ui/main.qml:68 src/plasmoid/contents/ui/main.qml:69
-msgid "Ktelly"
+msgid "Telly"
 msgstr ""
 
 #: src/plasmoid/contents/ui/main.qml:70

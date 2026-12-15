@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "castplayer.h"
@@ -12,7 +12,7 @@
 namespace
 {
 
-const QString Sender = QStringLiteral("sender-ktelly");
+const QString Sender = QStringLiteral("sender-telly");
 const QString Receiver = QStringLiteral("receiver-0");
 
 // Opening the player and filling its buffer takes a while on older Chromecasts.
@@ -36,14 +36,14 @@ CastPlayer::CastPlayer(const QString &address, quint16 port, QObject *parent)
     connect(&m_socket, &QSslSocket::encrypted, this, [this] {
         m_connectTimer.stop();
         m_connected = true;
-        qCDebug(KTELLY_RENDERER) << "connected to the Cast device at" << m_address;
+        qCDebug(TELLY_RENDERER) << "connected to the Cast device at" << m_address;
         send(Receiver, Cast::ConnectionNamespace, {{QStringLiteral("type"), QStringLiteral("CONNECT")}});
         send(Receiver, Cast::ReceiverNamespace, {{QStringLiteral("type"), QStringLiteral("LAUNCH")}, {QStringLiteral("appId"), Cast::MediaReceiverApp}});
         m_heartbeat.start();
     });
     connect(&m_socket, &QSslSocket::readyRead, this, &CastPlayer::onReadyRead);
     connect(&m_socket, &QSslSocket::errorOccurred, this, [this] {
-        qCDebug(KTELLY_RENDERER) << "Cast connection:" << m_socket.errorString();
+        qCDebug(TELLY_RENDERER) << "Cast connection:" << m_socket.errorString();
         if (!m_connected && !m_stopping && m_attempt < CONNECT_ATTEMPTS) {
             m_connectTimer.stop();
             QTimer::singleShot(1000, this, &CastPlayer::connectToDevice);
@@ -59,7 +59,7 @@ CastPlayer::CastPlayer(const QString &address, quint16 port, QObject *parent)
     m_connectTimer.setSingleShot(true);
     m_connectTimer.setInterval(CONNECT_TIMEOUT_MS);
     connect(&m_connectTimer, &QTimer::timeout, this, [this] {
-        qCDebug(KTELLY_RENDERER) << "connecting to the Cast device took too long, attempt" << m_attempt;
+        qCDebug(TELLY_RENDERER) << "connecting to the Cast device took too long, attempt" << m_attempt;
         m_socket.abort();
         if (m_attempt < CONNECT_ATTEMPTS)
             connectToDevice();
@@ -139,7 +139,7 @@ void CastPlayer::send(const QString &destination, const QString &nameSpace, QJso
         payload.insert(QStringLiteral("requestId"), ++m_requestId);
     const QString json = QString::fromUtf8(QJsonDocument(payload).toJson(QJsonDocument::Compact));
     if (nameSpace != Cast::HeartbeatNamespace)
-        qCDebug(KTELLY_RENDERER).noquote() << "Cast send to" << destination << nameSpace << json;
+        qCDebug(TELLY_RENDERER).noquote() << "Cast send to" << destination << nameSpace << json;
     m_socket.write(Cast::encode({Sender, destination, nameSpace, json}));
 }
 
@@ -150,7 +150,7 @@ void CastPlayer::onReadyRead()
     while (auto message = Cast::takeMessage(m_buffer, &error))
         handle(*message);
     if (error) {
-        qCWarning(KTELLY_RENDERER) << "the Cast device sent something Ktelly cannot read";
+        qCWarning(TELLY_RENDERER) << "the Cast device sent something Telly cannot read";
         m_socket.abort();
     }
 }
@@ -165,7 +165,7 @@ void CastPlayer::handle(const Cast::Message &message)
             send(message.source, Cast::HeartbeatNamespace, {{QStringLiteral("type"), QStringLiteral("PONG")}});
         return;
     }
-    qCDebug(KTELLY_RENDERER).noquote() << "Cast answer from" << message.source << message.nameSpace << message.payload;
+    qCDebug(TELLY_RENDERER).noquote() << "Cast answer from" << message.source << message.nameSpace << message.payload;
 
     if (message.nameSpace == Cast::ReceiverNamespace) {
         if (type == QLatin1String("RECEIVER_STATUS"))

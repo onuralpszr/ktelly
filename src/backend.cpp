@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "backend.h"
@@ -28,10 +28,10 @@ constexpr int SEARCH_SECONDS = 20;
 // The screen may close and reopen the stream while it starts, so wait before calling it gone.
 constexpr int GONE_AFTER_MS = 8000;
 
-// ~/.config/ktellyrc
+// ~/.config/tellyrc
 KConfigGroup group(const QString &name)
 {
-    return KSharedConfig::openConfig(QStringLiteral("ktellyrc"))->group(name);
+    return KSharedConfig::openConfig(QStringLiteral("tellyrc"))->group(name);
 }
 
 QString hostOf(const QString &text)
@@ -217,7 +217,7 @@ void Backend::setDebugLog(bool on)
         DebugLog::forwardGStreamer();
         Q_EMIT debugLogStarted(path);
     } else {
-        qCInfo(KTELLY_APP) << "debug log turned off";
+        qCInfo(TELLY_APP) << "debug log turned off";
         DebugLog::stop();
     }
     Q_EMIT debugLogChanged();
@@ -260,7 +260,7 @@ void Backend::save() const
 void Backend::setState(State state, const QString &message, bool warning)
 {
     if (state != m_state)
-        qCDebug(KTELLY_APP) << "state" << state << message;
+        qCDebug(TELLY_APP) << "state" << state << message;
     m_state = state;
     m_message = message;
     m_warning = warning;
@@ -334,7 +334,7 @@ void Backend::cast(int index)
         return;
     m_current = m_devices[index];
     DebugLog::setDevice(m_current.name, m_current.address);
-    qCInfo(KTELLY_APP).noquote() << "sharing to" << m_current.name << m_current.model << m_current.location;
+    qCInfo(TELLY_APP).noquote() << "sharing to" << m_current.name << m_current.model << m_current.location;
 
     if (m_testPattern) {
         startStream(-1, 0);
@@ -376,7 +376,7 @@ void Backend::startStream(int fd, uint node)
     // kbit/s at 30 frames a second; 60 needs about half as much again for the same picture.
     const int kbps[] = {4000, 8000, 14000};
     options.bitrate = kbps[quality()] * (options.fps > 30 ? 3 : 2) / 2;
-    launchStream(options, QStringLiteral("Ktelly"));
+    launchStream(options, QStringLiteral("Telly"));
 }
 
 Player *Backend::makePlayer()
@@ -424,7 +424,7 @@ void Backend::launchStream(const StreamOptions &options, const QString &title)
         return;
     }
     const QString url = QStringLiteral("http://%1:%2%3").arg(local).arg(m_stream->port()).arg(m_stream->path());
-    qCInfo(KTELLY_APP) << "streaming at" << url;
+    qCInfo(TELLY_APP) << "streaming at" << url;
 
     m_player = makePlayer();
     if (auto *cast = qobject_cast<CastPlayer *>(m_player.data())) {
@@ -439,7 +439,7 @@ void Backend::launchStream(const StreamOptions &options, const QString &title)
     });
     connect(m_player, &Player::done, this, [this](bool ok, const QString &error) {
         if (!ok && m_stream && m_stream->viewerCount() > 0) {
-            qCWarning(KTELLY_RENDERER) << "the screen is playing even though Play failed:" << error;
+            qCWarning(TELLY_RENDERER) << "the screen is playing even though Play failed:" << error;
             return;
         }
         if (!ok) {
@@ -483,7 +483,7 @@ void Backend::playFile(int index, const QUrl &file, const QUrl &subtitles, bool 
         return;
     const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
     if (!QFileInfo(path).isFile()) {
-        setState(State::Idle, i18n("%1 is not a file Ktelly can open", path), true);
+        setState(State::Idle, i18n("%1 is not a file Telly can open", path), true);
         return;
     }
     m_current = m_devices[index];
@@ -497,8 +497,8 @@ void Backend::playFile(int index, const QUrl &file, const QUrl &subtitles, bool 
     m_duration = 0;
     m_paused = false;
     Q_EMIT progressChanged();
-    qCInfo(KTELLY_APP).noquote() << "playing" << path << "with subtitles" << (m_subtitlePath.isEmpty() ? QStringLiteral("none") : m_subtitlePath) << "on"
-                                 << m_current.name << m_current.model << m_current.location;
+    qCInfo(TELLY_APP).noquote() << "playing" << path << "with subtitles" << (m_subtitlePath.isEmpty() ? QStringLiteral("none") : m_subtitlePath) << "on"
+                                << m_current.name << m_current.model << m_current.location;
     setState(State::Connecting, i18n("Opening %1...", mediaTitle()));
 
     // Looking into the file can take a moment, so it happens on a thread of its own.
@@ -524,10 +524,10 @@ void Backend::onFileInspected(const MediaInfo &info)
     m_duration = info.durationMs;
     Q_EMIT progressChanged();
     QString why = info.whyConvert(m_current.isCast());
-    if (why.isEmpty() && qEnvironmentVariableIntValue("KTELLY_CONVERT") == 1)
-        why = QStringLiteral("KTELLY_CONVERT=1");
+    if (why.isEmpty() && qEnvironmentVariableIntValue("TELLY_CONVERT") == 1)
+        why = QStringLiteral("TELLY_CONVERT=1");
     if (!why.isEmpty())
-        qCInfo(KTELLY_APP).noquote() << "converting the file for" << m_current.name << "because of" << why;
+        qCInfo(TELLY_APP).noquote() << "converting the file for" << m_current.name << "because of" << why;
     startFile(!why.isEmpty());
 }
 
@@ -542,7 +542,7 @@ void Backend::startFile(bool convert)
         QString error;
         const QString text = Subtitles::read(m_subtitlePath, &error);
         if (text.isEmpty())
-            qCWarning(KTELLY_APP).noquote() << "playing without subtitles:" << error;
+            qCWarning(TELLY_APP).noquote() << "playing without subtitles:" << error;
         else
             srt = Subtitles::toSrt(text);
     }
@@ -607,7 +607,7 @@ void Backend::startFile(bool convert)
         media.vttUrl = base + m_files->subtitlePath(true);
         media.subtitleLanguage = Subtitles::languageOf(m_subtitlePath);
     }
-    qCInfo(KTELLY_APP) << "serving the file at" << media.url;
+    qCInfo(TELLY_APP) << "serving the file at" << media.url;
 
     m_player = makePlayer();
     if (auto *renderer = qobject_cast<Renderer *>(m_player.data()))
@@ -626,7 +626,7 @@ void Backend::startFile(bool convert)
     connect(m_player, &Player::done, this, [this](bool ok, const QString &error) {
         if (!ok) {
             // The screen does not take the file as it is. Converting it works on any screen.
-            qCWarning(KTELLY_APP).noquote() << m_current.name << "did not play the file as it is:" << error << "- converting it";
+            qCWarning(TELLY_APP).noquote() << m_current.name << "did not play the file as it is:" << error << "- converting it";
             if (m_player)
                 m_player->stop();
             cleanup(true);
@@ -642,7 +642,7 @@ void Backend::startFile(bool convert)
 void Backend::finishFile(bool completed)
 {
     const QString message = completed ? i18n("Finished playing %1", mediaTitle()) : i18n("%1 stopped playing %2", m_current.name, mediaTitle());
-    qCInfo(KTELLY_APP).noquote() << message;
+    qCInfo(TELLY_APP).noquote() << message;
     if (m_player)
         m_player->stop();
     cleanup();
@@ -669,12 +669,12 @@ void Backend::seek(qint64 positionMs)
 
 void Backend::fail(const QString &message)
 {
-    qCWarning(KTELLY_APP).noquote() << message;
+    qCWarning(TELLY_APP).noquote() << message;
     if (m_player)
         m_player->stop();
     cleanup();
     setState(State::Idle, message, true);
-    Q_EMIT notify(i18n("Ktelly"), message);
+    Q_EMIT notify(i18n("Telly"), message);
 }
 
 void Backend::stop()

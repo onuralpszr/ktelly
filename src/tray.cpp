@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "tray.h"
@@ -14,13 +14,13 @@
 Tray::Tray(Backend *backend, std::function<void()> showWindow, QObject *parent)
     : QObject(parent)
     , m_backend(backend)
-    , m_item(new KStatusNotifierItem(QStringLiteral("ktelly"), this))
+    , m_item(new KStatusNotifierItem(QStringLiteral("telly"), this))
     , m_menu(new QMenu)
     , m_showWindow(std::move(showWindow))
 {
     m_item->setCategory(KStatusNotifierItem::ApplicationStatus);
     m_item->setStatus(KStatusNotifierItem::Active);
-    m_item->setTitle(i18n("Ktelly"));
+    m_item->setTitle(i18n("Telly"));
     m_item->setStandardActionsEnabled(false);
     m_item->setContextMenu(m_menu);
 
@@ -45,16 +45,14 @@ void Tray::updateIcon()
 {
     const bool casting = m_backend->sharing();
     // The installed icon follows the panel colors; the built in copy is for running from the build folder.
-    const QString trayIcon = QStringLiteral("io.github.ktelly-symbolic");
+    const QString trayIcon = QStringLiteral("io.github.telly-symbolic");
     if (QIcon::hasThemeIcon(trayIcon)) {
         m_item->setIconByName(trayIcon);
     } else {
-        m_item->setIconByPixmap(QIcon(QStringLiteral(":/qt/qml/io/github/ktelly/icons/io.github.ktelly-symbolic.svg")));
+        m_item->setIconByPixmap(QIcon(QStringLiteral(":/qt/qml/io/github/telly/icons/io.github.telly-symbolic.svg")));
     }
     m_item->setOverlayIconByName(casting ? QStringLiteral("media-playback-start") : QString());
-    m_item->setToolTip(QStringLiteral("io.github.ktelly"),
-                       i18n("Ktelly"),
-                       casting ? m_backend->message() : i18n("Share your screen to a TV or another display"));
+    m_item->setToolTip(QStringLiteral("io.github.telly"), i18n("Telly"), casting ? m_backend->message() : i18n("Share your screen to a TV or another display"));
 }
 
 void Tray::rebuild()
@@ -110,7 +108,7 @@ void Tray::rebuild()
     }
 
     m_menu->addSeparator();
-    m_menu->addAction(QIcon::fromTheme(QStringLiteral("window")), i18n("Open Ktelly"), this, [this] {
+    m_menu->addAction(QIcon::fromTheme(QStringLiteral("window")), i18n("Open Telly"), this, [this] {
         m_showWindow();
     });
     m_menu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")), i18n("Quit"), qApp, [this] {

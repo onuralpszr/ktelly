@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A pretend Google Cast device for tests.
 
@@ -145,7 +145,7 @@ def serve(conn):
 
     def send(source, namespace, payload):
         with lock:
-            conn.sendall(encode(source, "sender-ktelly", namespace, payload))
+            conn.sendall(encode(source, "sender-telly", namespace, payload))
 
     while True:
         try:

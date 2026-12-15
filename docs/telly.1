@@ -1,23 +1,23 @@
-.\" SPDX-FileCopyrightText: 2026 Ktelly contributors
+.\" SPDX-FileCopyrightText: 2026 Telly contributors
 .\" SPDX-License-Identifier: GPL-3.0-or-later
-.TH KTELLY 1 "December 2026" "Ktelly" "User Commands"
+.TH TELLY 1 "December 2026" "Telly" "User Commands"
 .SH NAME
-ktelly \- share your screen to a TV or another display
+telly \- share your screen to a TV or another display
 .SH SYNOPSIS
-.B ktelly
+.B telly
 .RI [ options ]
 .RI [ file ]
 .SH DESCRIPTION
-Ktelly finds TVs and other displays on your home network and shows your
+Telly finds TVs and other displays on your home network and shows your
 screen or a single window on them. It works with devices that can play
 video sent over DLNA, which most smart TVs can.
 .PP
-Ktelly also plays video and music files on a display, with subtitles. The
-display plays the file as it is when it can; otherwise Ktelly converts it while
+Telly also plays video and music files on a display, with subtitles. The
+display plays the file as it is when it can; otherwise Telly converts it while
 it plays and draws the subtitles into the picture.
 .PP
-With a file, Ktelly opens its window and asks which display to play it on.
-Without options Ktelly opens its window. On KDE Plasma it also has a widget
+With a file, Telly opens its window and asks which display to play it on.
+Without options Telly opens its window. On KDE Plasma it also has a widget
 in the system tray, where you can pick a device and start sharing.
 .SH OPTIONS
 .TP
@@ -49,42 +49,42 @@ and a file: play it without subtitles.
 Send a test picture with a clock instead of the screen.
 .TP
 .B \-\-debug
-Log everything Ktelly does and save it to
-.IR ~/.local/state/ktelly/ktelly.log ,
-to attach to a bug report. A Ktelly that is already running is closed first.
+Log everything Telly does and save it to
+.IR ~/.local/state/telly/telly.log ,
+to attach to a bug report. A Telly that is already running is closed first.
 .TP
 .B \-\-help
 Show all options.
 .SH ENVIRONMENT
 .TP
-.B KTELLY_ENCODER
+.B TELLY_ENCODER
 Use this GStreamer H.264 encoder, for example
 .B x264enc
 or
 .BR openh264enc .
 .TP
-.B KTELLY_CONVERT
+.B TELLY_CONVERT
 Set to 1 to convert every file, even one the display could play as it is.
 .TP
-.B KTELLY_DEBUG
+.B TELLY_DEBUG
 Set to 1 to start in debug mode, like
 .BR \-\-debug .
 .SH FILES
 .TP
-.I ~/.config/ktellyrc
+.I ~/.config/tellyrc
 Saved devices and sharing choices.
 .TP
-.I ~/.local/state/ktelly/ktelly.log
+.I ~/.local/state/telly/telly.log
 The log of the last run in debug mode.
 .SH EXAMPLES
 .TP
-.B ktelly \-\-list
+.B telly \-\-list
 See which displays are on the network.
 .TP
-.B ktelly \-\-cast 192.168.1.9 \-\-test
-Check that a display can play video from Ktelly.
+.B telly \-\-cast 192.168.1.9 \-\-test
+Check that a display can play video from Telly.
 .TP
-.B ktelly \-\-cast 192.168.1.9 Film.mkv
+.B telly \-\-cast 192.168.1.9 Film.mkv
 Play a film on a display, with the subtitles found next to it.
 .SH SEE ALSO
-https://github.com/onuralpszr/ktelly
+https://github.com/onuralpszr/telly

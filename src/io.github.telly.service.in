@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Telly contributors
+# SPDX-License-Identifier: CC0-1.0
+[D-BUS Service]
+Name=io.github.telly
+Exec=@KDE_INSTALL_FULL_BINDIR@/telly --hidden

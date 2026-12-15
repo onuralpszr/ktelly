@@ -1,10 +1,10 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: CC0-1.0
-id: io.github.ktelly
+id: io.github.telly
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
-command: ktelly
+command: telly
 finish-args:
   # Find TVs and send them the video
   - --share=network
@@ -25,7 +25,7 @@ finish-args:
   # Open the folder of the debug log with the file selected
   - --talk-name=org.freedesktop.FileManager1
 modules:
-  - name: ktelly
+  - name: telly
     buildsystem: cmake-ninja
     config-opts:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo

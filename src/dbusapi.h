@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
@@ -9,12 +9,12 @@
 
 class Backend;
 
-// The D-Bus interface the Plasma widget uses: io.github.ktelly at /Ktelly.
+// The D-Bus interface the Plasma widget uses: io.github.telly at /Telly.
 // Arguments are strings and booleans only, so QML can call it without type helpers.
 class DBusApi : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.ktelly.Ktelly")
+    Q_CLASSINFO("D-Bus Interface", "io.github.telly.Telly")
 public:
     DBusApi(Backend *backend, std::function<void()> showWindow, QObject *parent = nullptr);
 
@@ -34,7 +34,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void PlayFile(const QString &location, const QString &file, const QString &subtitles);
     // Show the window and ask where to play the file, a path or file:// URL.
     Q_SCRIPTABLE void OpenFile(const QString &file);
-    // Stop sharing and quit. Used by ktelly --debug to take over from a running Ktelly.
+    // Stop sharing and quit. Used by telly --debug to take over from a running Telly.
     Q_SCRIPTABLE void Quit();
 
 Q_SIGNALS:

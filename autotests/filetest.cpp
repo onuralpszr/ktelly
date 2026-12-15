@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "fileserver.h"
@@ -138,7 +138,7 @@ private Q_SLOTS:
 
         Media live;
         live.url = QStringLiteral("http://10.0.0.2:47800/screen.ts");
-        live.title = QStringLiteral("Ktelly");
+        live.title = QStringLiteral("Telly");
         const QString liveMeta = Renderer::metadata(live, QStringLiteral("video/mpeg"));
         QVERIFY(liveMeta.contains(QStringLiteral("DLNA.ORG_OP=00")));
         QVERIFY(!liveMeta.contains(QStringLiteral("sec:")));

@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-SPDX-FileCopyrightText: 2026 Ktelly contributors
+SPDX-FileCopyrightText: 2026 Telly contributors
 SPDX-License-Identifier: CC0-1.0
 -->
 <component type="desktop-application">
-  <id>io.github.ktelly</id>
-  <name>Ktelly</name>
+  <id>io.github.telly</id>
+  <name>Telly</name>
   <summary>Share your screen to a TV or another display</summary>
-  <developer id="io.github.ktelly">
-    <name>Ktelly contributors</name>
+  <developer id="io.github.telly">
+    <name>Telly contributors</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>Ktelly finds TVs and other displays on your home network and shows your screen or a single window on them.</p>
+    <p>Telly finds TVs and other displays on your home network and shows your screen or a single window on them.</p>
     <ul>
       <li>Pick the device first, then choose what to share</li>
       <li>Share straight from the Plasma system tray without opening the window</li>
       <li>Type an address when a device does not show up on its own</li>
       <li>Sound from your computer plays on the TV too</li>
     </ul>
-    <p>Ktelly works with smart TVs and other players that support DLNA, and with Google Cast devices like Chromecast.</p>
+    <p>Telly works with smart TVs and other players that support DLNA, and with Google Cast devices like Chromecast.</p>
   </description>
-  <launchable type="desktop-id">io.github.ktelly.desktop</launchable>
-  <url type="homepage">https://github.com/onuralpszr/ktelly</url>
-  <url type="bugtracker">https://github.com/onuralpszr/ktelly/issues</url>
-  <url type="vcs-browser">https://github.com/onuralpszr/ktelly</url>
+  <launchable type="desktop-id">io.github.telly.desktop</launchable>
+  <url type="homepage">https://github.com/onuralpszr/telly</url>
+  <url type="bugtracker">https://github.com/onuralpszr/telly/issues</url>
+  <url type="vcs-browser">https://github.com/onuralpszr/telly</url>
   <categories>
     <category>Network</category>
     <category>AudioVideo</category>
@@ -38,7 +38,7 @@ SPDX-License-Identifier: CC0-1.0
     <keyword>DLNA</keyword>
   </keywords>
   <provides>
-    <binary>ktelly</binary>
+    <binary>telly</binary>
   </provides>
   <supports>
     <control>pointing</control>

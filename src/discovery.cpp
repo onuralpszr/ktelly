@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "discovery.h"
@@ -68,16 +68,16 @@ void fetchDescription(QNetworkAccessManager &net, const QString &location, const
         dev.location = location;
         dev.address = address.isEmpty() ? QUrl(location).host() : address;
         if (reply->error() != QNetworkReply::NoError) {
-            qCDebug(KTELLY_DISCOVERY).noquote() << "could not read" << location << reply->errorString();
+            qCDebug(TELLY_DISCOVERY).noquote() << "could not read" << location << reply->errorString();
             done(false, dev);
             return;
         }
         const QByteArray xml = reply->readAll();
         const bool ok = parseDeviceDescription(xml, QUrl(location), dev);
         if (ok)
-            qCDebug(KTELLY_DISCOVERY).noquote() << "can play video:" << dev.name << dev.model << "control" << dev.control;
+            qCDebug(TELLY_DISCOVERY).noquote() << "can play video:" << dev.name << dev.model << "control" << dev.control;
         else
-            qCDebug(KTELLY_DISCOVERY).noquote() << "skipped" << location << "because it cannot play video sent to it (no AVTransport service)\n" << xml;
+            qCDebug(TELLY_DISCOVERY).noquote() << "skipped" << location << "because it cannot play video sent to it (no AVTransport service)\n" << xml;
         done(ok, dev);
     });
 }
@@ -149,7 +149,7 @@ Discovery::Discovery(QObject *parent)
     : QObject(parent)
 {
     // Devices answer the search on this port, so a firewall rule for it lets the answers in.
-    // A second Ktelly, like ktelly --list next to the app, falls back to a random port.
+    // A second Telly, like telly --list next to the app, falls back to a random port.
     if (!m_socket.bind(QHostAddress::AnyIPv4, Ports::Search))
         m_socket.bind(QHostAddress::AnyIPv4, 0);
     connect(&m_socket, &QUdpSocket::readyRead, this, &Discovery::readReplies);
@@ -189,7 +189,7 @@ void Discovery::sendQuery(const QHostAddress &to)
     m_socket.writeDatagram(Cast::mdnsQuery(), to == SSDP_GROUP ? MDNS_GROUP : to, MDNS_PORT);
     // With debug output on, also ask every device on the network, to show what else is
     // there and why it is not listed.
-    if (KTELLY_DISCOVERY().isDebugEnabled())
+    if (TELLY_DISCOVERY().isDebugEnabled())
         sendQuery(to, "ssdp:all");
 }
 
@@ -209,20 +209,20 @@ void Discovery::readCastAnswer(const QByteArray &data, const QString &ip)
     if (!m_lookupIp.isEmpty() && ip == m_lookupIp) {
         m_lookupTimer.stop();
         m_lookupIp.clear();
-        qCDebug(KTELLY_DISCOVERY).noquote() << "Google Cast device" << dev.name << dev.model << "at" << dev.location;
+        qCDebug(TELLY_DISCOVERY).noquote() << "Google Cast device" << dev.name << dev.model << "at" << dev.location;
         Q_EMIT lookupDone(true, dev, ip);
         return;
     }
     if (!m_timer.isActive() || m_seen.contains(dev.location))
         return;
     m_seen.insert(dev.location);
-    qCDebug(KTELLY_DISCOVERY).noquote() << "Google Cast device" << dev.name << dev.model << "at" << dev.location;
+    qCDebug(TELLY_DISCOVERY).noquote() << "Google Cast device" << dev.name << dev.model << "at" << dev.location;
     Q_EMIT found(dev);
 }
 
 void Discovery::search(int seconds)
 {
-    qCDebug(KTELLY_DISCOVERY).noquote() << "searching for" << seconds << "seconds";
+    qCDebug(TELLY_DISCOVERY).noquote() << "searching for" << seconds << "seconds";
     m_seen.clear();
     m_seenOther.clear();
     m_timer.start(seconds * 1000);
@@ -234,7 +234,7 @@ void Discovery::search(int seconds)
 
 void Discovery::lookup(const QString &ip)
 {
-    qCDebug(KTELLY_DISCOVERY).noquote() << "looking up" << ip;
+    qCDebug(TELLY_DISCOVERY).noquote() << "looking up" << ip;
     m_lookupIp = ip;
     // Ask the device directly and on the multicast group, since some TVs only answer the latter.
     sendQuery(QHostAddress(ip));
@@ -262,12 +262,12 @@ void Discovery::readReplies()
         const QString key = ip + QLatin1Char(' ') + QString::fromUtf8(type);
         if (type != MEDIA_RENDERER && !m_seenOther.contains(key)) {
             m_seenOther.insert(key);
-            qCDebug(KTELLY_DISCOVERY).noquote() << "device" << ip << "type" << type << "server" << header(data, "server") << "location" << location;
+            qCDebug(TELLY_DISCOVERY).noquote() << "device" << ip << "type" << type << "server" << header(data, "server") << "location" << location;
         }
         if (location.isEmpty())
             continue;
         if (!m_seen.contains(location))
-            qCDebug(KTELLY_DISCOVERY).noquote() << "answer from" << ip << "server" << header(data, "server") << "location" << location;
+            qCDebug(TELLY_DISCOVERY).noquote() << "answer from" << ip << "server" << header(data, "server") << "location" << location;
 
         if (!m_lookupIp.isEmpty() && ip == m_lookupIp) {
             m_lookupTimer.stop();
@@ -299,7 +299,7 @@ void Discovery::probePorts(const QString &ip, int index)
     }
     const auto &[port, path] = KNOWN_PORTS.at(index);
     const QString url = QStringLiteral("http://%1:%2%3").arg(ip).arg(port).arg(path);
-    qCDebug(KTELLY_DISCOVERY).noquote() << "trying" << url;
+    qCDebug(TELLY_DISCOVERY).noquote() << "trying" << url;
     fetchDescription(m_net, url, ip, [this, ip, index](bool ok, const Device &dev) {
         if (ok)
             Q_EMIT lookupDone(true, dev, ip);

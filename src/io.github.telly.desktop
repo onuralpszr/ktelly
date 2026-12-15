@@ -1,15 +1,15 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: CC0-1.0
 [Desktop Entry]
 Type=Application
-Name=Ktelly
+Name=Telly
 GenericName=Screen Sharing
 Comment=Share your screen to a TV or another display on your network
-Exec=ktelly %f
-Icon=io.github.ktelly
+Exec=telly %f
+Icon=io.github.telly
 Terminal=false
 Categories=Qt;KDE;AudioVideo;Video;
 Keywords=cast;mirror;screen;tv;dlna;display;share;movie;video;subtitles;
-# Open with Ktelly: play a video or music file on a TV.
+# Open with Telly: play a video or music file on a TV.
 MimeType=video/mp4;video/x-m4v;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mp2t;video/mpeg;video/x-ms-wmv;video/x-flv;video/ogg;audio/mpeg;audio/mp4;audio/aac;audio/flac;audio/ogg;audio/x-opus+ogg;audio/x-wav;audio/x-ms-wma;
 StartupNotify=true

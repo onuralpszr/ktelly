@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Shares a test picture to a pretend DLNA TV and a pretend Chromecast on this machine and
 # checks that real video arrives at both.
-# Usage: tests/smoke-test.sh path/to/ktelly [encoder]
+# Usage: tests/smoke-test.sh path/to/telly [encoder]
 
 set -euo pipefail
 
-KTELLY=${1:?path to the ktelly binary}
+TELLY=${1:?path to the telly binary}
 ENCODER=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=$(mktemp -d)
@@ -33,14 +33,14 @@ python3 "$HERE/fake-renderer.py" "$WORK/out.ts" 5 > "$WORK/fake.log" 2>&1 &
 FAKE=$!
 sleep 1
 
-KTELLY_ENCODER=$ENCODER timeout 30 "$KTELLY" --cast 127.0.0.1 --test > "$WORK/ktelly.log" 2>&1 || true
+TELLY_ENCODER=$ENCODER timeout 30 "$TELLY" --cast 127.0.0.1 --test > "$WORK/telly.log" 2>&1 || true
 
-echo "Ktelly said:"
-sed 's/^/  /' "$WORK/ktelly.log"
+echo "Telly said:"
+sed 's/^/  /' "$WORK/telly.log"
 echo "The pretend TV said:"
 sed 's/^/  /' "$WORK/fake.log"
 
-grep -q "user agent: .*SEC_HHP_.*Ktelly/" "$WORK/fake.log" || { echo "Ktelly did not tell the TV its name"; exit 1; }
+grep -q "user agent: .*SEC_HHP_.*Telly/" "$WORK/fake.log" || { echo "Telly did not tell the TV its name"; exit 1; }
 check "$WORK/out.ts" "pretend TV"
 
 echo "== Google Cast"
@@ -48,10 +48,10 @@ python3 "$HERE/fake-cast.py" 18009 "$WORK/cast.ts" 6 > "$WORK/cast.log" 2>&1 &
 CAST=$!
 sleep 2
 
-KTELLY_ENCODER=$ENCODER timeout 60 "$KTELLY" --cast cast://127.0.0.1:18009 --test > "$WORK/ktelly-cast.log" 2>&1 || true
+TELLY_ENCODER=$ENCODER timeout 60 "$TELLY" --cast cast://127.0.0.1:18009 --test > "$WORK/telly-cast.log" 2>&1 || true
 
-echo "Ktelly said:"
-sed 's/^/  /' "$WORK/ktelly-cast.log"
+echo "Telly said:"
+sed 's/^/  /' "$WORK/telly-cast.log"
 echo "The pretend Chromecast said:"
 sed 's/^/  /' "$WORK/cast.log"
 grep -q "cors: \*" "$WORK/cast.log" || { echo "The playlist was served without the CORS header Chromecast needs"; exit 1; }
@@ -72,11 +72,11 @@ printf '1\r\n00:00:00,500 --> 00:00:02,500\r\nG\xfcne\xfe \xfd\xfe\xfd\xf0\xfd\r
 python3 "$HERE/fake-renderer.py" "$WORK/film-tv.mp4" 3 > "$WORK/file.log" 2>&1 &
 FAKE=$!
 sleep 1
-timeout 30 "$KTELLY" --cast 127.0.0.1 "$WORK/film.mp4" > "$WORK/ktelly-file.log" 2>&1 || true
+timeout 30 "$TELLY" --cast 127.0.0.1 "$WORK/film.mp4" > "$WORK/telly-file.log" 2>&1 || true
 kill $FAKE 2>/dev/null || true
 wait $FAKE 2>/dev/null || true
-echo "Ktelly said:"
-sed 's/^/  /' "$WORK/ktelly-file.log"
+echo "Telly said:"
+sed 's/^/  /' "$WORK/telly-file.log"
 echo "The pretend TV said:"
 grep -v "^action\|^user agent" "$WORK/file.log" | sed 's/^/  /'
 grep -q "status: 206" "$WORK/file.log" || { echo "The file was not served with byte ranges"; exit 1; }
@@ -88,19 +88,19 @@ echo "== A TV that cannot play the file"
 FAKE_REFUSE_FILES=1 python3 "$HERE/fake-renderer.py" "$WORK/converted.ts" 2 > "$WORK/refuse.log" 2>&1 &
 FAKE=$!
 sleep 1
-KTELLY_ENCODER=$ENCODER timeout 30 "$KTELLY" --cast 127.0.0.1 "$WORK/film.mp4" > "$WORK/ktelly-refuse.log" 2>&1 || true
+TELLY_ENCODER=$ENCODER timeout 30 "$TELLY" --cast 127.0.0.1 "$WORK/film.mp4" > "$WORK/telly-refuse.log" 2>&1 || true
 kill $FAKE 2>/dev/null || true
 wait $FAKE 2>/dev/null || true
-sed 's/^/  /' "$WORK/ktelly-refuse.log"
-grep -q "Converting" "$WORK/ktelly-refuse.log" || { echo "Ktelly did not convert the file"; exit 1; }
+sed 's/^/  /' "$WORK/telly-refuse.log"
+grep -q "Converting" "$WORK/telly-refuse.log" || { echo "Telly did not convert the file"; exit 1; }
 check "$WORK/converted.ts" "pretend TV that cannot play the file"
 
 echo "== A file on Google Cast"
 python3 "$HERE/fake-cast.py" 18009 "$WORK/film-cast.mp4" 3 > "$WORK/cast-file.log" 2>&1 &
 CAST=$!
 sleep 2
-timeout 30 "$KTELLY" --cast cast://127.0.0.1:18009 "$WORK/film.mp4" > "$WORK/ktelly-cast-file.log" 2>&1 || true
-sed 's/^/  /' "$WORK/ktelly-cast-file.log" "$WORK/cast-file.log"
+timeout 30 "$TELLY" --cast cast://127.0.0.1:18009 "$WORK/film.mp4" > "$WORK/telly-cast-file.log" 2>&1 || true
+sed 's/^/  /' "$WORK/telly-cast-file.log" "$WORK/cast-file.log"
 grep -q "subtitles: text/vtt cors: \* WEBVTT" "$WORK/cast-file.log" || { echo "The Cast device did not get WebVTT subtitles it may load"; exit 1; }
 cmp -s "$WORK/film.mp4" "$WORK/film-cast.mp4" || { echo "The Cast device got a different file"; exit 1; }
 echo "The file arrived as it is at the pretend Chromecast"

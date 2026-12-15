@@ -1,5 +1,0 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
-# SPDX-License-Identifier: CC0-1.0
-[D-BUS Service]
-Name=io.github.ktelly
-Exec=@KDE_INSTALL_FULL_BINDIR@/ktelly --hidden

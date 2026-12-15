@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
@@ -8,7 +8,7 @@
 
 #include <optional>
 
-// The small pieces of the Google Cast protocol that Ktelly needs, kept free of networking
+// The small pieces of the Google Cast protocol that Telly needs, kept free of networking
 // so they can be tested on their own.
 namespace Cast
 {

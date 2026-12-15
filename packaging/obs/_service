@@ -1,16 +1,16 @@
 <!--
-SPDX-FileCopyrightText: 2026 Ktelly contributors
+SPDX-FileCopyrightText: 2026 Telly contributors
 SPDX-License-Identifier: CC0-1.0
 -->
 <services>
   <service name="obs_scm">
-    <param name="url">https://github.com/onuralpszr/ktelly.git</param>
+    <param name="url">https://github.com/onuralpszr/telly.git</param>
     <param name="scm">git</param>
     <param name="revision">main</param>
-    <param name="filename">ktelly</param>
+    <param name="filename">telly</param>
     <param name="versionformat">@PARENT_TAG@</param>
     <param name="versionrewrite-pattern">v(.*)</param>
-    <param name="extract">packaging/rpm/ktelly.spec</param>
+    <param name="extract">packaging/rpm/telly.spec</param>
   </service>
   <service name="tar" mode="buildtime"/>
   <service name="recompress" mode="buildtime">

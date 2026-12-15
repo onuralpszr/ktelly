@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "logging.h"
@@ -18,11 +18,11 @@
 
 #include <gst/gst.h>
 
-Q_LOGGING_CATEGORY(KTELLY_APP, "io.github.ktelly.app", QtInfoMsg)
-Q_LOGGING_CATEGORY(KTELLY_DISCOVERY, "io.github.ktelly.discovery", QtInfoMsg)
-Q_LOGGING_CATEGORY(KTELLY_RENDERER, "io.github.ktelly.renderer", QtInfoMsg)
-Q_LOGGING_CATEGORY(KTELLY_STREAM, "io.github.ktelly.stream", QtInfoMsg)
-Q_LOGGING_CATEGORY(KTELLY_PORTAL, "io.github.ktelly.portal", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_APP, "io.github.telly.app", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_DISCOVERY, "io.github.telly.discovery", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_RENDERER, "io.github.telly.renderer", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_STREAM, "io.github.telly.stream", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_PORTAL, "io.github.telly.portal", QtInfoMsg)
 
 namespace
 {
@@ -76,7 +76,7 @@ void DebugLog::setDevice(const QString &name, const QString &address)
     safe = safe.simplified();
     if (safe.isEmpty())
         safe = address;
-    const QString file = QFileInfo(path()).absolutePath() + QStringLiteral("/ktelly-") + safe + QStringLiteral(".log");
+    const QString file = QFileInfo(path()).absolutePath() + QStringLiteral("/telly-") + safe + QStringLiteral(".log");
     auto *f = new QFile(file);
     const bool first = !startedDeviceFiles.contains(file);
     if (!f->open(QIODevice::WriteOnly | QIODevice::Text | (first ? QIODevice::Truncate : QIODevice::Append))) {
@@ -89,7 +89,7 @@ void DebugLog::setDevice(const QString &name, const QString &address)
 
 QString DebugLog::deviceLogPattern()
 {
-    return QFileInfo(path()).absolutePath() + QStringLiteral("/ktelly-*.log");
+    return QFileInfo(path()).absolutePath() + QStringLiteral("/telly-*.log");
 }
 
 QString DebugLog::path()
@@ -99,14 +99,14 @@ QString DebugLog::path()
 #else
     const auto location = QStandardPaths::GenericCacheLocation;
 #endif
-    return QStandardPaths::writableLocation(location) + QStringLiteral("/ktelly/ktelly.log");
+    return QStandardPaths::writableLocation(location) + QStringLiteral("/telly/telly.log");
 }
 
 QString DebugLog::start()
 {
     if (isOn())
         return path();
-    QLoggingCategory::setFilterRules(QStringLiteral("io.github.ktelly.*.debug=true"));
+    QLoggingCategory::setFilterRules(QStringLiteral("io.github.telly.*.debug=true"));
 
     const QString file = path();
     QDir().mkpath(QFileInfo(file).absolutePath());
@@ -166,8 +166,8 @@ void gstreamerToLog(GstDebugCategory *category, GstDebugLevel level, const gchar
 {
     if (level > gst_debug_category_get_threshold(category))
         return;
-    qCDebug(KTELLY_STREAM).noquote() << "GStreamer" << gst_debug_level_get_name(level) << gst_debug_category_get_name(category) << function
-                                     << gst_debug_message_get(message);
+    qCDebug(TELLY_STREAM).noquote() << "GStreamer" << gst_debug_level_get_name(level) << gst_debug_category_get_name(category) << function
+                                    << gst_debug_message_get(message);
 }
 
 } // namespace

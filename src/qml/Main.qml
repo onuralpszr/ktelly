@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
@@ -9,7 +9,7 @@ import org.kde.kirigami as Kirigami
 
 Kirigami.ApplicationWindow {
     id: root
-    title: i18n("Ktelly")
+    title: i18n("Telly")
     width: Kirigami.Units.gridUnit * 26
     height: Kirigami.Units.gridUnit * 32
     minimumWidth: Kirigami.Units.gridUnit * 20
@@ -33,23 +33,23 @@ Kirigami.ApplicationWindow {
     // Ask what to play and where. device is the index of the screen to preselect, file a URL or "".
     function openPlayDialog(device, file) {
         // The one asked for, else the first that answered the search, else the first known.
-        const online = ktelly.devices.findIndex(d => d.online)
-        playDialog.device = device >= 0 ? device : online >= 0 ? online : (ktelly.devices.length > 0 ? 0 : -1)
+        const online = telly.devices.findIndex(d => d.online)
+        playDialog.device = device >= 0 ? device : online >= 0 ? online : (telly.devices.length > 0 ? 0 : -1)
         playDialog.setFile(file)
         playDialog.open()
     }
 
-    // A file opened with Ktelly from the file manager.
+    // A file opened with Telly from the file manager.
     Connections {
-        target: ktelly
+        target: telly
         function onOfferedFileChanged() {
-            if (ktelly.offeredFile.toString() !== "")
-                root.openPlayDialog(-1, ktelly.offeredFile)
+            if (telly.offeredFile.toString() !== "")
+                root.openPlayDialog(-1, telly.offeredFile)
         }
     }
     Component.onCompleted: {
-        if (ktelly.offeredFile.toString() !== "")
-            openPlayDialog(-1, ktelly.offeredFile)
+        if (telly.offeredFile.toString() !== "")
+            openPlayDialog(-1, telly.offeredFile)
     }
 
     Dialogs.FileDialog {
@@ -86,7 +86,7 @@ Kirigami.ApplicationWindow {
 
         function setFile(url) {
             file = url
-            subtitles = url.toString() !== "" ? ktelly.subtitlesFor(url) : ""
+            subtitles = url.toString() !== "" ? telly.subtitlesFor(url) : ""
             withSubtitles = true
         }
 
@@ -94,10 +94,10 @@ Kirigami.ApplicationWindow {
             Kirigami.Action {
                 text: i18nc("@action:button", "Play")
                 icon.name: "media-playback-start"
-                enabled: playDialog.file.toString() !== "" && playDialog.device >= 0 && ktelly.idle
+                enabled: playDialog.file.toString() !== "" && playDialog.device >= 0 && telly.idle
                 onTriggered: {
-                    ktelly.playFile(playDialog.device, playDialog.file, playDialog.subtitles, playDialog.withSubtitles)
-                    ktelly.offeredFile = ""
+                    telly.playFile(playDialog.device, playDialog.file, playDialog.subtitles, playDialog.withSubtitles)
+                    telly.offeredFile = ""
                     playDialog.close()
                 }
             },
@@ -105,7 +105,7 @@ Kirigami.ApplicationWindow {
                 text: i18nc("@action:button", "Cancel")
                 icon.name: "dialog-cancel"
                 onTriggered: {
-                    ktelly.offeredFile = ""
+                    telly.offeredFile = ""
                     playDialog.close()
                 }
             }
@@ -115,7 +115,7 @@ Kirigami.ApplicationWindow {
             QQC2.ComboBox {
                 Kirigami.FormData.label: i18n("Play on:")
                 Layout.fillWidth: true
-                model: ktelly.devices
+                model: telly.devices
                 textRole: "name"
                 currentIndex: playDialog.device
                 onCurrentIndexChanged: playDialog.device = currentIndex
@@ -178,15 +178,15 @@ Kirigami.ApplicationWindow {
 
         actions: [
             Kirigami.Action {
-                text: ktelly.searching ? i18n("Searching") : i18n("Search again")
+                text: telly.searching ? i18n("Searching") : i18n("Search again")
                 icon.name: "view-refresh"
-                enabled: !ktelly.searching
-                onTriggered: ktelly.search()
+                enabled: !telly.searching
+                onTriggered: telly.search()
             },
             Kirigami.Action {
                 text: i18n("Play a File…")
                 icon.name: "folder-videos"
-                enabled: ktelly.idle
+                enabled: telly.idle
                 onTriggered: root.openPlayDialog(-1, "")
             },
             Kirigami.Action {
@@ -199,10 +199,10 @@ Kirigami.ApplicationWindow {
                 text: i18n("Remember what I share")
                 icon.name: "bookmark-new"
                 checkable: true
-                checked: ktelly.rememberChoice
+                checked: telly.rememberChoice
                 displayHint: Kirigami.DisplayHint.AlwaysHide
                 tooltip: i18n("Skip the screen picker next time and share the same screen or window")
-                onToggled: ktelly.rememberChoice = checked
+                onToggled: telly.rememberChoice = checked
             }
         ]
 
@@ -211,21 +211,21 @@ Kirigami.ApplicationWindow {
 
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                visible: ktelly.sharing
+                visible: telly.sharing
                 type: Kirigami.MessageType.Positive
                 icon.name: "video-display"
-                text: ktelly.message
+                text: telly.message
                 actions: [
                     Kirigami.Action {
-                        visible: ktelly.canSeek
-                        text: ktelly.paused ? i18n("Play") : i18n("Pause")
-                        icon.name: ktelly.paused ? "media-playback-start" : "media-playback-pause"
-                        onTriggered: ktelly.setPaused(!ktelly.paused)
+                        visible: telly.canSeek
+                        text: telly.paused ? i18n("Play") : i18n("Pause")
+                        icon.name: telly.paused ? "media-playback-start" : "media-playback-pause"
+                        onTriggered: telly.setPaused(!telly.paused)
                     },
                     Kirigami.Action {
                         text: i18n("Stop")
                         icon.name: "media-playback-stop"
-                        onTriggered: ktelly.stop()
+                        onTriggered: telly.stop()
                     }
                 ]
             }
@@ -236,53 +236,53 @@ Kirigami.ApplicationWindow {
                 Layout.leftMargin: Kirigami.Units.largeSpacing
                 Layout.rightMargin: Kirigami.Units.largeSpacing
                 // A converted file plays straight through, with nothing to show here.
-                visible: ktelly.canSeek && ktelly.duration > 0
+                visible: telly.canSeek && telly.duration > 0
 
                 QQC2.Label {
-                    text: root.clock(positionSlider.pressed ? positionSlider.value : ktelly.position)
+                    text: root.clock(positionSlider.pressed ? positionSlider.value : telly.position)
                     font.features: { "tnum": 1 }
                 }
                 QQC2.Slider {
                     id: positionSlider
                     Layout.fillWidth: true
                     from: 0
-                    to: Math.max(1, ktelly.duration)
+                    to: Math.max(1, telly.duration)
                     onPressedChanged: {
                         if (!pressed)
-                            ktelly.seek(value)
+                            telly.seek(value)
                     }
                     Binding on value {
                         when: !positionSlider.pressed
-                        value: ktelly.position
+                        value: telly.position
                         restoreMode: Binding.RestoreNone
                     }
                 }
                 QQC2.Label {
-                    text: root.clock(ktelly.duration)
+                    text: root.clock(telly.duration)
                     font.features: { "tnum": 1 }
                 }
             }
 
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                visible: !ktelly.sharing && ktelly.message !== ""
-                type: ktelly.messageIsWarning ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
-                text: ktelly.message
+                visible: !telly.sharing && telly.message !== ""
+                type: telly.messageIsWarning ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+                text: telly.message
                 actions: Kirigami.Action {
-                    visible: !ktelly.idle
+                    visible: !telly.idle
                     text: i18n("Cancel")
                     icon.name: "dialog-cancel"
-                    onTriggered: ktelly.stop()
+                    onTriggered: telly.stop()
                 }
             }
 
             RowLayout {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
-                visible: ktelly.searching
+                visible: telly.searching
 
                 QQC2.BusyIndicator {
-                    running: ktelly.searching
+                    running: telly.searching
                     Layout.preferredWidth: Kirigami.Units.iconSizes.medium
                     Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                 }
@@ -297,7 +297,7 @@ Kirigami.ApplicationWindow {
 
         ListView {
             id: list
-            model: ktelly.devices
+            model: telly.devices
             spacing: Kirigami.Units.smallSpacing
 
             delegate: QQC2.ItemDelegate {
@@ -305,15 +305,15 @@ Kirigami.ApplicationWindow {
                 required property var modelData
                 required property int index
                 width: ListView.view.width
-                enabled: ktelly.idle
-                onClicked: ktelly.cast(index)
+                enabled: telly.idle
+                onClicked: telly.cast(index)
 
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.largeSpacing
 
                     Kirigami.Icon {
                         source: item.modelData.icon
-                        opacity: item.modelData.online || ktelly.searching ? 1 : 0.5
+                        opacity: item.modelData.online || telly.searching ? 1 : 0.5
                         Layout.preferredWidth: Kirigami.Units.iconSizes.large
                         Layout.preferredHeight: Kirigami.Units.iconSizes.large
                     }
@@ -334,7 +334,7 @@ Kirigami.ApplicationWindow {
                                 let parts = [item.modelData.address]
                                 if (item.modelData.model)
                                     parts.push(item.modelData.model)
-                                if (!item.modelData.online && !ktelly.searching)
+                                if (!item.modelData.online && !telly.searching)
                                     parts.push(i18n("not seen right now"))
                                 return parts.join(i18nc("separator between address and model", ", "))
                             }
@@ -343,7 +343,7 @@ Kirigami.ApplicationWindow {
                     QQC2.Button {
                         text: i18nc("@action:button share the screen to this device", "Share")
                         icon.name: "media-playback-start"
-                        onClicked: ktelly.cast(item.index)
+                        onClicked: telly.cast(item.index)
                     }
                     QQC2.ToolButton {
                         icon.name: "folder-videos"
@@ -359,7 +359,7 @@ Kirigami.ApplicationWindow {
                         text: i18n("Forget this device")
                         QQC2.ToolTip.text: text
                         QQC2.ToolTip.visible: hovered
-                        onClicked: ktelly.forget(item.index)
+                        onClicked: telly.forget(item.index)
                     }
                 }
             }
@@ -368,9 +368,9 @@ Kirigami.ApplicationWindow {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4
                 visible: list.count === 0
-                icon.name: ktelly.searching ? "network-wireless" : "video-display"
-                text: ktelly.searching ? i18n("Searching...") : i18n("Nothing found")
-                explanation: ktelly.searching
+                icon.name: telly.searching ? "network-wireless" : "video-display"
+                text: telly.searching ? i18n("Searching...") : i18n("Nothing found")
+                explanation: telly.searching
                     ? i18n("Displays show up here as soon as they answer.")
                     : i18n("Make sure the TV or display is on and on the same network, or type its IP address below.")
             }
@@ -391,7 +391,7 @@ Kirigami.ApplicationWindow {
                     icon.name: "list-add"
                     enabled: ipField.text.length > 0
                     onClicked: {
-                        ktelly.addAddress(ipField.text)
+                        telly.addAddress(ipField.text)
                         ipField.text = ""
                     }
                 }
@@ -411,16 +411,16 @@ Kirigami.ApplicationWindow {
                     Kirigami.FormData.label: i18n("Video encoder:")
                     textRole: "name"
                     valueRole: "id"
-                    model: [{ id: "", name: i18n("Automatic, the fastest one that works") }].concat(ktelly.encoders)
-                    Component.onCompleted: currentIndex = Math.max(0, indexOfValue(ktelly.encoder))
-                    onActivated: ktelly.encoder = currentValue
+                    model: [{ id: "", name: i18n("Automatic, the fastest one that works") }].concat(telly.encoders)
+                    Component.onCompleted: currentIndex = Math.max(0, indexOfValue(telly.encoder))
+                    onActivated: telly.encoder = currentValue
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 20
                     wrapMode: Text.WordWrap
                     color: Kirigami.Theme.disabledTextColor
-                    text: i18n("The graphics card is the fastest and keeps the computer cool. When an encoder does not work, Ktelly tries the next one.")
+                    text: i18n("The graphics card is the fastest and keeps the computer cool. When an encoder does not work, Telly tries the next one.")
                 }
 
                 QQC2.ComboBox {
@@ -431,8 +431,8 @@ Kirigami.ApplicationWindow {
                         { value: 30, text: i18n("30 frames a second") },
                         { value: 60, text: i18n("60 frames a second, for videos and games") }
                     ]
-                    Component.onCompleted: currentIndex = indexOfValue(ktelly.frameRate)
-                    onActivated: ktelly.frameRate = currentValue
+                    Component.onCompleted: currentIndex = indexOfValue(telly.frameRate)
+                    onActivated: telly.frameRate = currentValue
                 }
 
                 QQC2.ComboBox {
@@ -444,8 +444,8 @@ Kirigami.ApplicationWindow {
                         { value: 1, text: i18n("Balanced") },
                         { value: 2, text: i18n("High, for a strong network") }
                     ]
-                    Component.onCompleted: currentIndex = indexOfValue(ktelly.quality)
-                    onActivated: ktelly.quality = currentValue
+                    Component.onCompleted: currentIndex = indexOfValue(telly.quality)
+                    onActivated: telly.quality = currentValue
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
@@ -463,20 +463,20 @@ Kirigami.ApplicationWindow {
                 QQC2.Switch {
                     Kirigami.FormData.label: i18n("Debug log:")
                     text: i18n("Save a debug log")
-                    checked: ktelly.debugLog
-                    onToggled: ktelly.debugLog = checked
+                    checked: telly.debugLog
+                    onToggled: telly.debugLog = checked
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 20
                     wrapMode: Text.WordWrap
                     color: Kirigami.Theme.disabledTextColor
-                    text: i18n("Writes everything Ktelly does to %1. Attach this file when you report a problem.", ktelly.logPath)
+                    text: i18n("Writes everything Telly does to %1. Attach this file when you report a problem.", telly.logPath)
                 }
                 QQC2.Button {
                     text: i18n("Open Log Folder")
                     icon.name: "folder-open"
-                    onClicked: ktelly.openLogFolder()
+                    onClicked: telly.openLogFolder()
                 }
             }
         }

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Ktelly contributors
+# SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 ecm_add_tests(
@@ -6,5 +6,5 @@ ecm_add_tests(
     descriptiontest.cpp
     casttest.cpp
     filetest.cpp
-    LINK_LIBRARIES ktellycore Qt6::Test
+    LINK_LIBRARIES tellycore Qt6::Test
 )

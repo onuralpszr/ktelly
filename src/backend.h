@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
@@ -49,7 +49,7 @@ class Backend : public QObject
     Q_PROPERTY(qint64 position READ position NOTIFY progressChanged)
     Q_PROPERTY(qint64 duration READ duration NOTIFY progressChanged)
     Q_PROPERTY(bool paused READ paused NOTIFY progressChanged)
-    // A file opened with Ktelly from the file manager, waiting for the user to pick a screen.
+    // A file opened with Telly from the file manager, waiting for the user to pick a screen.
     Q_PROPERTY(QUrl offeredFile READ offeredFile WRITE offerFile NOTIFY offeredFileChanged)
 
 public:

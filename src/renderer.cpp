@@ -1,9 +1,9 @@
-// SPDX-FileCopyrightText: 2026 Ktelly contributors
+// SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "renderer.h"
-#include "ktelly-version.h"
 #include "logging.h"
+#include "telly-version.h"
 
 #include <QElapsedTimer>
 #include <QNetworkReply>
@@ -24,9 +24,9 @@ QByteArray userAgent()
         QString host = QSysInfo::machineHostName().section(QLatin1Char('.'), 0, 0);
         host.remove(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")));
         if (host.isEmpty() || host == QLatin1String("localhost"))
-            host = QStringLiteral("Ktelly");
-        return QStringLiteral("Linux/%1 UPnP/1.0 DLNADOC/1.50 SEC_HHP_%2/1.0 Ktelly/%3")
-            .arg(QSysInfo::kernelVersion().section(QLatin1Char('-'), 0, 0), host, QStringLiteral(KTELLY_VERSION_STRING))
+            host = QStringLiteral("Telly");
+        return QStringLiteral("Linux/%1 UPnP/1.0 DLNADOC/1.50 SEC_HHP_%2/1.0 Telly/%3")
+            .arg(QSysInfo::kernelVersion().section(QLatin1Char('-'), 0, 0), host, QStringLiteral(TELLY_VERSION_STRING))
             .toUtf8();
     }();
     return agent;
@@ -155,7 +155,7 @@ QString Renderer::metadata(const Media &media, const QString &mime)
     return QStringLiteral(
                "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" "
                "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\"%1>"
-               "<item id=\"ktelly\" parentID=\"0\" restricted=\"1\"><dc:title>%2</dc:title>"
+               "<item id=\"telly\" parentID=\"0\" restricted=\"1\"><dc:title>%2</dc:title>"
                "<upnp:class>%3</upnp:class>%4%5</item></DIDL-Lite>")
         .arg(media.live ? QString() : QStringLiteral(" xmlns:sec=\"http://www.sec.co.kr/\" xmlns:pv=\"http://www.pv.com/pvns/\""),
              media.title.toHtmlEscaped(),
@@ -184,7 +184,7 @@ void Renderer::callService(const QString &url, const QString &service, const QSt
     req.setRawHeader("SOAPACTION", QStringLiteral("\"%1#%2\"").arg(service, action).toUtf8());
     req.setRawHeader("User-Agent", userAgent());
     if (!quiet)
-        qCDebug(KTELLY_RENDERER).noquote() << "sending" << action << "to" << url << "\n" << body;
+        qCDebug(TELLY_RENDERER).noquote() << "sending" << action << "to" << url << "\n" << body;
     QElapsedTimer clock;
     clock.start();
     QNetworkReply *reply = m_net.post(req, body.toUtf8());
@@ -193,10 +193,10 @@ void Renderer::callService(const QString &url, const QString &service, const QSt
         // A reply that timed out is already closed and has nothing to read.
         const QByteArray answer = reply->isOpen() ? reply->readAll() : QByteArray();
         if (!quiet || reply->error() != QNetworkReply::NoError)
-            qCDebug(KTELLY_RENDERER).noquote() << action << "answered after" << clock.elapsed() << "ms with HTTP"
-                                               << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
-                                               << (reply->error() == QNetworkReply::NoError ? QString() : reply->errorString()) << "\n"
-                                               << answer;
+            qCDebug(TELLY_RENDERER).noquote() << action << "answered after" << clock.elapsed() << "ms with HTTP"
+                                              << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                                              << (reply->error() == QNetworkReply::NoError ? QString() : reply->errorString()) << "\n"
+                                              << answer;
         if (reply->error() == QNetworkReply::NoError) {
             next(true, {}, answer);
             return;
@@ -226,7 +226,7 @@ void Renderer::play(const Media &media)
         {},
         [this](bool ok, const QString &, const QByteArray &answer) {
             const QString mime = pickMime(m_media.mimeTypes, ok ? xmlValue(answer, QStringLiteral("Sink")) : QString());
-            qCDebug(KTELLY_RENDERER) << "telling the TV the file is" << mime;
+            qCDebug(TELLY_RENDERER) << "telling the TV the file is" << mime;
             start(mime);
         },
         true);
@@ -296,7 +296,7 @@ void Renderer::poll()
                 return;
             if (!ok) {
                 if (++m_pollFailures >= POLL_FAILURES) {
-                    qCWarning(KTELLY_RENDERER) << "the TV stopped answering";
+                    qCWarning(TELLY_RENDERER) << "the TV stopped answering";
                     m_stopped = true;
                     m_poll.stop();
                     Q_EMIT ended();
@@ -310,7 +310,7 @@ void Renderer::poll()
                 m_seenPlaying = true;
             } else if (stopped && (m_seenPlaying || ++m_stoppedPolls >= STOPPED_POLLS)) {
                 // Stopped after playing, or it never started at all.
-                qCInfo(KTELLY_RENDERER) << "the TV stopped playing the file:" << state;
+                qCInfo(TELLY_RENDERER) << "the TV stopped playing the file:" << state;
                 m_stopped = true;
                 m_poll.stop();
                 Q_EMIT ended();
