@@ -48,6 +48,7 @@ Requires:       gstreamer-plugins-good
 Requires:       gstreamer-plugins-bad
 Recommends:     gstreamer-plugin-openh264
 Recommends:     xdg-desktop-portal-kde
+Recommends:     plasma6-workspace
 %else
 Requires:       kf6-kirigami
 Requires:       qt6-qtdeclarative
@@ -58,6 +59,8 @@ Requires:       gstreamer1-plugins-good
 Requires:       gstreamer1-plugins-bad-free
 Recommends:     gstreamer1-plugin-openh264
 Recommends:     xdg-desktop-portal-kde
+# The tray widget uses the D-Bus QML module from Plasma
+Recommends:     plasma-workspace
 %endif
 
 %description
@@ -87,6 +90,8 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/metainfo/io.github.ktelly.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
 %{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly-symbolic.svg
+%{_datadir}/dbus-1/services/io.github.ktelly.service
+%{_datadir}/plasma/plasmoids/io.github.ktelly.applet/
 
 %changelog
 * Tue Dec 15 2026 Ktelly contributors - 0.1.0-1

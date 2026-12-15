@@ -9,6 +9,7 @@ add_executable(ktelly
     portal.cpp portal.h
     stream.cpp stream.h
     tray.cpp tray.h
+    dbusapi.cpp dbusapi.h
 )
 
 qt_add_qml_module(ktelly
@@ -31,3 +32,12 @@ install(TARGETS ktelly ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(FILES io.github.ktelly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES io.github.ktelly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 install(FILES icons/io.github.ktelly.svg icons/io.github.ktelly-symbolic.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
+
+# Lets the Plasma widget start Ktelly in the background when it needs it.
+configure_file(io.github.ktelly.service.in ${CMAKE_CURRENT_BINARY_DIR}/io.github.ktelly.service)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.ktelly.service DESTINATION ${KDE_INSTALL_DBUSSERVICEDIR})
+
+option(BUILD_PLASMA_WIDGET "Install the Ktelly widget for the Plasma system tray" ON)
+if(BUILD_PLASMA_WIDGET)
+    install(DIRECTORY plasmoid/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/io.github.ktelly.applet)
+endif()

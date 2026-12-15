@@ -16,7 +16,7 @@ SPDX-License-Identifier: CC0-1.0
     <p>Ktelly finds TVs and other displays on your home network and shows your screen or a single window on them.</p>
     <ul>
       <li>Pick the device first, then choose what to share</li>
-      <li>Share straight from the tray icon without opening the window</li>
+      <li>Share straight from the Plasma system tray without opening the window</li>
       <li>Type an address when a device does not show up on its own</li>
       <li>Sound from your computer plays on the TV too</li>
     </ul>

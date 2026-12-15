@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- SPDX-FileCopyrightText: 2026 Ktelly contributors -->
+  <!-- SPDX-License-Identifier: CC0-1.0 -->
+  <defs>
+    <!-- Soft Ambilight-style colorful halo for dark surfaces -->
+    <radialGradient id="ambiLeft" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="45%" stop-color="#6366f1" stop-opacity="0.14"/>
+      <stop offset="78%" stop-color="#6366f1" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambiRight" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff4d8d" stop-opacity="0.28"/>
+      <stop offset="45%" stop-color="#a855f7" stop-opacity="0.12"/>
+      <stop offset="78%" stop-color="#a855f7" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft dark-mode ground glow/shadow -->
+    <radialGradient id="groundShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#02040a" stop-opacity="0.65"/>
+      <stop offset="65%" stop-color="#02040a" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#02040a" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Bright anodized titanium outer rim so frame pops sharply on dark themes -->
+    <linearGradient id="outerRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8e7f8"/>
+      <stop offset="35%" stop-color="#8da6c2"/>
+      <stop offset="70%" stop-color="#5d728a"/>
+      <stop offset="100%" stop-color="#9fb8d4"/>
+    </linearGradient>
+
+    <!-- Deep obsidian TV bezel -->
+    <linearGradient id="bezelBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#272e3b"/>
+      <stop offset="55%" stop-color="#171c25"/>
+      <stop offset="100%" stop-color="#10141c"/>
+    </linearGradient>
+
+    <!-- Stand neck -->
+    <linearGradient id="standNeck" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#293241"/>
+      <stop offset="35%" stop-color="#6b7e94"/>
+      <stop offset="100%" stop-color="#a3b7cd"/>
+    </linearGradient>
+
+    <!-- Stand base luminous titanium -->
+    <linearGradient id="standBase" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#60738a"/>
+      <stop offset="25%" stop-color="#a5bad0"/>
+      <stop offset="50%" stop-color="#d8e8f8"/>
+      <stop offset="75%" stop-color="#a5bad0"/>
+      <stop offset="100%" stop-color="#60738a"/>
+    </linearGradient>
+    <linearGradient id="standBaseBottom" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5d7086"/>
+      <stop offset="100%" stop-color="#232b37"/>
+    </linearGradient>
+
+    <!-- Luminous Plasma Aurora screen (tuned for dark mode vibrancy) -->
+    <linearGradient id="screenBase" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#161448"/>
+      <stop offset="36%" stop-color="#2164f5"/>
+      <stop offset="72%" stop-color="#17b5f6"/>
+      <stop offset="100%" stop-color="#24f0d8"/>
+    </linearGradient>
+
+    <linearGradient id="auroraWarm" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff3b8e" stop-opacity="0.95"/>
+      <stop offset="52%" stop-color="#ff6e6c" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ffd56b" stop-opacity="0.98"/>
+    </linearGradient>
+
+    <linearGradient id="auroraViolet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b3dff" stop-opacity="0.92"/>
+      <stop offset="60%" stop-color="#4361ee" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#2ec4b6" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="auroraMint" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0ef0b4" stop-opacity="0.88"/>
+      <stop offset="65%" stop-color="#22d3ee" stop-opacity="0.76"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <radialGradient id="castGlow" cx="27" cy="75" r="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.62"/>
+      <stop offset="38%" stop-color="#38f9d7" stop-opacity="0.38"/>
+      <stop offset="75%" stop-color="#ff4d8d" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#1d5fe6" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="glassSheen" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="windowGlass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.18"/>
+    </linearGradient>
+
+    <radialGradient id="ledGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6efce8" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#1de2c8" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="screenClip">
+      <rect x="15" y="22" width="98" height="63" rx="5"/>
+    </clipPath>
+  </defs>
+
+  <!-- Subtle Ambilight aura behind the TV for dark themes -->
+  <ellipse cx="46" cy="54" rx="44" ry="38" fill="url(#ambiLeft)"/>
+  <ellipse cx="82" cy="52" rx="44" ry="36" fill="url(#ambiRight)"/>
+
+  <!-- Ground shadow -->
+  <ellipse cx="64" cy="115" rx="42" ry="5.5" fill="url(#groundShadow)"/>
+
+  <!-- Pedestal neck -->
+  <path d="M53.5 93 L74.5 93 L77.5 107 L50.5 107 Z" fill="url(#standNeck)"/>
+  <path d="M53.5 93 L74.5 93 L75.2 97 L52.8 97 Z" fill="#090c12" opacity="0.6"/>
+
+  <!-- Pedestal base -->
+  <rect x="34" y="106" width="60" height="7" rx="3.5" fill="url(#standBaseBottom)"/>
+  <rect x="34" y="105" width="60" height="5" rx="2.5" fill="url(#standBase)"/>
+  <rect x="38" y="105.7" width="52" height="1.2" rx="0.6" fill="#ffffff" opacity="0.82"/>
+
+  <!-- Outer TV frame with luminous metallic rim -->
+  <rect x="8" y="15" width="112" height="79" rx="11" fill="url(#outerRim)"/>
+  <rect x="9.8" y="16.8" width="108.4" height="75.4" rx="9.5" fill="url(#bezelBody)"/>
+
+  <!-- Inner screen recess -->
+  <rect x="14" y="21" width="100" height="65" rx="6" fill="#090c12"/>
+
+  <!-- Colorful Plasma Aurora Screen -->
+  <g clip-path="url(#screenClip)">
+    <rect x="15" y="22" width="98" height="63" fill="url(#screenBase)"/>
+    <path d="M15 22 L78 22 L44 68 L15 54 Z" fill="url(#auroraViolet)"/>
+    <path d="M15 68 C35 50, 56 36, 86 22 L113 22 L113 48 C88 54, 66 64, 42 85 L15 85 Z" fill="url(#auroraWarm)" opacity="0.9"/>
+    <path d="M46 85 C68 62, 90 50, 113 44 L113 85 Z" fill="url(#auroraMint)"/>
+    <path d="M62 22 L113 22 L113 62 Z" fill="#ffffff" opacity="0.1"/>
+    <circle cx="27" cy="74" r="36" fill="url(#castGlow)"/>
+
+    <!-- Floating frosted shared window -->
+    <g>
+      <rect x="67.5" y="32" width="37" height="26" rx="4.2" fill="#0a1026" opacity="0.32"/>
+      <rect x="66.5" y="30" width="37" height="26" rx="4.2" fill="url(#windowGlass)" stroke="#ffffff" stroke-opacity="0.68" stroke-width="1.2"/>
+      <line x1="67" y1="36.8" x2="103" y2="36.8" stroke="#ffffff" stroke-opacity="0.34" stroke-width="1"/>
+      <circle cx="71.5" cy="33.4" r="1.35" fill="#ff6b6b"/>
+      <circle cx="75.8" cy="33.4" r="1.35" fill="#ffd166"/>
+      <circle cx="80.1" cy="33.4" r="1.35" fill="#2ee6a8"/>
+      <rect x="71" y="40.5" width="15.5" height="3" rx="1.5" fill="#ffffff" opacity="0.88"/>
+      <rect x="71" y="45.8" width="26" height="2.3" rx="1.15" fill="#ffffff" opacity="0.58"/>
+      <rect x="71" y="50" width="20" height="2.3" rx="1.15" fill="#ffffff" opacity="0.46"/>
+    </g>
+
+    <path d="M15 22 L76 22 L38 85 L15 85 Z" fill="url(#glassSheen)"/>
+
+    <!-- Cast signal arcs -->
+    <g fill="none" stroke="#0d1433" stroke-opacity="0.3" stroke-width="6.4" stroke-linecap="round" transform="translate(0, 1.4)">
+      <path d="M27 61.5 A12.5 12.5 0 0 1 39.5 74"/>
+      <path d="M27 51 A23 23 0 0 1 50 74"/>
+      <path d="M27 40.5 A33.5 33.5 0 0 1 60.5 74"/>
+    </g>
+    <circle cx="27" cy="75.4" r="4.8" fill="#0d1433" opacity="0.3"/>
+
+    <g fill="none" stroke="#ffffff" stroke-width="4.9" stroke-linecap="round">
+      <path d="M27 61.5 A12.5 12.5 0 0 1 39.5 74"/>
+      <path d="M27 51 A23 23 0 0 1 50 74"/>
+      <path d="M27 40.5 A33.5 33.5 0 0 1 60.5 74"/>
+    </g>
+    <circle cx="27" cy="74" r="4.7" fill="#ffffff"/>
+  </g>
+
+  <rect x="15" y="22" width="98" height="63" rx="5" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1"/>
+
+  <!-- Luminous status LED -->
+  <ellipse cx="64" cy="89.5" rx="9" ry="3" fill="url(#ledGlow)" opacity="0.8"/>
+  <rect x="59.5" y="88.5" width="9" height="2" rx="1" fill="#63ffe6"/>
+</svg>
