@@ -84,7 +84,7 @@ Ktelly needs an H.264 encoder for GStreamer. It uses x264 when it is installed a
 
 ## Build from source
 
-You need CMake, Extra CMake Modules, Qt 6, KDE Frameworks 6 (CoreAddons, I18n, StatusNotifierItem and Kirigami), GStreamer and PipeWire development files.
+You need CMake, Extra CMake Modules, Qt 6, KDE Frameworks 6 (Config, CoreAddons, I18n, StatusNotifierItem and Kirigami), GStreamer and PipeWire development files.
 
 ```bash
 cmake -S . -B build
@@ -99,6 +99,7 @@ ktelly --list                # print the devices on your network
 ktelly --cast 192.168.1.9    # share to a device without the window
 ktelly --cast 192.168.1.9 --test   # send a test picture with a clock
 ktelly --hidden              # start in the tray
+ktelly --debug               # log everything and save it to a file
 ```
 
 To run the same test CI runs, which shares a test picture to a pretend TV on your own machine:
@@ -106,6 +107,18 @@ To run the same test CI runs, which shares a test picture to a pretend TV on you
 ```bash
 tests/smoke-test.sh build/bin/ktelly
 ```
+
+## Reporting problems
+
+If a device does not show up or will not play, run Ktelly in debug mode and try again:
+
+```bash
+ktelly --debug
+```
+
+It closes a Ktelly that is already running, logs everything it does and saves it to `~/.local/state/ktelly/ktelly.log`. Attach that file to a [new issue](https://github.com/onuralpszr/ktelly/issues). `ktelly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
+
+The log holds the names and addresses of devices on your home network, so look it over before you share it.
 
 ## Contributing
 

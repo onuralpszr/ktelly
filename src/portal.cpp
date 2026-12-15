@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "portal.h"
+#include "logging.h"
 
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -77,6 +78,7 @@ bool Portal::request(const QString &method, const QVariantList &args, QVariantMa
 
 void Portal::onResponse(uint code, const QVariantMap &results)
 {
+    qCDebug(KTELLY_PORTAL) << "answer" << code << results;
     bus().disconnect(SERVICE, m_requestPath, REQUEST, QStringLiteral("Response"), this, SLOT(onResponse(uint, QVariantMap)));
     auto next = std::move(m_next);
     m_next = nullptr;
@@ -151,6 +153,7 @@ void Portal::openRemote(uint node, const QString &token)
         return;
     }
     const auto fd = reply.arguments().first().value<QDBusUnixFileDescriptor>();
+    qCDebug(KTELLY_PORTAL) << "sharing PipeWire node" << node << (token.isEmpty() ? "without" : "with") << "a restore token";
     Q_EMIT ready(::dup(fd.fileDescriptor()), node, token);
 }
 

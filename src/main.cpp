@@ -4,10 +4,12 @@
 #include "backend.h"
 #include "dbusapi.h"
 #include "ktelly-version.h"
+#include "logging.h"
 #include "portal.h"
 #include "tray.h"
 
 #include <KAboutData>
+#include <KCoreAddons>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 
@@ -17,13 +19,16 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QIcon>
+#include <QNetworkInterface>
 #include <QPointer>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QSet>
 #include <QStandardPaths>
+#include <QSysInfo>
 #include <QTextStream>
+#include <QThread>
 #include <QTimer>
 
 #include <gst/gst.h>
@@ -115,6 +120,36 @@ int castTo(QApplication &app, Backend &backend, const QString &ip)
 
 } // namespace
 
+// The first lines of a debug log: enough about this computer to make sense of the rest.
+void logSystemInfo()
+{
+    qCInfo(KTELLY_APP).noquote() << "Ktelly" << KTELLY_VERSION_STRING << "Qt" << qVersion() << "KDE Frameworks" << KCoreAddons::versionString()
+                                 << gst_version_string();
+    qCInfo(KTELLY_APP).noquote() << "system" << QSysInfo::prettyProductName() << QSysInfo::currentCpuArchitecture() << "desktop"
+                                 << qEnvironmentVariable("XDG_CURRENT_DESKTOP") << qEnvironmentVariable("XDG_SESSION_TYPE")
+                                 << (qEnvironmentVariableIsSet("FLATPAK_ID") ? "inside Flatpak" : "");
+    QStringList found;
+    for (const char *name : {"x264enc", "openh264enc", "fdkaacenc", "avenc_aac", "voaacenc", "faac", "pipewiresrc", "pulsesrc", "mpegtsmux"}) {
+        if (GstElementFactory *factory = gst_element_factory_find(name)) {
+            found << QLatin1String(name);
+            gst_object_unref(factory);
+        }
+    }
+    qCInfo(KTELLY_APP).noquote() << "GStreamer elements found:" << found.join(QLatin1Char(' '));
+    for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
+        if (!(iface.flags() & QNetworkInterface::IsUp) || (iface.flags() & QNetworkInterface::IsLoopBack))
+            continue;
+        QStringList addresses;
+        for (const QNetworkAddressEntry &entry : iface.addressEntries()) {
+            if (entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
+                addresses << entry.ip().toString() + QLatin1Char('/') + QString::number(entry.prefixLength());
+        }
+        if (!addresses.isEmpty())
+            qCInfo(KTELLY_APP).noquote() << "network" << iface.humanReadableName() << addresses.join(QLatin1Char(' '))
+                                         << (iface.flags() & QNetworkInterface::CanMulticast ? "multicast" : "no multicast");
+    }
+}
+
 int main(int argc, char *argv[])
 {
     gst_init(&argc, &argv);
@@ -145,12 +180,23 @@ int main(int argc, char *argv[])
     const QCommandLineOption list(u"list"_s, i18n("Print the devices found on the network and exit."));
     const QCommandLineOption cast(u"cast"_s, i18n("Share to the device at this address without the window."), u"ip"_s);
     const QCommandLineOption test(u"test"_s, i18n("Send a test picture with a clock instead of the screen."));
-    parser.addOptions({hidden, list, cast, test});
+    const QCommandLineOption debug(u"debug"_s, i18n("Log everything Ktelly does and save it to a file, to attach to a bug report."));
+    parser.addOptions({hidden, list, cast, test, debug});
     parser.process(app);
     about.processCommandLine(&parser);
 
-    // Tell the portal who we are, so the share dialog says Ktelly.
+    const bool debugMode = parser.isSet(debug) || qEnvironmentVariableIntValue("KTELLY_DEBUG") == 1;
+    if (debugMode) {
+        const QString logPath = DebugLog::start();
+        DebugLog::forwardGStreamer();
+        QTextStream(stdout) << i18n("Saving a debug log to %1", logPath.isEmpty() ? i18n("nowhere, the file could not be opened") : logPath) << Qt::endl;
+        logSystemInfo();
+    }
+
+#if QT_VERSION < QT_VERSION_CHECK(6, 11, 0)
+    // Tell the portal who we are, so the share dialog says Ktelly. Newer Qt does this itself.
     Portal::registerApp(APP_ID);
+#endif
 
     if (parser.isSet(list)) {
         return listDevices(app, 8);
@@ -166,6 +212,14 @@ int main(int argc, char *argv[])
 
     // Only one Ktelly at a time: a second launch shows the window of the first.
     QDBusConnection bus = QDBusConnection::sessionBus();
+    // A debug run asks the running Ktelly to quit, so everything goes through this one and its log.
+    if (debugMode && bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
+        QTextStream(stdout) << i18n("Closing the Ktelly that is already running...") << Qt::endl;
+        bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"Quit"_s), QDBus::Block, 3000);
+        for (int i = 0; i < 30 && bus.interface()->isServiceRegistered(APP_ID); ++i) {
+            QThread::msleep(100);
+        }
+    }
     if (bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
         auto msg = QDBusMessage::createMethodCall(APP_ID, u"/Ktelly"_s, u"io.github.ktelly.Ktelly"_s, u"Show"_s);
         bus.call(msg, QDBus::Block, 3000);

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "renderer.h"
+#include "logging.h"
 
+#include <QElapsedTimer>
 #include <QNetworkReply>
 #include <QUrl>
 #include <QXmlStreamReader>
@@ -11,6 +13,11 @@ namespace
 {
 
 const QString AVT = QStringLiteral("urn:schemas-upnp-org:service:AVTransport:1");
+
+// Most screens answer within a second. Some, like LG TVs, hold back the answer to Play
+// until they have buffered some video, which can take many seconds.
+constexpr int COMMAND_TIMEOUT_MS = 8000;
+constexpr int PLAY_TIMEOUT_MS = 30000;
 
 // Pull a readable reason out of a SOAP fault, if there is one.
 QString faultText(const QByteArray &body)
@@ -53,17 +60,26 @@ void Renderer::call(const QString &action, const QString &args, std::function<vo
                              .arg(action, AVT, args);
 
     QNetworkRequest req{QUrl(m_control)};
-    req.setTransferTimeout(8000);
+    req.setTransferTimeout(action == QLatin1String("Play") ? PLAY_TIMEOUT_MS : COMMAND_TIMEOUT_MS);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("text/xml; charset=\"utf-8\""));
     req.setRawHeader("SOAPACTION", QStringLiteral("\"%1#%2\"").arg(AVT, action).toUtf8());
+    qCDebug(KTELLY_RENDERER).noquote() << "sending" << action << "to" << m_control << "\n" << body;
+    QElapsedTimer clock;
+    clock.start();
     QNetworkReply *reply = m_net.post(req, body.toUtf8());
-    connect(reply, &QNetworkReply::finished, this, [reply, action, next] {
+    connect(reply, &QNetworkReply::finished, this, [reply, action, next, clock] {
         reply->deleteLater();
+        // A reply that timed out is already closed and has nothing to read.
+        const QByteArray answer = reply->isOpen() ? reply->readAll() : QByteArray();
+        qCDebug(KTELLY_RENDERER).noquote() << action << "answered after" << clock.elapsed() << "ms with HTTP"
+                                           << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                                           << (reply->error() == QNetworkReply::NoError ? QString() : reply->errorString()) << "\n"
+                                           << answer;
         if (reply->error() == QNetworkReply::NoError) {
             next(true, {});
             return;
         }
-        QString why = faultText(reply->readAll());
+        QString why = faultText(answer);
         if (why.isEmpty())
             why = reply->errorString();
         next(false, QStringLiteral("%1 failed: %2").arg(action, why));

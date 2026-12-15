@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "stream.h"
+#include "logging.h"
 #include "renderer.h"
 
 #include <QTcpSocket>
@@ -179,14 +180,17 @@ bool Stream::start(QString *error)
     QString src;
     if (o.pipewireFd < 0) {
         src = QStringLiteral(
-            "videotestsrc is-live=true pattern=smpte ! clockoverlay time-format=\"%H:%M:%S\" "
+            "videotestsrc name=src is-live=true pattern=smpte ! clockoverlay time-format=\"%H:%M:%S\" "
             "font-desc=\"Sans 120\" halignment=center valignment=center");
     } else {
-        src = QStringLiteral("pipewiresrc fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 ! videoconvert")
+        src = QStringLiteral("pipewiresrc name=src fd=%1 target-object=%2 do-timestamp=true keepalive-time=1000 ! videoconvert")
                   .arg(o.pipewireFd)
                   .arg(pipewireSerial(o.pipewireFd, o.pipewireNode));
     }
     const QString encoder = videoEncoder(o.bitrate, o.fps);
+    qCDebug(KTELLY_STREAM) << "video encoder:" << (encoder.isEmpty() ? QStringLiteral("none found") : encoder.section(QLatin1Char(' '), 0, 0))
+                           << "audio encoder:"
+                           << (audioEncoder().isEmpty() ? QStringLiteral("none found, sharing without sound") : audioEncoder().section(QLatin1Char(' '), 0, 0));
     if (encoder.isEmpty()) {
         if (error) {
             *error = i18n("No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin.");
@@ -211,6 +215,8 @@ bool Stream::start(QString *error)
                     .arg(audioSrc, audioEncoder());
     }
 
+    qCDebug(KTELLY_STREAM).noquote() << "video pipeline:" << desc;
+
     GError *err = nullptr;
     m_pipeline = gst_parse_launch(desc.toUtf8().constData(), &err);
     if (!m_pipeline || err) {
@@ -230,6 +236,30 @@ bool Stream::start(QString *error)
     callbacks.new_sample = &Stream::onSample;
     gst_app_sink_set_callbacks(GST_APP_SINK(sink), &callbacks, this, nullptr);
     gst_object_unref(sink);
+
+    // Log the size and format the screen capture sends, and every time it changes.
+    if (KTELLY_STREAM().isDebugEnabled()) {
+        GstElement *source = gst_bin_get_by_name(GST_BIN(m_pipeline), "src");
+        GstPad *pad = gst_element_get_static_pad(source, "src");
+        gst_pad_add_probe(
+            pad,
+            GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM,
+            [](GstPad *, GstPadProbeInfo *info, gpointer) {
+                GstEvent *event = GST_PAD_PROBE_INFO_EVENT(info);
+                if (GST_EVENT_TYPE(event) == GST_EVENT_CAPS) {
+                    GstCaps *caps = nullptr;
+                    gst_event_parse_caps(event, &caps);
+                    gchar *text = gst_caps_to_string(caps);
+                    qCDebug(KTELLY_STREAM) << "picture from the source:" << text;
+                    g_free(text);
+                }
+                return GST_PAD_PROBE_OK;
+            },
+            nullptr,
+            nullptr);
+        gst_object_unref(pad);
+        gst_object_unref(source);
+    }
 
     GstBus *bus = gst_pipeline_get_bus(GST_PIPELINE(m_pipeline));
     m_busWatch = gst_bus_add_watch(bus, &Stream::onBus, this);
@@ -304,12 +334,23 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
                 Q_EMIT stream->failed(i18n("Screen sharing ended"));
             },
             Qt::QueuedConnection);
-    } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_ERROR) {
+    } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_WARNING) {
         GError *err = nullptr;
-        gst_message_parse_error(msg, &err, nullptr);
-        const QString text = err ? QString::fromUtf8(err->message) : QStringLiteral("unknown error");
+        gchar *details = nullptr;
+        gst_message_parse_warning(msg, &err, &details);
+        qCWarning(KTELLY_STREAM) << "GStreamer:" << (err ? err->message : "") << details;
         if (err)
             g_error_free(err);
+        g_free(details);
+    } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_ERROR) {
+        GError *err = nullptr;
+        gchar *details = nullptr;
+        gst_message_parse_error(msg, &err, &details);
+        const QString text = err ? QString::fromUtf8(err->message) : QStringLiteral("unknown error");
+        qCWarning(KTELLY_STREAM) << "GStreamer error:" << text << details;
+        if (err)
+            g_error_free(err);
+        g_free(details);
         auto *stream = static_cast<Stream *>(self);
         QMetaObject::invokeMethod(
             stream,
@@ -344,7 +385,7 @@ void Stream::onData(const QByteArray &data)
         v.socket->write(data);
     }
     for (QTcpSocket *s : drop) {
-        qInfo("dropped a viewer that stopped reading");
+        qCInfo(KTELLY_STREAM) << "dropped a viewer that stopped reading";
         dropViewer(s);
     }
 }
@@ -378,6 +419,7 @@ void Stream::onRequest(QTcpSocket *socket)
             socket->setProperty("head", head);
         return;
     }
+    qCDebug(KTELLY_STREAM).noquote() << "request from" << socket->peerAddress().toString() << "\n" << head.trimmed();
     const bool isHead = head.startsWith("HEAD ");
     const bool isGet = head.startsWith("GET ");
     if (!isHead && !isGet) {
@@ -396,7 +438,7 @@ void Stream::onRequest(QTcpSocket *socket)
     socket->setSocketOption(QAbstractSocket::SendBufferSizeSocketOption, SEND_BUFFER);
     socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
     m_viewers.append({socket, false});
-    qInfo("viewer opened the stream: %s", qPrintable(socket->peerAddress().toString()));
+    qCInfo(KTELLY_STREAM) << "viewer opened the stream:" << socket->peerAddress().toString();
     Q_EMIT viewerOpened(socket->peerAddress().toString());
 }
 
@@ -414,7 +456,7 @@ void Stream::dropViewer(QTcpSocket *socket)
     socket->abort();
     socket->deleteLater();
     if (wasViewer) {
-        qInfo("viewer closed the stream");
+        qCInfo(KTELLY_STREAM) << "viewer closed the stream";
         Q_EMIT viewerClosed();
     }
 }

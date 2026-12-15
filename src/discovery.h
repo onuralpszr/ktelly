@@ -56,7 +56,9 @@ Q_SIGNALS:
 
 private:
     void sendQuery(const QHostAddress &to);
+    void sendQuery(const QHostAddress &to, const QByteArray &target);
     void readReplies();
+    void readCastReplies();
     void probePorts(const QString &ip, int index);
 
     QUdpSocket m_socket;
@@ -64,6 +66,9 @@ private:
     QTimer m_resend;
     QNetworkAccessManager m_net;
     QSet<QString> m_seen;
+    QSet<QString> m_seenOther; // debug output only
+    QUdpSocket m_mdns; // debug output only: looks for Google Cast devices
+    QSet<QString> m_seenCast;
     QString m_lookupIp;
     QTimer m_lookupTimer;
 };

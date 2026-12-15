@@ -29,6 +29,8 @@ public Q_SLOTS:
     Q_SCRIPTABLE void AddAddress(const QString &address);
     Q_SCRIPTABLE void Forget(const QString &location);
     Q_SCRIPTABLE void SetRememberChoice(bool on);
+    // Stop sharing and quit. Used by ktelly --debug to take over from a running Ktelly.
+    Q_SCRIPTABLE void Quit();
 
 Q_SIGNALS:
     // Something in State() changed.

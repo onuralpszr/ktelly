@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ktelly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/ktelly/issues\n"
-"POT-Creation-Date: 2026-12-15 03:24+0300\n"
+"POT-Creation-Date: 2026-12-15 03:43+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,107 +17,124 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/backend.cpp:48
+#: src/backend.cpp:49
 msgid "Nothing answered at %1. Check the address and that the device is on."
 msgstr ""
 
-#: src/backend.cpp:56
+#: src/backend.cpp:57
 msgid "%1 stopped playing"
 msgstr ""
 
-#: src/backend.cpp:192
+#: src/backend.cpp:195
 msgid "Checking %1..."
 msgstr ""
 
-#: src/backend.cpp:215
+#: src/backend.cpp:218
 msgid "Choose what to show on %1"
 msgstr ""
 
-#: src/backend.cpp:230
+#: src/backend.cpp:233
 msgid "Screen sharing failed: %1"
 msgstr ""
 
-#: src/backend.cpp:239
+#: src/backend.cpp:242
 msgid "Connecting to %1..."
 msgstr ""
 
-#: src/backend.cpp:257
-msgid "Could not start the video: %1"
-msgstr ""
-
-#: src/backend.cpp:262
-msgid "%1 is not reachable from this computer"
-msgstr ""
-
-#: src/backend.cpp:271
-msgid "%1 did not start playing: %2"
-msgstr ""
-
-#: src/backend.cpp:274
+#: src/backend.cpp:256 src/backend.cpp:287
 msgid "Showing on %1"
 msgstr ""
 
-#: src/backend.cpp:289 src/main.cpp:130 src/tray.cpp:23 src/tray.cpp:55
+#: src/backend.cpp:265
+msgid "Could not start the video: %1"
+msgstr ""
+
+#: src/backend.cpp:270
+msgid "%1 is not reachable from this computer"
+msgstr ""
+
+#: src/backend.cpp:283
+msgid "%1 did not start playing: %2"
+msgstr ""
+
+#: src/backend.cpp:302 src/main.cpp:165 src/tray.cpp:23 src/tray.cpp:55
 msgid "Ktelly"
 msgstr ""
 
-#: src/main.cpp:55 src/tray.cpp:74
+#: src/main.cpp:60 src/tray.cpp:74
 msgid "Looking for devices..."
 msgstr ""
 
-#: src/main.cpp:132
+#: src/main.cpp:167
 msgid "Share your screen to a TV or another display on your network"
 msgstr ""
 
-#: src/main.cpp:134
+#: src/main.cpp:169
 msgid "© 2026 Ktelly contributors"
 msgstr ""
 
-#: src/main.cpp:144
+#: src/main.cpp:179
 msgid "Start in the tray without opening the window."
 msgstr ""
 
-#: src/main.cpp:145
+#: src/main.cpp:180
 msgid "Print the devices found on the network and exit."
 msgstr ""
 
-#: src/main.cpp:146
+#: src/main.cpp:181
 msgid "Share to the device at this address without the window."
 msgstr ""
 
-#: src/main.cpp:147
+#: src/main.cpp:182
 msgid "Send a test picture with a clock instead of the screen."
 msgstr ""
 
-#: src/portal.cpp:84
+#: src/main.cpp:183
+msgid ""
+"Log everything Ktelly does and save it to a file, to attach to a bug report."
+msgstr ""
+
+#: src/main.cpp:192
+msgid "Saving a debug log to %1"
+msgstr ""
+
+#: src/main.cpp:192
+msgid "nowhere, the file could not be opened"
+msgstr ""
+
+#: src/main.cpp:217
+msgid "Closing the Ktelly that is already running..."
+msgstr ""
+
+#: src/portal.cpp:86
 msgid "Sharing was cancelled"
 msgstr ""
 
-#: src/portal.cpp:88
+#: src/portal.cpp:90
 msgid "The screen sharing service refused"
 msgstr ""
 
-#: src/portal.cpp:100
+#: src/portal.cpp:102
 msgid "Screen sharing is not available. Is xdg-desktop-portal-kde installed?"
 msgstr ""
 
-#: src/portal.cpp:135
+#: src/portal.cpp:137
 msgid "Nothing was shared"
 msgstr ""
 
-#: src/stream.cpp:192
+#: src/stream.cpp:196
 msgid "No H.264 encoder found. Install the OpenH264 or x264 GStreamer plugin."
 msgstr ""
 
-#: src/stream.cpp:218
+#: src/stream.cpp:224
 msgid "Could not build the video pipeline"
 msgstr ""
 
-#: src/stream.cpp:246
+#: src/stream.cpp:276
 msgid "The video pipeline did not start"
 msgstr ""
 
-#: src/stream.cpp:304
+#: src/stream.cpp:334
 msgid "Screen sharing ended"
 msgstr ""
 

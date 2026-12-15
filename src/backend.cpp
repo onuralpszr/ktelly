@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "backend.h"
+#include "logging.h"
 #include "portal.h"
 #include "renderer.h"
 #include "stream.h"
@@ -150,6 +151,8 @@ void Backend::save() const
 
 void Backend::setState(State state, const QString &message, bool warning)
 {
+    if (state != m_state)
+        qCDebug(KTELLY_APP) << "state" << state << message;
     m_state = state;
     m_message = message;
     m_warning = warning;
@@ -246,7 +249,12 @@ void Backend::startStream(int fd, uint node)
     connect(m_stream, &Stream::failed, this, [this](const QString &error) {
         fail(error);
     });
-    connect(m_stream, &Stream::viewerOpened, &m_gone, qOverload<>(&QTimer::stop));
+    connect(m_stream, &Stream::viewerOpened, this, [this] {
+        m_gone.stop();
+        // Some screens open the stream before they answer Play, or never answer it at all.
+        if (m_state == State::Connecting)
+            setState(State::Sharing, i18n("Showing on %1", m_current.name));
+    });
     connect(m_stream, &Stream::viewerClosed, this, [this] {
         if (m_stream && m_stream->viewerCount() == 0)
             m_gone.start();
@@ -263,15 +271,20 @@ void Backend::startStream(int fd, uint node)
         return;
     }
     const QString url = QStringLiteral("http://%1:%2/screen.ts").arg(local).arg(m_stream->port());
-    qInfo("streaming at %s", qPrintable(url));
+    qCInfo(KTELLY_APP) << "streaming at" << url;
 
     m_renderer = new Renderer(m_current.control, this);
     connect(m_renderer, &Renderer::done, this, [this](bool ok, const QString &error) {
+        if (!ok && m_stream && m_stream->viewerCount() > 0) {
+            qCWarning(KTELLY_RENDERER) << "the screen is playing even though Play failed:" << error;
+            return;
+        }
         if (!ok) {
             fail(i18n("%1 did not start playing: %2", m_current.name, error));
             return;
         }
-        setState(State::Sharing, i18n("Showing on %1", m_current.name));
+        if (m_state != State::Sharing)
+            setState(State::Sharing, i18n("Showing on %1", m_current.name));
         // If the screen never opens the stream, treat it like it stopped.
         if (m_stream && m_stream->viewerCount() == 0)
             m_gone.start();
@@ -281,7 +294,7 @@ void Backend::startStream(int fd, uint node)
 
 void Backend::fail(const QString &message)
 {
-    qWarning("%s", qPrintable(message));
+    qCWarning(KTELLY_APP).noquote() << message;
     if (m_renderer)
         m_renderer->stop();
     cleanup();

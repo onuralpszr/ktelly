@@ -6,6 +6,7 @@ add_library(ktellycore STATIC
     backend.cpp backend.h
     dbusapi.cpp dbusapi.h
     discovery.cpp discovery.h
+    logging.cpp logging.h
     portal.cpp portal.h
     renderer.cpp renderer.h
     stream.cpp stream.h

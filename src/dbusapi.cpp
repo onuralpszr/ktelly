@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "dbusapi.h"
+
 #include "backend.h"
+#include <QCoreApplication>
+#include <QTimer>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -78,4 +81,11 @@ void DBusApi::Forget(const QString &location)
 void DBusApi::SetRememberChoice(bool on)
 {
     m_backend->setRememberChoice(on);
+}
+
+void DBusApi::Quit()
+{
+    m_backend->stop();
+    // Leave a moment for the screen to get the stop request.
+    QTimer::singleShot(500, qApp, &QCoreApplication::quit);
 }
