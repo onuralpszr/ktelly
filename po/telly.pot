@@ -259,19 +259,25 @@ msgstr ""
 msgid "%1 sound"
 msgstr ""
 
-#: src/portal.cpp:86
+#: src/portal.cpp:112
 msgid "Sharing was cancelled"
 msgstr ""
 
-#: src/portal.cpp:90
+#: src/portal.cpp:116
 msgid "The screen sharing service refused"
 msgstr ""
 
-#: src/portal.cpp:102
-msgid "Screen sharing is not available. Is xdg-desktop-portal-kde installed?"
+#: src/portal.cpp:130
+msgid ""
+"Screen sharing is not available. Install the xdg-desktop-portal package for "
+"your desktop and log in again."
 msgstr ""
 
-#: src/portal.cpp:137
+#: src/portal.cpp:131
+msgid "Screen sharing is not available. Install %1 and log in again."
+msgstr ""
+
+#: src/portal.cpp:166
 msgid "Nothing was shared"
 msgstr ""
 
