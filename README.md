@@ -13,16 +13,21 @@ SPDX-License-Identifier: CC0-1.0
 
 <br>
 
-[![CI](https://github.com/onuralpszr/telly/actions/workflows/ci.yml/badge.svg)](https://github.com/onuralpszr/telly/actions/workflows/ci.yml)
-[![COPR](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/package/telly/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/)
-[![openSUSE build](https://build.opensuse.org/projects/home:osezer/packages/telly/badge.svg?type=default)](https://build.opensuse.org/package/show/home:osezer/telly)
+[![CI](https://img.shields.io/github/actions/workflow/status/onuralpszr/telly/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/onuralpszr/telly/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/onuralpszr/telly?sort=semver&label=release&logo=github&logoColor=white&color=3daee9)](https://github.com/onuralpszr/telly/releases/latest)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?logo=gnu&logoColor=white)](LICENSES/GPL-3.0-or-later.txt)
+[![REUSE](https://api.reuse.software/badge/github.com/onuralpszr/telly)](https://api.reuse.software/info/github.com/onuralpszr/telly)
+
+[![COPR](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcopr.fedorainfracloud.org%2Fapi_3%2Fpackage%2F%3Fownername%3Dthunderbirdtr%26projectname%3Dtelly%26packagename%3Dtelly%26with_latest_build%3Dtrue&query=%24.builds.latest.state&label=COPR&logo=fedora&logoColor=white&color=51a2da)](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/)
 [![Fedora review](https://img.shields.io/badge/Fedora-in%20review-51a2da?logo=fedora&logoColor=white)](https://bugzilla.redhat.com/show_bug.cgi?id=2600011)
-[![openSUSE Tumbleweed](https://img.shields.io/badge/openSUSE-Tumbleweed-73ba25?logo=opensuse&logoColor=white)](https://software.opensuse.org/download.html?project=home:osezer&package=telly)
-[![Release](https://img.shields.io/github/v/release/onuralpszr/telly?sort=semver)](https://github.com/onuralpszr/telly/releases/latest)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSES/GPL-3.0-or-later.txt)
-[![REUSE status](https://api.reuse.software/badge/github.com/onuralpszr/telly)](https://api.reuse.software/info/github.com/onuralpszr/telly)
+[![Tumbleweed](https://img.shields.io/obs/home:osezer/telly/openSUSE_Tumbleweed/x86_64?label=Tumbleweed&logo=opensuse&logoColor=white)](https://build.opensuse.org/package/show/home:osezer/telly)
+[![Leap 16](https://img.shields.io/obs/home:osezer/telly/openSUSE_Leap_16.0/x86_64?label=Leap%2016&logo=opensuse&logoColor=white)](https://build.opensuse.org/package/show/home:osezer/telly)
+[![Flatpak](https://img.shields.io/badge/Flatpak-bundle-4a90d9?logo=flatpak&logoColor=white)](https://github.com/onuralpszr/telly/releases/latest)
+
 [![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma-6-1d99f3?logo=kde&logoColor=white)](https://kde.org/plasma-desktop/)
 [![Qt 6](https://img.shields.io/badge/Qt-6-41cd52?logo=qt&logoColor=white)](https://www.qt.io/)
+[![GStreamer](https://img.shields.io/badge/GStreamer-1.x-e2343e?logo=gstreamer&logoColor=white)](https://gstreamer.freedesktop.org/)
+[![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/17)
 
 </div>
 
@@ -87,7 +92,9 @@ sudo dnf install telly
 
 ### openSUSE
 
-Tumbleweed, from the [openSUSE Build Service](https://build.opensuse.org/package/show/home:osezer/telly):
+From the [openSUSE Build Service](https://build.opensuse.org/package/show/home:osezer/telly).
+
+Tumbleweed:
 
 ```bash
 sudo zypper addrepo https://download.opensuse.org/repositories/home:osezer/openSUSE_Tumbleweed/home:osezer.repo
@@ -95,17 +102,17 @@ sudo zypper refresh
 sudo zypper install telly
 ```
 
-The first refresh asks to trust the repository key; answer `a`. There is also a [one click install](https://software.opensuse.org/download.html?project=home:osezer&package=telly) page.
-
-Leap 16, from COPR:
+Leap 16:
 
 ```bash
-sudo zypper addrepo https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/repo/opensuse-leap-16.0/thunderbirdtr-telly-opensuse-leap-16.0.repo
-sudo zypper --gpg-auto-import-keys refresh
+sudo zypper addrepo https://download.opensuse.org/repositories/home:osezer/openSUSE_Leap_16.0/home:osezer.repo
+sudo zypper refresh
 sudo zypper install telly
 ```
 
-After installing, log out and back in once so Plasma finds the tray widget.
+- 🔑 The first refresh asks to trust the repository key; answer `a`.
+- 🖱️ Prefer clicking? Use the [one click install](https://software.opensuse.org/download.html?project=home:osezer&package=telly) page.
+- 🔄 Log out and back in once after installing, so Plasma finds the tray widget.
 
 ### Flatpak
 
@@ -194,15 +201,19 @@ When the firewall blocks Telly, devices may not show up in the search, and a TV 
 
 ## 🐞 Reporting problems
 
-If a device does not show up or will not play, run Telly in debug mode and try again:
+Device missing or not playing? Turn on the debug log and try again:
 
 ```bash
-telly --debug
+telly --debug          # restarts Telly with logging on
+telly --list --debug   # only searching, for a device that does not show up
 ```
 
-This closes a Telly that is already running first. You can also turn on **Save a debug log** in Settings or in the tray menu; the notification that follows has a button to open the folder. Either way Telly logs everything it does and saves it to `~/.local/state/telly/`, in a file named after the time Telly started, like `telly-2026-12-16_22-38-59.log`. Each TV also gets a file of its own next to it, like `telly-2026-12-16_22-38-59-Living Room TV.log`, with only the lines from sharing to that TV. Logs older than two weeks are deleted. Attach that file to a [new issue](https://github.com/onuralpszr/telly/issues). `telly --list --debug` is enough when a device is missing: the log then lists every device on your network and why each one was left out, Chromecasts included.
-
-The log holds the names and addresses of devices on your home network, so look it over before you share it.
+- 🔘 **Or from the app:** turn on **Save a debug log** in Settings or the tray menu.
+- 📁 **Where:** `~/.local/state/telly/`, one file per run, like `telly-2026-12-16_22-38-59.log`
+- 📺 **Per TV:** each TV gets its own file next to it, like `telly-2026-12-16_22-38-59-Living Room TV.log`
+- 🧹 **Cleanup:** logs older than two weeks are deleted.
+- 🐛 **Send it:** attach the file to a [new issue](https://github.com/onuralpszr/telly/issues).
+- 🔒 **Privacy:** the log has the names and addresses of devices on your network, so look it over first.
 
 ## 🤝 Contributing
 
