@@ -19,6 +19,10 @@ namespace DebugLog
 // cleared first. Returns the file path, or an empty string when it could not be opened.
 QString start();
 
+// Puts the device being shared to, like [Salon TV 192.168.2.232], in front of every line
+// until it is cleared, so lines from different TVs can be told apart. Empty clears it.
+void setDevice(const QString &device);
+
 // Sends GStreamer warnings, and more detail about screen capture, to the debug log.
 void forwardGStreamer();
 

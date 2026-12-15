@@ -226,6 +226,8 @@ void Backend::cast(int index)
     if (m_state != State::Idle || index < 0 || index >= m_devices.size())
         return;
     m_current = m_devices[index];
+    DebugLog::setDevice(m_current.name + QLatin1Char(' ') + m_current.address);
+    qCInfo(KTELLY_APP).noquote() << "sharing to" << m_current.name << m_current.model << m_current.location;
 
     if (m_testPattern) {
         startStream(-1, 0);
@@ -343,6 +345,7 @@ void Backend::stop()
 void Backend::cleanup()
 {
     m_gone.stop();
+    DebugLog::setDevice({});
     if (m_stream) {
         m_stream->stop();
         m_stream->deleteLater();

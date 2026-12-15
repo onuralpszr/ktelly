@@ -24,6 +24,7 @@ namespace
 QFile *logFile = nullptr;
 QMutex logMutex;
 QtMessageHandler previousHandler = nullptr;
+QString currentDevice; // guarded by logMutex
 
 void writeToLog(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
@@ -31,10 +32,12 @@ void writeToLog(QtMsgType type, const QMessageLogContext &context, const QString
         QMutexLocker lock(&logMutex);
         if (logFile) {
             static const char *const levels[] = {"debug", "warning", "critical", "fatal", "info"};
-            const QString line = QStringLiteral("%1 %2 %3: %4\n")
+            const QString device = currentDevice.isEmpty() ? QString() : QStringLiteral("[%1] ").arg(currentDevice);
+            const QString line = QStringLiteral("%1 %2 %3: %4%5\n")
                                      .arg(QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz")),
                                           QLatin1String(levels[type]),
                                           QLatin1String(context.category ? context.category : "default"),
+                                          device,
                                           message);
             logFile->write(line.toUtf8());
             logFile->flush();
@@ -45,6 +48,12 @@ void writeToLog(QtMsgType type, const QMessageLogContext &context, const QString
 }
 
 } // namespace
+
+void DebugLog::setDevice(const QString &device)
+{
+    QMutexLocker lock(&logMutex);
+    currentDevice = device;
+}
 
 QString DebugLog::path()
 {
