@@ -82,10 +82,11 @@ QString encoderPipeline(const QString &element, int kbps, int fps, QString *form
     }
     if (element == QLatin1String("nvh264enc")) {
         *format = QStringLiteral("NV12");
-        *codec = QStringLiteral("avc1.4d0028");
+        *codec = QStringLiteral("avc1.640028"); // High profile, level 4.0
+        // The fastest preset, tuned for the least delay.
         return QStringLiteral(
-                   "nvh264enc name=enc bitrate=%1 gop-size=%2 rc-mode=cbr bframes=0 "
-                   "! video/x-h264,profile=main,stream-format=byte-stream")
+                   "nvh264enc name=enc bitrate=%1 gop-size=%2 rc-mode=cbr bframes=0 preset=p1 tune=ultra-low-latency zerolatency=true "
+                   "! video/x-h264,profile=high,stream-format=byte-stream")
             .arg(kbps)
             .arg(fps);
     }
