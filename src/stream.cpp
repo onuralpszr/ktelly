@@ -61,7 +61,7 @@ QString videoEncoder(int kbps, int fps, QString *codec)
     if (wanted("x264enc")) {
         *codec = QStringLiteral("avc1.640028"); // High profile, level 4.0
         return QStringLiteral(
-                   "x264enc tune=zerolatency speed-preset=veryfast bitrate=%1 key-int-max=%2 "
+                   "x264enc tune=zerolatency speed-preset=superfast bitrate=%1 key-int-max=%2 "
                    "! video/x-h264,profile=high,stream-format=byte-stream")
             .arg(kbps)
             .arg(fps);

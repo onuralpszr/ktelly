@@ -25,7 +25,9 @@ struct StreamOptions {
     int width = 1920;
     int height = 1080;
     int fps = 30;
-    int bitrate = 6000; // kbit/s
+    // Many TVs wait for a fixed amount of data before they play, so a higher bitrate also
+    // shortens the delay.
+    int bitrate = 8000; // kbit/s
     bool audio = true;
     // Serve HLS (a playlist of short segments) instead of one endless MPEG-TS stream.
     // Cast devices need this; it adds a few seconds of delay.
