@@ -61,6 +61,7 @@ Press the film button next to a TV, or right click a file in Dolphin and open it
 - The TV plays the file itself at full quality, so you can pause and skip with its remote or from the Telly window.
 - Subtitles next to the film, like `Film.srt` or `Film.en.srt`, are found on their own, even older ones that are not in UTF-8.
 - If the TV cannot play a file, for example a film with DTS sound, Telly converts it while it plays. Skipping does not work then.
+- Pick several videos and songs to make a small playlist. They play one after another, and the ⏮️ and ⏭️ buttons jump between them. From a terminal: `telly --cast 192.168.1.9 song1.mp3 song2.mp3 film.mkv`.
 
 ## 📦 Install
 

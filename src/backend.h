@@ -49,8 +49,11 @@ class Backend : public QObject
     Q_PROPERTY(qint64 position READ position NOTIFY progressChanged)
     Q_PROPERTY(qint64 duration READ duration NOTIFY progressChanged)
     Q_PROPERTY(bool paused READ paused NOTIFY progressChanged)
-    // A file opened with Telly from the file manager, waiting for the user to pick a screen.
-    Q_PROPERTY(QUrl offeredFile READ offeredFile WRITE offerFile NOTIFY offeredFileChanged)
+    // The files to play one after another, by name, and which one is playing.
+    Q_PROPERTY(QStringList queue READ queue NOTIFY queueChanged)
+    Q_PROPERTY(int queueIndex READ queueIndex NOTIFY queueChanged)
+    // Files opened with Telly from the file manager, waiting for the user to pick a screen.
+    Q_PROPERTY(QList<QUrl> offeredFiles READ offeredFiles NOTIFY offeredFilesChanged)
 
 public:
     enum class State {
@@ -154,11 +157,18 @@ public:
     {
         return m_paused;
     }
-    QUrl offeredFile() const
+    QStringList queue() const;
+    int queueIndex() const
     {
-        return m_offeredFile;
+        return m_queueIndex;
     }
-    void offerFile(const QUrl &file);
+    QList<QUrl> offeredFiles() const
+    {
+        return m_offeredFiles;
+    }
+    void offerFiles(const QList<QUrl> &files);
+    // The window took the offered files.
+    Q_INVOKABLE void clearOfferedFiles();
 
     // Subtitles found next to a video, for the window to show. Empty when there are none.
     Q_INVOKABLE QUrl subtitlesFor(const QUrl &file) const;
@@ -179,6 +189,11 @@ public Q_SLOTS:
     // Play a video or music file on a screen. subtitles empty finds them next to the file,
     // unless withSubtitles is off.
     void playFile(int index, const QUrl &file, const QUrl &subtitles = {}, bool withSubtitles = true);
+    // Play several files one after another. Each gets the subtitles found next to it.
+    void playFiles(int index, const QList<QUrl> &files, bool withSubtitles = true);
+    // Skip to the next or the previous file of the queue.
+    void playNext();
+    void playPrevious();
     void setPaused(bool paused);
     void seek(qint64 positionMs);
 
@@ -190,7 +205,8 @@ Q_SIGNALS:
     void videoSettingsChanged();
     void debugLogChanged();
     void progressChanged();
-    void offeredFileChanged();
+    void offeredFilesChanged();
+    void queueChanged();
     // The log file was started from the settings; path is empty when it could not be opened.
     void debugLogStarted(const QString &path);
     // Something the user should hear about even when the window is closed.
@@ -206,6 +222,10 @@ private:
     void startFile(bool convert);
     void onFileInspected(const MediaInfo &info);
     void finishFile(bool completed);
+    // Opens the file at this place in the queue, on the screen chosen for it.
+    void startQueue(int index, const QList<QUrl> &files, bool withSubtitles, const QString &subtitles);
+    void openQueued(int position, const QString &subtitles = {});
+    void playQueued(int position);
     void fail(const QString &message);
     // keepFile: a file about to be tried again, converted this time.
     void cleanup(bool keepFile = false);
@@ -227,6 +247,7 @@ private:
     // Playing a file
     bool m_fileMode = false;
     bool m_converting = false;
+    bool m_fileDone = false; // a converted file was sent to the end
     int m_job = 0; // counts files opened, so a late answer about an old one is ignored
     QString m_filePath;
     QString m_subtitlePath;
@@ -237,5 +258,7 @@ private:
     qint64 m_position = 0;
     qint64 m_duration = 0;
     bool m_paused = false;
-    QUrl m_offeredFile;
+    QList<QUrl> m_offeredFiles;
+    QStringList m_queue; // paths
+    int m_queueIndex = -1;
 };

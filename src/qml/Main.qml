@@ -46,36 +46,43 @@ Kirigami.ApplicationWindow {
         return text.substring(text.lastIndexOf("/") + 1)
     }
 
-    // Ask what to play and where. device is the index of the screen to preselect, file a URL or "".
-    function openPlayDialog(device, file) {
+    // Ask what to play and where. device is the index of the screen to preselect, files a list of URLs.
+    function openPlayDialog(device, files) {
         // The one asked for, else the first that answered the search, else the first known.
         const online = telly.devices.find(d => d.online)
         playDialog.device = device >= 0 ? device : online ? online.index : (telly.devices.length > 0 ? telly.devices[0].index : -1)
-        playDialog.setFile(file)
+        playDialog.setFiles(files)
         playDialog.open()
     }
 
-    // A file opened with Telly from the file manager.
+    // Files opened with Telly from the file manager. More of them join the open dialog.
+    function takeOfferedFiles() {
+        const files = telly.offeredFiles
+        if (files.length === 0)
+            return
+        telly.clearOfferedFiles()
+        if (playDialog.opened)
+            playDialog.addFiles(files)
+        else
+            openPlayDialog(-1, files)
+    }
     Connections {
         target: telly
-        function onOfferedFileChanged() {
-            if (telly.offeredFile.toString() !== "")
-                root.openPlayDialog(-1, telly.offeredFile)
+        function onOfferedFilesChanged() {
+            root.takeOfferedFiles()
         }
     }
-    Component.onCompleted: {
-        if (telly.offeredFile.toString() !== "")
-            openPlayDialog(-1, telly.offeredFile)
-    }
+    Component.onCompleted: takeOfferedFiles()
 
     Dialogs.FileDialog {
         id: mediaPicker
-        title: i18n("Choose a Video or Music File")
+        title: i18n("Choose Videos or Music")
+        fileMode: Dialogs.FileDialog.OpenFiles
         nameFilters: [
             i18n("Videos and music (%1)", "*.mp4 *.m4v *.mkv *.webm *.avi *.mov *.ts *.m2ts *.mts *.mpg *.mpeg *.wmv *.flv *.ogv *.mp3 *.m4a *.aac *.flac *.ogg *.opus *.wav *.wma"),
             i18n("All files (*)")
         ]
-        onAccepted: playDialog.setFile(selectedFile)
+        onAccepted: playDialog.addFiles(selectedFiles)
     }
 
     Dialogs.FileDialog {
@@ -96,34 +103,56 @@ Kirigami.ApplicationWindow {
         padding: Kirigami.Units.largeSpacing
 
         property int device: -1
-        property url file: ""
+        property var files: []
+        // Subtitles can be picked by hand when there is one file; more files use the ones next to each.
         property url subtitles: ""
         property bool withSubtitles: true
 
-        function setFile(url) {
-            file = url
-            subtitles = url.toString() !== "" ? telly.subtitlesFor(url) : ""
+        function setFiles(urls) {
+            files = []
             withSubtitles = true
+            addFiles(urls)
+        }
+        function addFiles(urls) {
+            const list = files.slice()
+            for (const url of urls) {
+                if (url.toString() !== "" && !list.some(f => f.toString() === url.toString()))
+                    list.push(url)
+            }
+            files = list
+            subtitles = files.length === 1 ? telly.subtitlesFor(files[0]) : ""
+        }
+        function removeFile(i) {
+            const list = files.slice()
+            list.splice(i, 1)
+            files = list
+            subtitles = files.length === 1 ? telly.subtitlesFor(files[0]) : ""
+        }
+        function moveFile(i, to) {
+            if (to < 0 || to >= files.length)
+                return
+            const list = files.slice()
+            list.splice(to, 0, list.splice(i, 1)[0])
+            files = list
         }
 
         customFooterActions: [
             Kirigami.Action {
                 text: i18nc("@action:button", "Play")
                 icon.name: "media-playback-start"
-                enabled: playDialog.file.toString() !== "" && playDialog.device >= 0 && telly.idle
+                enabled: playDialog.files.length > 0 && playDialog.device >= 0 && telly.idle
                 onTriggered: {
-                    telly.playFile(playDialog.device, playDialog.file, playDialog.subtitles, playDialog.withSubtitles)
-                    telly.offeredFile = ""
+                    if (playDialog.files.length === 1)
+                        telly.playFile(playDialog.device, playDialog.files[0], playDialog.subtitles, playDialog.withSubtitles)
+                    else
+                        telly.playFiles(playDialog.device, playDialog.files, playDialog.withSubtitles)
                     playDialog.close()
                 }
             },
             Kirigami.Action {
                 text: i18nc("@action:button", "Cancel")
                 icon.name: "dialog-cancel"
-                onTriggered: {
-                    telly.offeredFile = ""
-                    playDialog.close()
-                }
+                onTriggered: playDialog.close()
             }
         ]
 
@@ -138,24 +167,71 @@ Kirigami.ApplicationWindow {
                 displayText: currentIndex >= 0 ? currentText : i18n("No TV found yet")
             }
 
-            RowLayout {
-                Kirigami.FormData.label: i18n("File:")
+            ColumnLayout {
+                Kirigami.FormData.label: playDialog.files.length > 1 ? i18n("Files, in order:") : i18n("File:")
                 Layout.fillWidth: true
+                spacing: 0
+
                 QQC2.Label {
-                    Layout.fillWidth: true
-                    elide: Text.ElideMiddle
-                    text: playDialog.file.toString() !== "" ? root.fileName(playDialog.file) : i18n("None chosen")
-                    color: playDialog.file.toString() !== "" ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                    visible: playDialog.files.length === 0
+                    text: i18n("None chosen")
+                    color: Kirigami.Theme.disabledTextColor
+                }
+                Repeater {
+                    model: playDialog.files
+                    delegate: RowLayout {
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        QQC2.Label {
+                            visible: playDialog.files.length > 1
+                            text: (index + 1) + "."
+                            color: Kirigami.Theme.disabledTextColor
+                            font.features: { "tnum": 1 }
+                        }
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideMiddle
+                            text: root.fileName(modelData)
+                        }
+                        QQC2.ToolButton {
+                            visible: playDialog.files.length > 1
+                            enabled: index > 0
+                            icon.name: "arrow-up"
+                            display: QQC2.AbstractButton.IconOnly
+                            text: i18n("Play earlier")
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            onClicked: playDialog.moveFile(index, index - 1)
+                        }
+                        QQC2.ToolButton {
+                            icon.name: "list-remove"
+                            display: QQC2.AbstractButton.IconOnly
+                            text: i18n("Remove")
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            onClicked: playDialog.removeFile(index)
+                        }
+                    }
                 }
                 QQC2.Button {
-                    text: i18n("Choose…")
-                    icon.name: "document-open"
+                    text: playDialog.files.length > 0 ? i18n("Add More…") : i18n("Choose…")
+                    icon.name: playDialog.files.length > 0 ? "list-add" : "document-open"
                     onClicked: mediaPicker.open()
                 }
             }
 
+            QQC2.CheckBox {
+                Kirigami.FormData.label: i18n("Subtitles:")
+                visible: playDialog.files.length > 1
+                text: i18n("Show the subtitles found next to each video")
+                checked: playDialog.withSubtitles
+                onToggled: playDialog.withSubtitles = checked
+            }
+
             RowLayout {
                 Kirigami.FormData.label: i18n("Subtitles:")
+                visible: playDialog.files.length <= 1
                 Layout.fillWidth: true
                 QQC2.CheckBox {
                     id: subtitleSwitch
@@ -183,7 +259,7 @@ Kirigami.ApplicationWindow {
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 20
                 wrapMode: Text.WordWrap
                 color: Kirigami.Theme.disabledTextColor
-                text: i18n("The TV plays the file itself, so you can pause and skip with its remote. Files it cannot play are converted while they play, with the subtitles drawn into the picture.")
+                text: i18n("The TV plays the file itself, so you can pause and skip with its remote. Files it cannot play are converted while they play, with the subtitles drawn into the picture. More files play one after another.")
             }
         }
     }
@@ -203,7 +279,7 @@ Kirigami.ApplicationWindow {
                 text: i18n("Play a File…")
                 icon.name: "folder-videos"
                 enabled: telly.idle
-                onTriggered: root.openPlayDialog(-1, "")
+                onTriggered: root.openPlayDialog(-1, [])
             },
             Kirigami.Action {
                 text: i18n("Settings")
@@ -230,13 +306,29 @@ Kirigami.ApplicationWindow {
                 visible: telly.sharing
                 type: Kirigami.MessageType.Positive
                 icon.name: "video-display"
-                text: telly.message
+                text: telly.playingFile && telly.queue.length > 1 ? i18n("%1 (%2 of %3)", telly.message, telly.queueIndex + 1, telly.queue.length) : telly.message
                 actions: [
+                    Kirigami.Action {
+                        visible: telly.playingFile && telly.queue.length > 1
+                        enabled: telly.queueIndex > 0
+                        text: i18n("Previous")
+                        icon.name: "media-skip-backward"
+                        displayHint: Kirigami.DisplayHint.IconOnly
+                        onTriggered: telly.playPrevious()
+                    },
                     Kirigami.Action {
                         visible: telly.canSeek
                         text: telly.paused ? i18n("Play") : i18n("Pause")
                         icon.name: telly.paused ? "media-playback-start" : "media-playback-pause"
                         onTriggered: telly.setPaused(!telly.paused)
+                    },
+                    Kirigami.Action {
+                        visible: telly.playingFile && telly.queue.length > 1
+                        enabled: telly.queueIndex + 1 < telly.queue.length
+                        text: i18n("Next")
+                        icon.name: "media-skip-forward"
+                        displayHint: Kirigami.DisplayHint.IconOnly
+                        onTriggered: telly.playNext()
                     },
                     Kirigami.Action {
                         text: i18n("Stop")
@@ -383,7 +475,7 @@ Kirigami.ApplicationWindow {
                             text: i18n("Play a file on this device")
                             QQC2.ToolTip.text: text
                             QQC2.ToolTip.visible: hovered
-                            onClicked: root.openPlayDialog(row.modelData.index, "")
+                            onClicked: root.openPlayDialog(row.modelData.index, [])
                         }
                         QQC2.ToolButton {
                             visible: !root.narrow
@@ -406,7 +498,7 @@ Kirigami.ApplicationWindow {
                                 QQC2.MenuItem {
                                     text: i18n("Play a File…")
                                     icon.name: "folder-videos"
-                                    onTriggered: root.openPlayDialog(row.modelData.index, "")
+                                    onTriggered: root.openPlayDialog(row.modelData.index, [])
                                 }
                                 QQC2.MenuItem {
                                     text: i18n("Forget This Device")

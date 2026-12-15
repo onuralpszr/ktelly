@@ -456,6 +456,7 @@ void Backend::launchStream(const StreamOptions &options, const QString &title)
     // The screen still plays what it has buffered, so give it a moment before saying it ended.
     connect(m_stream, &Stream::finished, this, [this] {
         m_gone.stop();
+        m_fileDone = true;
         QTimer::singleShot(5000, this, [this, job = m_job] {
             if (job == m_job && m_fileMode && m_state != State::Idle)
                 finishFile(true);
@@ -481,8 +482,9 @@ void Backend::launchStream(const StreamOptions &options, const QString &title)
         connect(m_stream, &Stream::mediaReady, cast, &CastPlayer::setMediaReady);
     }
     connect(m_player, &Player::ended, this, [this] {
+        // A converted file ends on the screen once the last of it was sent.
         if (m_fileMode)
-            finishFile(false);
+            finishFile(m_fileDone);
         else
             fail(i18n("%1 stopped playing", m_current.name));
     });
@@ -512,12 +514,28 @@ QString Backend::mediaTitle() const
     return m_fileMode ? QFileInfo(m_filePath).completeBaseName() : QString();
 }
 
-void Backend::offerFile(const QUrl &file)
+void Backend::offerFiles(const QList<QUrl> &files)
 {
-    if (file == m_offeredFile)
+    if (files.isEmpty())
         return;
-    m_offeredFile = file;
-    Q_EMIT offeredFileChanged();
+    m_offeredFiles += files;
+    Q_EMIT offeredFilesChanged();
+}
+
+void Backend::clearOfferedFiles()
+{
+    if (m_offeredFiles.isEmpty())
+        return;
+    m_offeredFiles.clear();
+    Q_EMIT offeredFilesChanged();
+}
+
+QStringList Backend::queue() const
+{
+    QStringList names;
+    for (const QString &path : m_queue)
+        names << QFileInfo(path).completeBaseName();
+    return names;
 }
 
 QUrl Backend::subtitlesFor(const QUrl &file) const
@@ -528,24 +546,90 @@ QUrl Backend::subtitlesFor(const QUrl &file) const
 
 void Backend::playFile(int index, const QUrl &file, const QUrl &subtitles, bool withSubtitles)
 {
+    startQueue(index, {file}, withSubtitles, subtitles.isLocalFile() ? subtitles.toLocalFile() : QString());
+}
+
+void Backend::playFiles(int index, const QList<QUrl> &files, bool withSubtitles)
+{
+    startQueue(index, files, withSubtitles, {});
+}
+
+void Backend::startQueue(int index, const QList<QUrl> &files, bool withSubtitles, const QString &subtitles)
+{
     if (m_state != State::Idle || index < 0 || index >= m_devices.size())
         return;
-    const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
-    if (!QFileInfo(path).isFile()) {
-        setState(State::Idle, i18n("%1 is not a file Telly can open", path), true);
+    QStringList paths;
+    for (const QUrl &file : files) {
+        const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
+        if (QFileInfo(path).isFile())
+            paths << path;
+        else
+            qCWarning(TELLY_APP).noquote() << "leaving out" << path << "as it is not a file";
+    }
+    if (paths.isEmpty()) {
+        setState(State::Idle, i18n("%1 is not a file Telly can open", files.isEmpty() ? QString() : files.constFirst().toString()), true);
         return;
     }
     m_current = m_devices[index];
     DebugLog::setDevice(m_current.name, m_current.address);
+    m_queue = paths;
+    m_withSubtitles = withSubtitles;
+    openQueued(0, subtitles);
+}
+
+void Backend::playNext()
+{
+    if (m_fileMode && m_queueIndex + 1 < m_queue.size())
+        playQueued(m_queueIndex + 1);
+}
+
+void Backend::playPrevious()
+{
+    if (m_fileMode && m_queueIndex > 0)
+        playQueued(m_queueIndex - 1);
+}
+
+void Backend::playQueued(int position)
+{
+    // The screen stops the file it plays, then gets the next one. Some screens need a moment
+    // between the two, or they take the stop for the new file.
+    if (m_player)
+        m_player->stop();
+    const QList<QString> queue = m_queue;
+    const Device device = m_current;
+    const bool withSubtitles = m_withSubtitles;
+    cleanup();
+    m_queue = queue;
+    m_current = device;
+    m_withSubtitles = withSubtitles;
+    DebugLog::setDevice(m_current.name, m_current.address);
+    m_fileMode = true;
+    m_queueIndex = position;
+    Q_EMIT queueChanged();
+    m_filePath = m_queue.at(position);
+    setState(State::Connecting, i18n("Up next: %1", mediaTitle()));
+    QTimer::singleShot(1500, this, [this, position, job = m_job] {
+        if (job == m_job && m_fileMode && m_queueIndex == position)
+            openQueued(position);
+    });
+}
+
+void Backend::openQueued(int position, const QString &subtitles)
+{
+    const QString path = m_queue.at(position);
+    m_queueIndex = position;
+    Q_EMIT queueChanged();
     m_fileMode = true;
     m_converting = false;
+    m_fileDone = false;
     m_filePath = path;
-    m_withSubtitles = withSubtitles;
-    m_subtitlePath = !withSubtitles ? QString() : subtitles.isLocalFile() ? subtitles.toLocalFile() : Subtitles::findFor(path);
+    m_subtitlePath = !m_withSubtitles ? QString() : !subtitles.isEmpty() ? subtitles : Subtitles::findFor(path);
     m_position = 0;
     m_duration = 0;
     m_paused = false;
     Q_EMIT progressChanged();
+    if (m_queue.size() > 1)
+        qCInfo(TELLY_APP).noquote() << "file" << position + 1 << "of" << m_queue.size();
     qCInfo(TELLY_APP).noquote() << "playing" << path << "with subtitles" << (m_subtitlePath.isEmpty() ? QStringLiteral("none") : m_subtitlePath) << "on"
                                 << m_current.name << m_current.model << m_current.location;
     setState(State::Connecting, i18n("Opening %1...", mediaTitle()));
@@ -670,7 +754,8 @@ void Backend::startFile(bool convert)
     });
     connect(m_player, &Player::ended, this, [this] {
         // Near the end means it played through; earlier, someone stopped it on the screen.
-        finishFile(m_duration > 0 && m_position >= m_duration - std::min<qint64>(30000, m_duration / 10));
+        // The screen says where it is only every second, so a short song needs a few seconds of room.
+        finishFile(m_duration > 0 && m_position >= m_duration - std::clamp<qint64>(m_duration / 10, 5000, 30000));
     });
     connect(m_player, &Player::done, this, [this](bool ok, const QString &error) {
         if (!ok) {
@@ -690,6 +775,12 @@ void Backend::startFile(bool convert)
 
 void Backend::finishFile(bool completed)
 {
+    // A file that played through goes on to the next one in the queue.
+    if (completed && m_queueIndex + 1 < m_queue.size()) {
+        qCInfo(TELLY_APP).noquote() << "finished playing" << mediaTitle() << "- next in the queue";
+        playQueued(m_queueIndex + 1);
+        return;
+    }
     const QString message = completed ? i18n("Finished playing %1", mediaTitle()) : i18n("%1 stopped playing %2", m_current.name, mediaTitle());
     qCInfo(TELLY_APP).noquote() << message;
     if (m_player)
@@ -746,6 +837,11 @@ void Backend::cleanup(bool keepFile)
             m_converting = false;
             ++m_job;
             m_scratch.reset();
+        }
+        if (!m_queue.isEmpty()) {
+            m_queue.clear();
+            m_queueIndex = -1;
+            Q_EMIT queueChanged();
         }
     }
     if (m_files) {

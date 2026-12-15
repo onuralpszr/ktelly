@@ -79,7 +79,7 @@ int listDevices(QApplication &app, int seconds)
 
 // telly --cast IP: share without the window, until Ctrl+C or the screen stops.
 // file plays that video or music file instead of sharing the screen.
-int castTo(QApplication &app, Backend &backend, const QString &ip, const QUrl &file, const QUrl &subtitles, bool withSubtitles)
+int castTo(QApplication &app, Backend &backend, const QString &ip, const QList<QUrl> &files, const QUrl &subtitles, bool withSubtitles)
 {
     // Either a plain address or cast://address:port for a Google Cast device.
     const QString target = ip.contains(QLatin1String("://")) ? QUrl(ip).host() : ip;
@@ -102,10 +102,12 @@ int castTo(QApplication &app, Backend &backend, const QString &ip, const QUrl &f
         }
         for (int i = 0; i < backend.deviceCount(); ++i) {
             if (backend.device(i).address == target && backend.isOnline(i)) {
-                if (file.isEmpty())
+                if (files.isEmpty())
                     backend.cast(i);
+                else if (files.size() == 1)
+                    backend.playFile(i, files.constFirst(), subtitles, withSubtitles);
                 else
-                    backend.playFile(i, file, subtitles, withSubtitles);
+                    backend.playFiles(i, files, withSubtitles);
                 return;
             }
         }
@@ -212,9 +214,10 @@ int main(int argc, char *argv[])
     const QCommandLineOption subtitles(u"subtitles"_s, i18n("With --cast and a file: show these subtitles instead of the ones next to the file."), u"file"_s);
     const QCommandLineOption noSubtitles(u"no-subtitles"_s, i18n("With --cast and a file: play without subtitles."));
     parser.addOptions({hidden, list, cast, test, debug, subtitles, noSubtitles});
-    parser.addPositionalArgument(u"file"_s,
-                                 i18n("A video or music file to play on a TV. With --cast it plays right away, otherwise the window asks where."),
-                                 u"[file]"_s);
+    parser.addPositionalArgument(
+        u"files"_s,
+        i18n("Video or music files to play on a TV, one after another. With --cast they play right away, otherwise the window asks where."),
+        u"[files...]"_s);
     parser.process(app);
     about.processCommandLine(&parser);
 
@@ -239,11 +242,12 @@ int main(int argc, char *argv[])
     backend.setTestPattern(parser.isSet(test));
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &backend, &Backend::stop);
 
-    const QStringList files = parser.positionalArguments();
-    const QUrl file = files.isEmpty() ? QUrl() : QUrl::fromUserInput(files.constFirst(), QDir::currentPath(), QUrl::AssumeLocalFile);
+    QList<QUrl> files;
+    for (const QString &arg : parser.positionalArguments())
+        files << QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile);
     if (parser.isSet(cast)) {
         const QUrl subtitleFile = parser.isSet(subtitles) ? QUrl::fromUserInput(parser.value(subtitles), QDir::currentPath(), QUrl::AssumeLocalFile) : QUrl();
-        return castTo(app, backend, parser.value(cast), file, subtitleFile, !parser.isSet(noSubtitles));
+        return castTo(app, backend, parser.value(cast), files, subtitleFile, !parser.isSet(noSubtitles));
     }
 
     // Only one Telly at a time: a second launch shows the window of the first.
@@ -257,14 +261,16 @@ int main(int argc, char *argv[])
         }
     }
     if (bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
-        auto msg = file.isEmpty() ? QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"Show"_s)
-                                  : QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"OpenFile"_s);
-        if (!file.isEmpty())
+        if (files.isEmpty())
+            bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"Show"_s), QDBus::Block, 3000);
+        for (const QUrl &file : std::as_const(files)) {
+            auto msg = QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"OpenFile"_s);
             msg << file.toString();
-        bus.call(msg, QDBus::Block, 3000);
+            bus.call(msg, QDBus::Block, 3000);
+        }
         return 0;
     }
-    backend.offerFile(file);
+    backend.offerFiles(files);
 
     // The debug log switch in the settings stays on until it is turned off.
     if (!debugMode && Backend::debugLogWanted()) {
@@ -349,7 +355,7 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    if (!parser.isSet(hidden) || !file.isEmpty()) {
+    if (!parser.isSet(hidden) || !files.isEmpty()) {
         showWindow();
     }
 

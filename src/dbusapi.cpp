@@ -96,7 +96,7 @@ void DBusApi::PlayFile(const QString &location, const QString &file, const QStri
 
 void DBusApi::OpenFile(const QString &file)
 {
-    m_backend->offerFile(QUrl::fromUserInput(file, {}, QUrl::AssumeLocalFile));
+    m_backend->offerFiles({QUrl::fromUserInput(file, {}, QUrl::AssumeLocalFile)});
     m_showWindow();
 }
 
