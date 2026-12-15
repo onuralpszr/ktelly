@@ -25,7 +25,7 @@ QString DBusApi::State() const
     for (const QVariant &v : m_backend->devices())
         devices.append(QJsonObject::fromVariantMap(v.toMap()));
     const QJsonObject state{
-        {QStringLiteral("state"), m_backend->state()},
+        {QStringLiteral("state"), m_backend->stateName()},
         {QStringLiteral("message"), m_backend->message()},
         {QStringLiteral("warning"), m_backend->messageIsWarning()},
         {QStringLiteral("searching"), m_backend->searching()},

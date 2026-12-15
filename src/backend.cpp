@@ -6,11 +6,11 @@
 #include "renderer.h"
 #include "stream.h"
 
-#include <QSettings>
-#include <QStandardPaths>
 #include <QUrl>
 
+#include <KConfigGroup>
 #include <KLocalizedString>
+#include <KSharedConfig>
 
 namespace
 {
@@ -19,15 +19,11 @@ constexpr int SEARCH_SECONDS = 20;
 // The screen may close and reopen the stream while it starts, so wait before calling it gone.
 constexpr int GONE_AFTER_MS = 8000;
 
-// ~/.config/ktellyrc, a plain text file like other KDE apps use.
-std::unique_ptr<QSettings> settings()
+// ~/.config/ktellyrc
+KConfigGroup group(const QString &name)
 {
-    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ktellyrc");
-    return std::make_unique<QSettings>(path, QSettings::IniFormat);
+    return KSharedConfig::openConfig(QStringLiteral("ktellyrc"))->group(name);
 }
-
-const QStringList DEVICE_KEYS =
-    {QStringLiteral("name"), QStringLiteral("address"), QStringLiteral("location"), QStringLiteral("control"), QStringLiteral("model"), QStringLiteral("icon")};
 
 QString hostOf(const QString &text)
 {
@@ -56,30 +52,50 @@ Backend::Backend(bool keepDevices, QObject *parent)
     m_gone.setSingleShot(true);
     m_gone.setInterval(GONE_AFTER_MS);
     connect(&m_gone, &QTimer::timeout, this, [this] {
-        if (m_state == QLatin1String("casting"))
+        if (m_state == State::Sharing)
             fail(i18n("%1 stopped playing", m_current.name));
     });
 
     // Devices from earlier sessions show up at once, so the tray works before a search ends.
     if (!m_keepDevices)
         return;
-    auto config = settings();
-    const int count = config->beginReadArray(QStringLiteral("Devices"));
-    for (int i = 0; i < count; ++i) {
-        config->setArrayIndex(i);
-        QVariantMap m;
-        for (const QString &key : DEVICE_KEYS)
-            m.insert(key, config->value(key));
-        const Device d = Device::fromMap(m);
+    const KConfigGroup devices = group(QStringLiteral("Devices"));
+    QStringList ids = devices.groupList();
+    std::sort(ids.begin(), ids.end(), [](const QString &a, const QString &b) {
+        return a.toInt() < b.toInt();
+    });
+    for (const QString &id : std::as_const(ids)) {
+        const KConfigGroup g = devices.group(id);
+        Device d;
+        d.name = g.readEntry("Name");
+        d.address = g.readEntry("Address");
+        d.location = g.readEntry("Location");
+        d.control = g.readEntry("Control");
+        d.model = g.readEntry("Model");
+        d.icon = g.readEntry("Icon", QStringLiteral("video-display"));
         if (!d.location.isEmpty() && !d.control.isEmpty())
             m_devices.append(d);
     }
-    config->endArray();
 }
 
 Backend::~Backend()
 {
     cleanup();
+}
+
+QString Backend::stateName() const
+{
+    switch (m_state) {
+    case State::Idle:
+        return QStringLiteral("idle");
+    case State::Picking:
+        return QStringLiteral("picking");
+    case State::Connecting:
+        return QStringLiteral("connecting");
+    case State::Sharing:
+        return QStringLiteral("casting");
+    }
+    return {};
 }
 
 QVariantList Backend::devices() const
@@ -100,15 +116,16 @@ bool Backend::isOnline(int index) const
 
 bool Backend::rememberChoice() const
 {
-    return settings()->value(QStringLiteral("Sharing/RememberChoice"), false).toBool();
+    return group(QStringLiteral("Sharing")).readEntry("RememberChoice", false);
 }
 
 void Backend::setRememberChoice(bool on)
 {
-    auto config = settings();
-    config->setValue(QStringLiteral("Sharing/RememberChoice"), on);
+    KConfigGroup sharing = group(QStringLiteral("Sharing"));
+    sharing.writeEntry("RememberChoice", on);
     if (!on)
-        config->remove(QStringLiteral("Sharing/RestoreToken"));
+        sharing.deleteEntry("RestoreToken");
+    sharing.sync();
     Q_EMIT rememberChoiceChanged();
 }
 
@@ -116,19 +133,22 @@ void Backend::save() const
 {
     if (!m_keepDevices)
         return;
-    auto config = settings();
-    config->remove(QStringLiteral("Devices"));
-    config->beginWriteArray(QStringLiteral("Devices"), int(m_devices.size()));
+    KConfigGroup devices = group(QStringLiteral("Devices"));
+    devices.deleteGroup();
     for (int i = 0; i < m_devices.size(); ++i) {
-        config->setArrayIndex(i);
-        const QVariantMap m = m_devices[i].toMap();
-        for (const QString &key : DEVICE_KEYS)
-            config->setValue(key, m.value(key));
+        const Device &d = m_devices[i];
+        KConfigGroup g = devices.group(QString::number(i));
+        g.writeEntry("Name", d.name);
+        g.writeEntry("Address", d.address);
+        g.writeEntry("Location", d.location);
+        g.writeEntry("Control", d.control);
+        g.writeEntry("Model", d.model);
+        g.writeEntry("Icon", d.icon);
     }
-    config->endArray();
+    devices.sync();
 }
 
-void Backend::setState(const QString &state, const QString &message, bool warning)
+void Backend::setState(State state, const QString &message, bool warning)
 {
     m_state = state;
     m_message = message;
@@ -184,7 +204,7 @@ void Backend::forget(int index)
 
 void Backend::cast(int index)
 {
-    if (m_state != QLatin1String("idle") || index < 0 || index >= m_devices.size())
+    if (m_state != State::Idle || index < 0 || index >= m_devices.size())
         return;
     m_current = m_devices[index];
 
@@ -192,28 +212,31 @@ void Backend::cast(int index)
         startStream(-1, 0);
         return;
     }
-    setState(QStringLiteral("picking"), i18n("Choose what to show on %1", m_current.name));
+    setState(State::Picking, i18n("Choose what to show on %1", m_current.name));
     m_portal = new Portal(this);
     connect(m_portal, &Portal::ready, this, [this](int fd, uint node, const QString &token) {
-        if (rememberChoice() && !token.isEmpty())
-            settings()->setValue(QStringLiteral("Sharing/RestoreToken"), token);
+        if (rememberChoice() && !token.isEmpty()) {
+            KConfigGroup sharing = group(QStringLiteral("Sharing"));
+            sharing.writeEntry("RestoreToken", token);
+            sharing.sync();
+        }
         startStream(fd, node);
     });
     connect(m_portal, &Portal::failed, this, [this](bool cancelled, const QString &error) {
         if (cancelled) {
             cleanup();
-            setState(QStringLiteral("idle"));
+            setState(State::Idle);
         } else {
             fail(i18n("Screen sharing failed: %1", error));
         }
     });
     const bool remember = rememberChoice();
-    m_portal->start(remember ? settings()->value(QStringLiteral("Sharing/RestoreToken")).toString() : QString(), remember);
+    m_portal->start(remember ? group(QStringLiteral("Sharing")).readEntry("RestoreToken") : QString(), remember);
 }
 
 void Backend::startStream(int fd, uint node)
 {
-    setState(QStringLiteral("connecting"), i18n("Connecting to %1...", m_current.name));
+    setState(State::Connecting, i18n("Connecting to %1...", m_current.name));
 
     StreamOptions options;
     options.pipewireFd = fd;
@@ -248,7 +271,7 @@ void Backend::startStream(int fd, uint node)
             fail(i18n("%1 did not start playing: %2", m_current.name, error));
             return;
         }
-        setState(QStringLiteral("casting"), i18n("Showing on %1", m_current.name));
+        setState(State::Sharing, i18n("Showing on %1", m_current.name));
         // If the screen never opens the stream, treat it like it stopped.
         if (m_stream && m_stream->viewerCount() == 0)
             m_gone.start();
@@ -262,18 +285,18 @@ void Backend::fail(const QString &message)
     if (m_renderer)
         m_renderer->stop();
     cleanup();
-    setState(QStringLiteral("idle"), message, true);
+    setState(State::Idle, message, true);
     Q_EMIT notify(i18n("Ktelly"), message);
 }
 
 void Backend::stop()
 {
-    if (m_state == QLatin1String("idle"))
+    if (m_state == State::Idle)
         return;
     if (m_renderer)
         m_renderer->stop();
     cleanup();
-    setState(QStringLiteral("idle"));
+    setState(State::Idle);
 }
 
 void Backend::cleanup()

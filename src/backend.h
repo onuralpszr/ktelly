@@ -21,13 +21,22 @@ class Backend : public QObject
     Q_OBJECT
     Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
-    Q_PROPERTY(QString state READ state NOTIFY stateChanged)
+    Q_PROPERTY(bool idle READ idle NOTIFY stateChanged)
+    Q_PROPERTY(bool sharing READ sharing NOTIFY stateChanged)
     Q_PROPERTY(QString message READ message NOTIFY stateChanged)
     Q_PROPERTY(bool messageIsWarning READ messageIsWarning NOTIFY stateChanged)
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
     Q_PROPERTY(bool rememberChoice READ rememberChoice WRITE setRememberChoice NOTIFY rememberChoiceChanged)
 
 public:
+    enum class State {
+        Idle,
+        Picking, // the screen picker is open
+        Connecting, // waiting for the screen to start playing
+        Sharing,
+    };
+    Q_ENUM(State)
+
     // keepDevices: load and save the device list. The command line modes leave it alone.
     explicit Backend(bool keepDevices = true, QObject *parent = nullptr);
     ~Backend() override;
@@ -46,10 +55,20 @@ public:
     {
         return m_discovery.searching();
     }
-    QString state() const
+    State state() const
     {
         return m_state;
     }
+    bool idle() const
+    {
+        return m_state == State::Idle;
+    }
+    bool sharing() const
+    {
+        return m_state == State::Sharing;
+    }
+    // A stable name for the state, used by the D-Bus interface: idle, picking, connecting or casting.
+    QString stateName() const;
     QString message() const
     {
         return m_message;
@@ -89,7 +108,7 @@ Q_SIGNALS:
 private:
     void addDevice(const Device &dev);
     void save() const;
-    void setState(const QString &state, const QString &message = {}, bool warning = false);
+    void setState(State state, const QString &message = {}, bool warning = false);
     void startStream(int fd, uint node);
     void fail(const QString &message);
     void cleanup();
@@ -97,7 +116,7 @@ private:
     Discovery m_discovery;
     QList<Device> m_devices;
     QSet<QString> m_online; // locations that answered in this session
-    QString m_state = QStringLiteral("idle"); // idle, picking, connecting, casting
+    State m_state = State::Idle;
     QString m_message;
     bool m_warning = false;
     Device m_current;

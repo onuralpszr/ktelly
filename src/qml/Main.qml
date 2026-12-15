@@ -42,7 +42,7 @@ Kirigami.ApplicationWindow {
 
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                visible: ktelly.state === "casting"
+                visible: ktelly.sharing
                 type: Kirigami.MessageType.Positive
                 icon.name: "video-display"
                 text: ktelly.message
@@ -55,11 +55,11 @@ Kirigami.ApplicationWindow {
 
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                visible: ktelly.state !== "casting" && ktelly.message !== ""
+                visible: !ktelly.sharing && ktelly.message !== ""
                 type: ktelly.messageIsWarning ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
                 text: ktelly.message
                 actions: Kirigami.Action {
-                    visible: ktelly.state !== "idle"
+                    visible: !ktelly.idle
                     text: i18n("Cancel")
                     icon.name: "dialog-cancel"
                     onTriggered: ktelly.stop()
@@ -95,7 +95,7 @@ Kirigami.ApplicationWindow {
                 required property var modelData
                 required property int index
                 width: ListView.view.width
-                enabled: ktelly.state === "idle"
+                enabled: ktelly.idle
                 onClicked: ktelly.cast(index)
 
                 contentItem: RowLayout {

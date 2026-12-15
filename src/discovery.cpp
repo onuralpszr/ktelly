@@ -40,8 +40,25 @@ QString pickIcon(const QString &text)
     return QStringLiteral("video-display");
 }
 
+void fetchDescription(QNetworkAccessManager &net, const QString &location, const QString &address, DescribeDone done)
+{
+    QNetworkRequest req{QUrl(location)};
+    req.setTransferTimeout(4000);
+    QNetworkReply *reply = net.get(req);
+    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, location, address, done] {
+        reply->deleteLater();
+        Device dev;
+        dev.location = location;
+        dev.address = address.isEmpty() ? QUrl(location).host() : address;
+        bool ok = reply->error() == QNetworkReply::NoError && parseDeviceDescription(reply->readAll(), QUrl(location), dev);
+        done(ok, dev);
+    });
+}
+
+} // namespace
+
 // Read friendlyName, model and the AVTransport control URL out of a UPnP description.
-bool parseDescription(const QByteArray &xml, const QUrl &base, Device &dev)
+bool parseDeviceDescription(const QByteArray &xml, const QUrl &base, Device &dev)
 {
     QXmlStreamReader r(xml);
     QString serviceType, controlUrl, manufacturer;
@@ -78,23 +95,6 @@ bool parseDescription(const QByteArray &xml, const QUrl &base, Device &dev)
         dev.name = base.host();
     return !dev.control.isEmpty();
 }
-
-void fetchDescription(QNetworkAccessManager &net, const QString &location, const QString &address, DescribeDone done)
-{
-    QNetworkRequest req{QUrl(location)};
-    req.setTransferTimeout(4000);
-    QNetworkReply *reply = net.get(req);
-    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, location, address, done] {
-        reply->deleteLater();
-        Device dev;
-        dev.location = location;
-        dev.address = address.isEmpty() ? QUrl(location).host() : address;
-        bool ok = reply->error() == QNetworkReply::NoError && parseDescription(reply->readAll(), QUrl(location), dev);
-        done(ok, dev);
-    });
-}
-
-} // namespace
 
 QVariantMap Device::toMap() const
 {

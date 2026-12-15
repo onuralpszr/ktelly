@@ -28,6 +28,10 @@
 
 #include <gst/gst.h>
 
+#include <glib-unix.h>
+
+#include <csignal>
+
 using namespace Qt::Literals::StringLiterals;
 
 namespace
@@ -68,16 +72,20 @@ int listDevices(QApplication &app, int seconds)
 int castTo(QApplication &app, Backend &backend, const QString &ip)
 {
     QTextStream out(stdout);
+    bool started = false;
     QObject::connect(&backend, &Backend::stateChanged, &backend, [&] {
         if (!backend.message().isEmpty()) {
             out << backend.message() << Qt::endl;
         }
-        if (backend.state() == u"idle"_s && !backend.message().startsWith(i18n("Checking %1...", ip))) {
+        if (!backend.idle()) {
+            started = true;
+        } else if (started || backend.messageIsWarning()) {
+            // Sharing ended, or the device never answered.
             app.exit(backend.messageIsWarning() ? 1 : 0);
         }
     });
     QObject::connect(&backend, &Backend::devicesChanged, &backend, [&] {
-        if (backend.state() != u"idle"_s) {
+        if (started || !backend.idle()) {
             return;
         }
         for (int i = 0; i < backend.deviceCount(); ++i) {
@@ -87,6 +95,20 @@ int castTo(QApplication &app, Backend &backend, const QString &ip)
             }
         }
     });
+
+    // Ctrl+C tells the screen to stop and gives that request a moment to go out.
+    for (int signal : {SIGINT, SIGTERM}) {
+        g_unix_signal_add(
+            signal,
+            [](gpointer data) -> gboolean {
+                auto *b = static_cast<Backend *>(data);
+                b->stop();
+                QTimer::singleShot(500, qApp, &QCoreApplication::quit);
+                return G_SOURCE_REMOVE;
+            },
+            &backend);
+    }
+
     backend.addAddress(ip);
     return app.exec();
 }

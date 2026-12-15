@@ -1,15 +1,27 @@
 # SPDX-FileCopyrightText: 2026 Ktelly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+# Everything except the user interface, shared by the app and the tests.
+add_library(ktellycore STATIC
+    backend.cpp backend.h
+    dbusapi.cpp dbusapi.h
+    discovery.cpp discovery.h
+    portal.cpp portal.h
+    renderer.cpp renderer.h
+    stream.cpp stream.h
+    tsscanner.cpp tsscanner.h
+)
+target_include_directories(ktellycore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ktellycore PUBLIC
+    Qt6::Core Qt6::Network Qt6::DBus
+    KF6::ConfigCore KF6::I18n
+    PkgConfig::GST
+    PkgConfig::PIPEWIRE
+)
+
 add_executable(ktelly
     main.cpp
-    backend.cpp backend.h
-    discovery.cpp discovery.h
-    renderer.cpp renderer.h
-    portal.cpp portal.h
-    stream.cpp stream.h
     tray.cpp tray.h
-    dbusapi.cpp dbusapi.h
 )
 
 qt_add_qml_module(ktelly
@@ -22,10 +34,9 @@ qt_add_qml_module(ktelly
 target_include_directories(ktelly PRIVATE ${CMAKE_BINARY_DIR})
 
 target_link_libraries(ktelly PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::DBus
-    KF6::CoreAddons KF6::I18n KF6::I18nQml KF6::StatusNotifierItem
-    PkgConfig::GST
-    PkgConfig::PIPEWIRE
+    ktellycore
+    Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    KF6::CoreAddons KF6::I18nQml KF6::StatusNotifierItem
 )
 
 install(TARGETS ktelly ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

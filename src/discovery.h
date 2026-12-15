@@ -9,6 +9,7 @@
 #include <QSet>
 #include <QTimer>
 #include <QUdpSocket>
+#include <QUrl>
 #include <QVariantMap>
 
 // A screen we can play to over the home network (a DLNA media renderer).
@@ -23,6 +24,10 @@ struct Device {
     QVariantMap toMap() const;
     static Device fromMap(const QVariantMap &m);
 };
+
+// Reads the name, model and AVTransport control URL out of a UPnP device description.
+// Returns false when the device cannot play video we send it.
+bool parseDeviceDescription(const QByteArray &xml, const QUrl &base, Device &dev);
 
 // Finds media renderers with SSDP and reads their descriptions.
 class Discovery : public QObject

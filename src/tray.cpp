@@ -42,7 +42,7 @@ Tray::Tray(Backend *backend, std::function<void()> showWindow, QObject *parent)
 
 void Tray::updateIcon()
 {
-    const bool casting = m_backend->state() == QLatin1String("casting");
+    const bool casting = m_backend->sharing();
     // The installed icon follows the panel colors; the built in copy is for running from the build folder.
     const QString trayIcon = QStringLiteral("io.github.ktelly-symbolic");
     if (QIcon::hasThemeIcon(trayIcon)) {
@@ -60,8 +60,7 @@ void Tray::rebuild()
 {
     updateIcon();
     m_menu->clear();
-    const QString state = m_backend->state();
-    const bool idle = state == QLatin1String("idle");
+    const bool idle = m_backend->idle();
 
     if (!idle) {
         QAction *status = m_menu->addAction(QIcon::fromTheme(QStringLiteral("video-display")), m_backend->message());

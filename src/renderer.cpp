@@ -12,11 +12,6 @@ namespace
 
 const QString AVT = QStringLiteral("urn:schemas-upnp-org:service:AVTransport:1");
 
-QString escaped(const QString &s)
-{
-    return s.toHtmlEscaped();
-}
-
 // Pull a readable reason out of a SOAP fault, if there is one.
 QString faultText(const QByteArray &body)
 {
@@ -83,8 +78,9 @@ void Renderer::play(const QString &url, const QString &title)
                              "<item id=\"ktelly\" parentID=\"0\" restricted=\"1\"><dc:title>%1</dc:title>"
                              "<upnp:class>object.item.videoItem</upnp:class>"
                              "<res protocolInfo=\"http-get:*:%2:%3\">%4</res></item></DIDL-Lite>")
-                             .arg(escaped(title), QLatin1String(mime()), QLatin1String(features()), escaped(url));
-    const QString setArgs = QStringLiteral("<CurrentURI>%1</CurrentURI><CurrentURIMetaData>%2</CurrentURIMetaData>").arg(escaped(url), escaped(meta));
+                             .arg(title.toHtmlEscaped(), QLatin1String(mime()), QLatin1String(features()), url.toHtmlEscaped());
+    const QString setArgs =
+        QStringLiteral("<CurrentURI>%1</CurrentURI><CurrentURIMetaData>%2</CurrentURIMetaData>").arg(url.toHtmlEscaped(), meta.toHtmlEscaped());
 
     // Stop first and ignore its answer: a screen that plays nothing may refuse it.
     call(QStringLiteral("Stop"), {}, [this, setArgs](bool, const QString &) {

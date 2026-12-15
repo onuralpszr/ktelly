@@ -17,12 +17,13 @@ include(KDECompilerSettings NO_POLICY_SCOPE)
 include(KDEClangFormat)
 include(KDEGitCommitHooks)
 include(ECMSetupVersion)
+include(ECMAddTests)
 include(FeatureSummary)
 
 ecm_setup_version(${PROJECT_VERSION} VARIABLE_PREFIX KTELLY VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/ktelly-version.h)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network DBus)
-find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS CoreAddons I18n StatusNotifierItem)
+find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons I18n StatusNotifierItem)
 find_package(KF6Kirigami ${KF_MIN_VERSION})
 set_package_properties(KF6Kirigami PROPERTIES TYPE RUNTIME DESCRIPTION "Used by the main window")
 
@@ -34,6 +35,10 @@ qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
 
 add_subdirectory(src)
+if(BUILD_TESTING)
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)
+    add_subdirectory(autotests)
+endif()
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/po)
     ki18n_install(po)

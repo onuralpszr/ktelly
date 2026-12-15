@@ -8,6 +8,8 @@
 #include <QObject>
 #include <QTcpServer>
 
+#include "tsscanner.h"
+
 #include <gst/app/gstappsink.h>
 #include <gst/gst.h>
 
@@ -60,7 +62,6 @@ private:
     static GstFlowReturn onSample(GstAppSink *sink, gpointer self);
     static gboolean onBus(GstBus *bus, GstMessage *msg, gpointer self);
     void onData(const QByteArray &data);
-    int scan(const QByteArray &data);
     void onConnection();
     void onRequest(QTcpSocket *socket);
     void dropViewer(QTcpSocket *socket);
@@ -70,6 +71,5 @@ private:
     guint m_busWatch = 0;
     QTcpServer m_server;
     QList<Viewer> m_viewers;
-    QByteArray m_pat, m_pmt;
-    int m_pmtPid = -1;
+    TsScanner m_scanner;
 };

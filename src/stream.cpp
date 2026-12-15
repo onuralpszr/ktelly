@@ -21,8 +21,6 @@
 namespace
 {
 
-constexpr int TS = 188;
-
 // How far a viewer may fall behind before we give up on it. Screens pause reading
 // while they fill their own buffer, so this covers several seconds of video.
 constexpr qint64 MAX_BEHIND = 10 * 1024 * 1024;
@@ -323,40 +321,12 @@ gboolean Stream::onBus(GstBus *, GstMessage *msg, gpointer self)
     return G_SOURCE_CONTINUE;
 }
 
-// Remember the PAT and PMT packets and return the offset of the first keyframe packet, or -1.
-int Stream::scan(const QByteArray &data)
-{
-    const auto *d = reinterpret_cast<const uchar *>(data.constData());
-    int found = -1;
-    for (qsizetype i = 0; i + TS <= data.size(); i += TS) {
-        const uchar *p = d + i;
-        if (p[0] != 0x47)
-            continue;
-        const int pid = ((p[1] & 0x1F) << 8) | p[2];
-        const bool adaptation = p[3] & 0x20;
-        if (pid == 0) {
-            m_pat = data.mid(i, TS);
-            // The payload starts after the header, the adaptation field and the pointer field.
-            int start = 4 + (adaptation ? 1 + p[4] : 0);
-            start += 1 + p[start];
-            const int program = start + 8; // first entry: program number, then the PMT PID
-            if (program + 3 < TS)
-                m_pmtPid = ((p[program + 2] & 0x1F) << 8) | p[program + 3];
-        } else if (pid == m_pmtPid) {
-            m_pmt = data.mid(i, TS);
-        } else if (found < 0 && adaptation && p[4] > 0 && (p[5] & 0x40)) {
-            found = int(i); // random access indicator: a keyframe starts here
-        }
-    }
-    return (!m_pat.isEmpty() && !m_pmt.isEmpty()) ? found : -1;
-}
-
 void Stream::onData(const QByteArray &data)
 {
     bool waiting = false;
     for (const Viewer &v : std::as_const(m_viewers))
         waiting |= !v.ready;
-    const int start = waiting ? scan(data) : -1;
+    const int start = waiting ? m_scanner.scan(data) : -1;
 
     QList<QTcpSocket *> drop;
     for (Viewer &v : m_viewers) {
@@ -364,7 +334,7 @@ void Stream::onData(const QByteArray &data)
             if (start < 0)
                 continue;
             v.ready = true;
-            v.socket->write(m_pat + m_pmt + data.mid(start));
+            v.socket->write(m_scanner.tables() + data.mid(start));
             continue;
         }
         if (v.socket->bytesToWrite() > MAX_BEHIND) {
