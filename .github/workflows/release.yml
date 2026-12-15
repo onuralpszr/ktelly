@@ -64,18 +64,13 @@ jobs:
             --generate-notes \
             --verify-tag
 
-  distros:
-    name: Start COPR and openSUSE builds
+  copr:
+    name: Start the COPR build
     needs: release
     runs-on: ubuntu-latest
     env:
       COPR_WEBHOOK_URL: ${{ secrets.COPR_WEBHOOK_URL }}
-      OBS_TOKEN: ${{ secrets.OBS_TOKEN }}
     steps:
       - name: COPR
         if: env.COPR_WEBHOOK_URL != ''
         run: curl -fsS -X POST "$COPR_WEBHOOK_URL"
-      - name: openSUSE Build Service
-        if: env.OBS_TOKEN != ''
-        run: |
-          curl -fsS -X POST -H "Authorization: Token $OBS_TOKEN" https://api.opensuse.org/trigger/runservice
