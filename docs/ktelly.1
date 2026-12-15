@@ -1,0 +1,51 @@
+.\" SPDX-FileCopyrightText: 2026 Ktelly contributors
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH KTELLY 1 "December 2026" "Ktelly" "User Commands"
+.SH NAME
+ktelly \- share your screen to a TV or another display
+.SH SYNOPSIS
+.B ktelly
+.RI [ options ]
+.SH DESCRIPTION
+Ktelly finds TVs and other displays on your home network and shows your
+screen or a single window on them. It works with devices that can play
+video sent over DLNA, which most smart TVs can.
+.PP
+Without options Ktelly opens its window. On KDE Plasma it also has a widget
+in the system tray, where you can pick a device and start sharing.
+.SH OPTIONS
+.TP
+.B \-\-hidden
+Start in the tray without opening the window.
+.TP
+.B \-\-list
+Print the devices found on the network and exit.
+.TP
+.BI \-\-cast " ip"
+Share to the device at this address without the window. Press Ctrl+C to stop.
+.TP
+.B \-\-test
+Send a test picture with a clock instead of the screen.
+.TP
+.B \-\-help
+Show all options.
+.SH ENVIRONMENT
+.TP
+.B KTELLY_ENCODER
+Use this GStreamer H.264 encoder, for example
+.B x264enc
+or
+.BR openh264enc .
+.SH FILES
+.TP
+.I ~/.config/ktellyrc
+Saved devices and sharing choices.
+.SH EXAMPLES
+.TP
+.B ktelly \-\-list
+See which displays are on the network.
+.TP
+.B ktelly \-\-cast 192.168.1.9 \-\-test
+Check that a display can play video from Ktelly.
+.SH SEE ALSO
+https://github.com/onuralpszr/ktelly

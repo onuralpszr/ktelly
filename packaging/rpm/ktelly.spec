@@ -21,6 +21,7 @@ BuildRequires:  cmake(Qt6Qml)
 BuildRequires:  cmake(Qt6Quick)
 BuildRequires:  cmake(Qt6QuickControls2)
 BuildRequires:  cmake(Qt6Widgets)
+BuildRequires:  cmake(Qt6Test)
 BuildRequires:  cmake(KF6Config)
 BuildRequires:  cmake(KF6CoreAddons)
 BuildRequires:  cmake(KF6I18n)
@@ -73,20 +74,25 @@ share. You can also share straight from the tray icon.
 %autosetup -p1
 
 %build
-%cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF
+%cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
 %cmake_build
 
 %install
 %cmake_install
+# Translations come from Weblate. Until the first one lands the list would be empty,
+# which rpm refuses, so the README goes in it instead.
+%find_lang %{name} --all-name || echo "%%doc README.md" > %{name}.lang
+grep -q README %{name}.lang || echo "%%doc README.md" >> %{name}.lang
 
 %check
+%ctest
 desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.ktelly.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.ktelly.metainfo.xml
 
-%files
+%files -f %{name}.lang
 %license LICENSES/GPL-3.0-or-later.txt
-%doc README.md
 %{_bindir}/ktelly
+%{_mandir}/man1/ktelly.1*
 %{_datadir}/applications/io.github.ktelly.desktop
 %{_datadir}/metainfo/io.github.ktelly.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/io.github.ktelly.svg
