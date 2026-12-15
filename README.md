@@ -15,6 +15,9 @@ SPDX-License-Identifier: CC0-1.0
 
 [![CI](https://github.com/onuralpszr/telly/actions/workflows/ci.yml/badge.svg)](https://github.com/onuralpszr/telly/actions/workflows/ci.yml)
 [![COPR](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/package/telly/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/)
+[![openSUSE build](https://build.opensuse.org/projects/home:osezer/packages/telly/badge.svg?type=default)](https://build.opensuse.org/package/show/home:osezer/telly)
+[![Fedora review](https://img.shields.io/badge/Fedora-in%20review-51a2da?logo=fedora&logoColor=white)](https://bugzilla.redhat.com/show_bug.cgi?id=2600011)
+[![openSUSE Tumbleweed](https://img.shields.io/badge/openSUSE-Tumbleweed-73ba25?logo=opensuse&logoColor=white)](https://software.opensuse.org/download.html?project=home:osezer&package=telly)
 [![Release](https://img.shields.io/github/v/release/onuralpszr/telly?sort=semver)](https://github.com/onuralpszr/telly/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSES/GPL-3.0-or-later.txt)
 [![REUSE status](https://api.reuse.software/badge/github.com/onuralpszr/telly)](https://api.reuse.software/info/github.com/onuralpszr/telly)
@@ -84,15 +87,17 @@ sudo dnf install telly
 
 ### openSUSE
 
-Tumbleweed:
+Tumbleweed, from the [openSUSE Build Service](https://build.opensuse.org/package/show/home:osezer/telly):
 
 ```bash
-sudo zypper addrepo https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/repo/opensuse-tumbleweed/thunderbirdtr-telly-opensuse-tumbleweed.repo
-sudo zypper --gpg-auto-import-keys refresh
+sudo zypper addrepo https://download.opensuse.org/repositories/home:osezer/openSUSE_Tumbleweed/home:osezer.repo
+sudo zypper refresh
 sudo zypper install telly
 ```
 
-Leap 16:
+The first refresh asks to trust the repository key; answer `a`. There is also a [one click install](https://software.opensuse.org/download.html?project=home:osezer&package=telly) page.
+
+Leap 16, from COPR:
 
 ```bash
 sudo zypper addrepo https://copr.fedorainfracloud.org/coprs/thunderbirdtr/telly/repo/opensuse-leap-16.0/thunderbirdtr-telly-opensuse-leap-16.0.repo
@@ -208,3 +213,12 @@ Releases and packaging are described in [docs/releasing.md](docs/releasing.md).
 ## 📄 License
 
 Telly is free software under the [GNU General Public License v3.0 or later](LICENSES/GPL-3.0-or-later.txt).
+
+## 🍻 openSUSE Bar
+
+[![openSUSE Bar](https://img.shields.io/badge/meetup-openSUSE%20Bar-6da741?logo=opensuse&logoColor=white)](https://meet.opensuse.org/bar)
+[![Code of Conduct](https://img.shields.io/badge/code%20of%20conduct-openSUSE-6da741?logo=opensuse&logoColor=white)](https://en.opensuse.org/Code_of_Conduct)
+
+This project is developed mostly at the [openSUSE Bar](https://en.opensuse.org/openSUSE:Bar), a place where everyone from the community can hang out, meet new people and just have a good time. We fix stuff together, contribute, talk about basically everything, help others and have a lot of fun.
+
+The openSUSE Bar operates under the [openSUSE Code of Conduct](https://en.opensuse.org/Code_of_Conduct).
