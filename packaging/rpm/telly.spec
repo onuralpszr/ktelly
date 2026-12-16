@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           telly
-Version:        0.6.2
+Version:        0.6.3
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -116,6 +116,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.onuralpszr.telly.applet/
 
 %changelog
+* Thu Dec 17 2026 Telly contributors - 0.6.3-1
+- Same as 0.6.2, released again because the GitHub release could not be built.
+
 * Wed Dec 16 2026 Telly contributors - 0.6.2-1
 - The tray icon and window icon show up again when the icon theme does not have Telly's icon, for example inside the Flatpak.
 
