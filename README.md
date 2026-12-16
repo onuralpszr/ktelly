@@ -34,7 +34,14 @@ SPDX-License-Identifier: CC0-1.0
 </div>
 
 <p align="center">
-  <img src="assets/telly-window.png" width="460" alt="The Telly window with TVs, a Chromecast, a projector and another screen, each in its own group">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/devices-dark.png">
+    <img src="screenshots/devices-light.png" width="460" alt="The Telly window with TVs, a Chromecast and a projector, each in its own group">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/widget-dark.png">
+    <img src="screenshots/widget-light.png" width="400" alt="The Telly widget in the Plasma system tray">
+  </picture>
 </p>
 
 > [!NOTE]

@@ -13,8 +13,8 @@ path = "po/**"
 SPDX-FileCopyrightText = "2026 Telly contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
-# Picture of the window for the README
+# Screenshots for the README, Flathub and app stores
 [[annotations]]
-path = "assets/telly-window.png"
+path = "screenshots/*.png"
 SPDX-FileCopyrightText = "2026 Telly contributors"
 SPDX-License-Identifier = "CC0-1.0"
