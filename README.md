@@ -111,14 +111,6 @@ sudo dnf install telly
 
 After installing, log out and back in once so Plasma finds the tray widget.
 
-Telly used to be called Ktelly. If you have Ktelly installed, switch to the new repository and your saved TVs and settings come along:
-
-```bash
-sudo dnf copr remove thunderbirdtr/ktelly
-sudo dnf copr enable thunderbirdtr/telly
-sudo dnf install telly
-```
-
 ### openSUSE
 
 From the [openSUSE Build Service](https://build.opensuse.org/package/show/home:osezer/telly).

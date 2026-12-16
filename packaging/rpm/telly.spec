@@ -41,9 +41,6 @@ BuildRequires:  extra-cmake-modules
 BuildRequires:  libappstream-glib
 %endif
 
-# Telly used to be called Ktelly.
-Obsoletes:      ktelly < 0.4.0
-Provides:       ktelly = %{version}-%{release}
 
 # Runtime pieces: the window, screen capture and the video pipeline
 
@@ -99,8 +96,6 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.onuralpszr.
 appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.onuralpszr.telly.metainfo.xml
 
 %post
-# Ktelly's firewall service is now called telly: zones that allowed it keep allowing Telly.
-grep -l '<service name="ktelly"/>' /etc/firewalld/zones/*.xml 2>/dev/null | xargs -r sed -i 's|<service name="ktelly"/>|<service name="telly"/>|' || :
 # Let a running firewalld know about the telly service right away.
 %firewalld_reload
 
@@ -128,7 +123,7 @@ grep -l '<service name="ktelly"/>' /etc/firewalld/zones/*.xml 2>/dev/null | xarg
 - New app ID io.github.onuralpszr.telly for Flathub, an experimental Miracast search, screenshots, and Flatpak updates that restart Telly on their own.
 
 * Wed Dec 16 2026 Telly contributors - 0.5.4-1
-- The telly firewall service shows up right after installing, and zones that allowed ktelly now allow telly.
+- The telly firewall service shows up right after installing.
 
 * Wed Dec 16 2026 Telly contributors - 0.5.3-1
 - The tray widget shows the right version, author and description.
@@ -146,7 +141,7 @@ grep -l '<service name="ktelly"/>' /etc/firewalld/zones/*.xml 2>/dev/null | xarg
 - Chromecast plays a shared screen smoothly and with sound again, and every debug log now has the date and time in its name.
 
 * Tue Dec 15 2026 Telly contributors - 0.4.0-1
-- Ktelly is now called Telly, and sharing stays smoother on slow Wi-Fi.
+- Sharing stays smoother on slow Wi-Fi.
 
 * Tue Dec 15 2026 Telly contributors - 0.3.4-1
 - Play video and music files on a TV with subtitles, and much less delay on Samsung and other DLNA TVs.
