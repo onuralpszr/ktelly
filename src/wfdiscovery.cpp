@@ -27,8 +27,10 @@ const QString DBUS_PROPERTIES = u"org.freedesktop.DBus.Properties"_s;
 
 constexpr uint NM_DEVICE_TYPE_WIFI_P2P = 30;
 
-// NetworkManager runs a find for 30 seconds by default; start a new one a bit before it ends.
-constexpr int RESTART_FIND_MS = 20000;
+// NetworkManager ends a find after 30 seconds. Starting the next one while it still runs makes
+// wpa_supplicant reject it ("a scan is already pending"), so wait until it is over.
+constexpr int FIND_SECONDS = 30;
+constexpr int RESTART_FIND_MS = (FIND_SECONDS + 2) * 1000;
 
 // WFD subelement IDs, from the Wi-Fi Display specification.
 constexpr uchar SUBELEMENT_DEVICE_INFO = 0;
@@ -150,9 +152,19 @@ WifiDirectDiscovery::WifiDirectDiscovery(QObject *parent)
         qCDebug(TELLY_DISCOVERY) << "No Wi-Fi Direct device, Miracast search is off";
         return;
     }
+    watchDevice(true);
+}
+
+void WifiDirectDiscovery::watchDevice(bool on)
+{
     QDBusConnection bus = QDBusConnection::systemBus();
-    bus.connect(NM_SERVICE, m_device, NM_P2P_DEVICE, u"PeerAdded"_s, this, SLOT(onPeerAdded(QDBusObjectPath)));
-    bus.connect(NM_SERVICE, m_device, NM_P2P_DEVICE, u"PeerRemoved"_s, this, SLOT(onPeerRemoved(QDBusObjectPath)));
+    if (on) {
+        bus.connect(NM_SERVICE, m_device, NM_P2P_DEVICE, u"PeerAdded"_s, this, SLOT(onPeerAdded(QDBusObjectPath)));
+        bus.connect(NM_SERVICE, m_device, NM_P2P_DEVICE, u"PeerRemoved"_s, this, SLOT(onPeerRemoved(QDBusObjectPath)));
+    } else {
+        bus.disconnect(NM_SERVICE, m_device, NM_P2P_DEVICE, u"PeerAdded"_s, this, SLOT(onPeerAdded(QDBusObjectPath)));
+        bus.disconnect(NM_SERVICE, m_device, NM_P2P_DEVICE, u"PeerRemoved"_s, this, SLOT(onPeerRemoved(QDBusObjectPath)));
+    }
 }
 
 WifiDirectDiscovery::~WifiDirectDiscovery()
@@ -177,11 +189,25 @@ QString WifiDirectDiscovery::findP2pDevice()
 
 void WifiDirectDiscovery::search(int seconds)
 {
+    // NetworkManager makes a new Wi-Fi Direct device when wpa_supplicant restarts or after
+    // sleep, so look it up again before each search.
+    const QString device = findP2pDevice();
+    if (device != m_device) {
+        qCDebug(TELLY_DISCOVERY) << "Wi-Fi Direct device is now" << device;
+        if (!m_device.isEmpty())
+            watchDevice(false);
+        m_device = device;
+        if (!m_device.isEmpty())
+            watchDevice(true);
+    }
     if (m_device.isEmpty()) {
         return;
     }
-    startFind();
-    m_restart.start();
+    // A find that is still running only gets more time, a second one would be rejected.
+    if (!m_restart.isActive()) {
+        startFind();
+        m_restart.start();
+    }
     m_timer.start(seconds * 1000);
 
     // Peers NetworkManager already knows from an earlier search.
@@ -205,7 +231,7 @@ void WifiDirectDiscovery::stop()
 void WifiDirectDiscovery::startFind()
 {
     QDBusMessage call = QDBusMessage::createMethodCall(NM_SERVICE, m_device, NM_P2P_DEVICE, u"StartFind"_s);
-    call << QVariantMap{{u"timeout"_s, 30}};
+    call << QVariantMap{{u"timeout"_s, FIND_SECONDS}};
     const QDBusMessage reply = QDBusConnection::systemBus().call(call, QDBus::Block, 5000);
     if (reply.type() == QDBusMessage::ErrorMessage) {
         qCWarning(TELLY_DISCOVERY) << "Wi-Fi Direct search did not start:" << reply.errorMessage();

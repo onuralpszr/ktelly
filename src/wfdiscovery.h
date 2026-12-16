@@ -90,6 +90,8 @@ private Q_SLOTS:
 
 private:
     void startFind();
+    // Listens to the peers of m_device coming and going, or stops listening.
+    void watchDevice(bool on);
     void readPeer(const QString &path);
 
     QString m_device;
