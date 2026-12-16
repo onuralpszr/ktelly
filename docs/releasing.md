@@ -29,7 +29,6 @@ git push origin main --follow-tags
 
 ```bash
 copr-cli build-package thunderbirdtr/telly --name telly
-copr-cli build-package thunderbirdtr/ktelly --name telly   # moves old Ktelly users over
 ```
 
 COPR builds `main` with `make_srpm`. If the `COPR_WEBHOOK_URL` secret is set, the Release workflow starts the build by itself.
