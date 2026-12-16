@@ -24,6 +24,8 @@ finish-args:
   - --filesystem=xdg-download:ro
   # Open the folder of the debug log with the file selected
   - --talk-name=org.freedesktop.FileManager1
+  # Experimental: find Miracast TVs over Wi-Fi Direct. Off until turned on in the settings.
+  - --system-talk-name=org.freedesktop.NetworkManager
 modules:
   - name: telly
     buildsystem: cmake-ninja
