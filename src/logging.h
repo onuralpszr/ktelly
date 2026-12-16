@@ -5,7 +5,7 @@
 
 #include <QLoggingCategory>
 
-// Turn them on with telly --debug, or with QT_LOGGING_RULES="io.github.telly.*.debug=true".
+// Turn them on with telly --debug, or with QT_LOGGING_RULES="io.github.onuralpszr.telly.*.debug=true".
 Q_DECLARE_LOGGING_CATEGORY(TELLY_APP)
 Q_DECLARE_LOGGING_CATEGORY(TELLY_DISCOVERY)
 Q_DECLARE_LOGGING_CATEGORY(TELLY_RENDERER)

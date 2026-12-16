@@ -72,8 +72,8 @@ comes with a window and a Plasma tray widget.
 
 %check
 %ctest
-desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.telly.desktop
-appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.telly.metainfo.xml
+desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.onuralpszr.telly.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.onuralpszr.telly.metainfo.xml
 
 %post
 # Let a running firewalld know about the telly service right away.
@@ -84,15 +84,15 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.tell
 %doc README.md
 %{_bindir}/telly
 %{_mandir}/man1/telly.1*
-%{_datadir}/applications/io.github.telly.desktop
-%{_metainfodir}/io.github.telly.metainfo.xml
-%{_datadir}/icons/hicolor/scalable/apps/io.github.telly.svg
-%{_datadir}/icons/hicolor/scalable/apps/io.github.telly-symbolic.svg
-%{_datadir}/dbus-1/services/io.github.telly.service
+%{_datadir}/applications/io.github.onuralpszr.telly.desktop
+%{_metainfodir}/io.github.onuralpszr.telly.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/io.github.onuralpszr.telly.svg
+%{_datadir}/icons/hicolor/scalable/apps/io.github.onuralpszr.telly-symbolic.svg
+%{_datadir}/dbus-1/services/io.github.onuralpszr.telly.service
 %{_prefix}/lib/firewalld/services/telly.xml
 %dir %{_datadir}/plasma
 %dir %{_datadir}/plasma/plasmoids
-%{_datadir}/plasma/plasmoids/io.github.telly.applet/
+%{_datadir}/plasma/plasmoids/io.github.onuralpszr.telly.applet/
 
 %changelog
 %autochangelog

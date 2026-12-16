@@ -56,8 +56,8 @@ jobs:
           scripts/update-translations.sh --check
       - name: Check AppStream and desktop files
         run: |
-          appstreamcli validate --no-net src/io.github.telly.metainfo.xml
-          desktop-file-validate src/io.github.telly.desktop
+          appstreamcli validate --no-net src/io.github.onuralpszr.telly.metainfo.xml
+          desktop-file-validate src/io.github.onuralpszr.telly.desktop
       - name: Share a test picture to a pretend TV
         env:
           QT_QPA_PLATFORM: offscreen
@@ -129,5 +129,5 @@ jobs:
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: telly.flatpak
-          manifest-path: packaging/flatpak/io.github.telly.yml
+          manifest-path: packaging/flatpak/io.github.onuralpszr.telly.yml
           cache-key: flatpak-builder-${{ github.sha }}

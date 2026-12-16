@@ -48,13 +48,14 @@ using namespace Qt::Literals::StringLiterals;
 namespace
 {
 
-const QString APP_ID = u"io.github.telly"_s;
+const QString APP_ID = u"io.github.onuralpszr.telly"_s;
 
 // True when Plasma runs and the Telly widget is installed for the system tray.
 bool hasPlasmaWidget()
 {
     const bool plasma = qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"KDE"_s, Qt::CaseInsensitive);
-    return plasma && !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"plasma/plasmoids/io.github.telly.applet/metadata.json"_s).isEmpty();
+    return plasma
+        && !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"plasma/plasmoids/io.github.onuralpszr.telly.applet/metadata.json"_s).isEmpty();
 }
 
 // telly --list: search for a few seconds and print what answers.
@@ -216,7 +217,7 @@ int main(int argc, char *argv[])
     about.setBugAddress("https://github.com/onuralpszr/telly/issues");
     about.setDesktopFileName(APP_ID);
     about.setOrganizationDomain("github.io");
-    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.telly"_s, QIcon(u":/qt/qml/io/github/telly/icons/io.github.telly.svg"_s)));
+    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.onuralpszr.telly"_s, QIcon(u":/qt/qml/io/github/telly/icons/io.github.onuralpszr.telly.svg"_s)));
     // The About page shows the logo too.
     about.setProgramLogo(QApplication::windowIcon());
     KAboutData::setApplicationData(about);
@@ -279,16 +280,16 @@ int main(int argc, char *argv[])
     // A debug run asks the running Telly to quit, so everything goes through this one and its log.
     if (debugMode && bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
         QTextStream(stdout) << i18n("Closing the Telly that is already running...") << Qt::endl;
-        bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"Quit"_s), QDBus::Block, 3000);
+        bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.onuralpszr.telly.Telly"_s, u"Quit"_s), QDBus::Block, 3000);
         for (int i = 0; i < 30 && bus.interface()->isServiceRegistered(APP_ID); ++i) {
             QThread::msleep(100);
         }
     }
     if (bus.interface() && bus.interface()->isServiceRegistered(APP_ID)) {
         if (files.isEmpty())
-            bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"Show"_s), QDBus::Block, 3000);
+            bus.call(QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.onuralpszr.telly.Telly"_s, u"Show"_s), QDBus::Block, 3000);
         for (const QUrl &file : std::as_const(files)) {
-            auto msg = QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.telly.Telly"_s, u"OpenFile"_s);
+            auto msg = QDBusMessage::createMethodCall(APP_ID, u"/Telly"_s, u"io.github.onuralpszr.telly.Telly"_s, u"OpenFile"_s);
             msg << file.toString();
             bus.call(msg, QDBus::Block, 3000);
         }
@@ -310,7 +311,7 @@ int main(int argc, char *argv[])
         if (!window) {
             KLocalization::setupLocalizedContext(&engine);
             engine.rootContext()->setContextProperty(u"telly"_s, &backend);
-            engine.loadFromModule("io.github.telly", "Main");
+            engine.loadFromModule("io.github.onuralpszr.telly", "Main");
             if (engine.rootObjects().isEmpty()) {
                 return;
             }

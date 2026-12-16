@@ -4,10 +4,10 @@ SPDX-FileCopyrightText: 2026 Telly contributors
 SPDX-License-Identifier: CC0-1.0
 -->
 <component type="desktop-application">
-  <id>io.github.telly</id>
+  <id>io.github.onuralpszr.telly</id>
   <name>Telly</name>
   <summary>Share your screen to a TV or another display</summary>
-  <developer id="io.github.telly">
+  <developer id="io.github.onuralpszr.telly">
     <name>Telly contributors</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
@@ -22,7 +22,7 @@ SPDX-License-Identifier: CC0-1.0
     </ul>
     <p>Telly works with smart TVs and other players that support DLNA, and with Google Cast devices like Chromecast.</p>
   </description>
-  <launchable type="desktop-id">io.github.telly.desktop</launchable>
+  <launchable type="desktop-id">io.github.onuralpszr.telly.desktop</launchable>
   <url type="homepage">https://github.com/onuralpszr/telly</url>
   <url type="bugtracker">https://github.com/onuralpszr/telly/issues</url>
   <url type="vcs-browser">https://github.com/onuralpszr/telly</url>
@@ -40,6 +40,10 @@ SPDX-License-Identifier: CC0-1.0
   <provides>
     <binary>telly</binary>
   </provides>
+  <!-- The app id was io.github.telly until 0.6.0 -->
+  <replaces>
+    <id>io.github.telly</id>
+  </replaces>
   <supports>
     <control>pointing</control>
     <control>keyboard</control>

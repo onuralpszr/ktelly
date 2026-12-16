@@ -17,11 +17,11 @@
 
 #include <gst/gst.h>
 
-Q_LOGGING_CATEGORY(TELLY_APP, "io.github.telly.app", QtInfoMsg)
-Q_LOGGING_CATEGORY(TELLY_DISCOVERY, "io.github.telly.discovery", QtInfoMsg)
-Q_LOGGING_CATEGORY(TELLY_RENDERER, "io.github.telly.renderer", QtInfoMsg)
-Q_LOGGING_CATEGORY(TELLY_STREAM, "io.github.telly.stream", QtInfoMsg)
-Q_LOGGING_CATEGORY(TELLY_PORTAL, "io.github.telly.portal", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_APP, "io.github.onuralpszr.telly.app", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_DISCOVERY, "io.github.onuralpszr.telly.discovery", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_RENDERER, "io.github.onuralpszr.telly.renderer", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_STREAM, "io.github.onuralpszr.telly.stream", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_PORTAL, "io.github.onuralpszr.telly.portal", QtInfoMsg)
 
 namespace
 {
@@ -118,7 +118,7 @@ QString DebugLog::start()
 {
     if (isOn())
         return path();
-    QLoggingCategory::setFilterRules(QStringLiteral("io.github.telly.*.debug=true"));
+    QLoggingCategory::setFilterRules(QStringLiteral("io.github.onuralpszr.telly.*.debug=true"));
 
     const QString file = path();
     QDir().mkpath(QFileInfo(file).absolutePath());

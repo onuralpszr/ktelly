@@ -9,12 +9,12 @@
 
 class Backend;
 
-// The D-Bus interface the Plasma widget uses: io.github.telly at /Telly.
+// The D-Bus interface the Plasma widget uses: io.github.onuralpszr.telly at /Telly.
 // Arguments are strings and booleans only, so QML can call it without type helpers.
 class DBusApi : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.telly.Telly")
+    Q_CLASSINFO("D-Bus Interface", "io.github.onuralpszr.telly.Telly")
 public:
     DBusApi(Backend *backend, std::function<void()> showWindow, QObject *parent = nullptr);
 

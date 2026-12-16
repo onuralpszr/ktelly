@@ -20,7 +20,7 @@ jobs:
           tag=${GITHUB_REF_NAME#v}
           cmake=$(sed -n 's/^project(telly VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           spec=$(sed -n 's/^Version: *//p' packaging/rpm/telly.spec)
-          grep -q "<release version=\"$tag\"" src/io.github.telly.metainfo.xml || { echo "AppStream has no release $tag"; exit 1; }
+          grep -q "<release version=\"$tag\"" src/io.github.onuralpszr.telly.metainfo.xml || { echo "AppStream has no release $tag"; exit 1; }
           [ "$tag" = "$cmake" ] || { echo "CMakeLists.txt says $cmake, tag says $tag"; exit 1; }
           [ "$tag" = "$spec" ] || { echo "telly.spec says $spec, tag says $tag"; exit 1; }
           echo "Version $tag everywhere"

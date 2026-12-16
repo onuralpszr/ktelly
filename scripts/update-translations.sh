@@ -4,7 +4,7 @@
 #
 # Rebuilds the translation templates in po/ from the source code.
 #   po/telly.pot                          the app
-#   po/plasma_applet_io.github.telly.applet.pot   the Plasma tray widget
+#   po/plasma_applet_io.github.onuralpszr.telly.applet.pot   the Plasma tray widget
 # Translations live next to them as po/<language>/<name>.po, which is what Weblate and
 # ki18n_install expect. Run with --check to fail when the templates are out of date.
 
@@ -36,10 +36,10 @@ xg "${COMMON[@]}" -L JavaScript -o "$WORK/qml.pot" src/qml/*.qml
 msgcat --use-first "$WORK/cpp.pot" "$WORK/qml.pot" -o "$WORK/telly.pot"
 
 # The tray widget has its own translation domain, like every Plasma widget
-xg "${COMMON[@]}" -L JavaScript -o "$WORK/plasma_applet_io.github.telly.applet.pot" src/plasmoid/contents/ui/*.qml
+xg "${COMMON[@]}" -L JavaScript -o "$WORK/plasma_applet_io.github.onuralpszr.telly.applet.pot" src/plasmoid/contents/ui/*.qml
 
 status=0
-for pot in telly.pot plasma_applet_io.github.telly.applet.pot; do
+for pot in telly.pot plasma_applet_io.github.onuralpszr.telly.applet.pot; do
     # Compare only the strings, so a different gettext version does not count as a change.
     if [[ ${1:-} == --check ]]; then
         if ! diff -q <(grep -E '^(msgctxt|msgid) ' "$WORK/$pot") <(grep -E '^(msgctxt|msgid) ' "po/$pot" 2>/dev/null) >/dev/null; then

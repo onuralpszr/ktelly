@@ -95,8 +95,8 @@ grep -q README %{name}.lang || echo "%%doc README.md" >> %{name}.lang
 
 %check
 %ctest
-desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.telly.desktop
-appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.telly.metainfo.xml
+desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.onuralpszr.telly.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.onuralpszr.telly.metainfo.xml
 
 %post
 # Ktelly's firewall service is now called telly: zones that allowed it keep allowing Telly.
@@ -108,17 +108,17 @@ grep -l '<service name="ktelly"/>' /etc/firewalld/zones/*.xml 2>/dev/null | xarg
 %license LICENSES/GPL-3.0-or-later.txt
 %{_bindir}/telly
 %{_mandir}/man1/telly.1*
-%{_datadir}/applications/io.github.telly.desktop
-%{_datadir}/metainfo/io.github.telly.metainfo.xml
-%{_datadir}/icons/hicolor/scalable/apps/io.github.telly.svg
-%{_datadir}/icons/hicolor/scalable/apps/io.github.telly-symbolic.svg
-%{_datadir}/dbus-1/services/io.github.telly.service
+%{_datadir}/applications/io.github.onuralpszr.telly.desktop
+%{_datadir}/metainfo/io.github.onuralpszr.telly.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/io.github.onuralpszr.telly.svg
+%{_datadir}/icons/hicolor/scalable/apps/io.github.onuralpszr.telly-symbolic.svg
+%{_datadir}/dbus-1/services/io.github.onuralpszr.telly.service
 %if 0%{?suse_version}
 %dir %{_prefix}/lib/firewalld
 %dir %{_prefix}/lib/firewalld/services
 %endif
 %{_prefix}/lib/firewalld/services/telly.xml
-%{_datadir}/plasma/plasmoids/io.github.telly.applet/
+%{_datadir}/plasma/plasmoids/io.github.onuralpszr.telly.applet/
 
 %changelog
 * Wed Dec 16 2026 Telly contributors - 0.5.4-1

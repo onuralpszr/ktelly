@@ -35,9 +35,9 @@ PlasmoidItem {
 
     function call(member, args, onReply) {
         DBus.SessionBus.asyncCall({
-            service: "io.github.telly",
+            service: "io.github.onuralpszr.telly",
             path: "/Telly",
-            iface: "io.github.telly.Telly",
+            iface: "io.github.onuralpszr.telly.Telly",
             member: member,
             arguments: args ?? []
         }, reply => {
@@ -62,7 +62,7 @@ PlasmoidItem {
         });
     }
 
-    Plasmoid.icon: inPanel ? "io.github.telly-symbolic" : "io.github.telly"
+    Plasmoid.icon: inPanel ? "io.github.onuralpszr.telly-symbolic" : "io.github.onuralpszr.telly"
     // Always shown, so sharing is one click away.
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
     Plasmoid.title: i18n("Telly")
@@ -81,9 +81,9 @@ PlasmoidItem {
     // Telly says Changed() whenever something in its state moves.
     DBus.SignalWatcher {
         busType: DBus.BusType.Session
-        service: "io.github.telly"
+        service: "io.github.onuralpszr.telly"
         path: "/Telly"
-        iface: "io.github.telly.Telly"
+        iface: "io.github.onuralpszr.telly.Telly"
 
         // The watcher calls dbus<SignalName> for each signal.
         function dbusChanged() {
@@ -93,7 +93,7 @@ PlasmoidItem {
 
     DBus.DBusServiceWatcher {
         busType: DBus.BusType.Session
-        watchedService: "io.github.telly"
+        watchedService: "io.github.onuralpszr.telly"
         onRegisteredChanged: root.refresh()
     }
 
@@ -106,7 +106,7 @@ PlasmoidItem {
     PlasmaCore.Action {
         id: openAction
         text: i18n("Open Telly")
-        icon.name: "io.github.telly"
+        icon.name: "io.github.onuralpszr.telly"
         onTriggered: root.call("Show")
     }
 

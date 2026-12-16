@@ -45,14 +45,16 @@ void Tray::updateIcon()
 {
     const bool casting = m_backend->sharing();
     // The installed icon follows the panel colors; the built in copy is for running from the build folder.
-    const QString trayIcon = QStringLiteral("io.github.telly-symbolic");
+    const QString trayIcon = QStringLiteral("io.github.onuralpszr.telly-symbolic");
     if (QIcon::hasThemeIcon(trayIcon)) {
         m_item->setIconByName(trayIcon);
     } else {
-        m_item->setIconByPixmap(QIcon(QStringLiteral(":/qt/qml/io/github/telly/icons/io.github.telly-symbolic.svg")));
+        m_item->setIconByPixmap(QIcon(QStringLiteral(":/qt/qml/io/github/telly/icons/io.github.onuralpszr.telly-symbolic.svg")));
     }
     m_item->setOverlayIconByName(casting ? QStringLiteral("media-playback-start") : QString());
-    m_item->setToolTip(QStringLiteral("io.github.telly"), i18n("Telly"), casting ? m_backend->message() : i18n("Share your screen to a TV or another display"));
+    m_item->setToolTip(QStringLiteral("io.github.onuralpszr.telly"),
+                       i18n("Telly"),
+                       casting ? m_backend->message() : i18n("Share your screen to a TV or another display"));
 }
 
 void Tray::rebuild()

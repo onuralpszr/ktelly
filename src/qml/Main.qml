@@ -21,7 +21,7 @@ Kirigami.ApplicationWindow {
     readonly property bool narrow: width < Kirigami.Units.gridUnit * 24
 
     function kindIcon(kind) {
-        return "qrc:/qt/qml/io/github/telly/icons/devices/device-" + kind + ".svg"
+        return "qrc:/qt/qml/io/github/onuralpszr/telly/icons/devices/device-" + kind + ".svg"
     }
 
     function kindTitle(kind) {

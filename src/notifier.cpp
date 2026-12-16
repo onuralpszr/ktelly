@@ -27,11 +27,11 @@ void Notifier::show(const QString &title, const QString &text, const QString &bu
     const QStringList actions = button.isEmpty() ? QStringList() : QStringList{QStringLiteral("button"), button, QStringLiteral("default"), button};
     msg.setArguments({QStringLiteral("Telly"),
                       0u,
-                      QStringLiteral("io.github.telly"),
+                      QStringLiteral("io.github.onuralpszr.telly"),
                       title,
                       text,
                       actions,
-                      QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("io.github.telly")}},
+                      QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("io.github.onuralpszr.telly")}},
                       -1});
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, onClick = std::move(onClick)] {

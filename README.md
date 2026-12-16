@@ -147,7 +147,7 @@ flatpak install ./telly.flatpak
 - 📌 **Tray:** the Plasma widget cannot come with a Flatpak, so Telly shows a classic tray icon with the same menu.
 - 🔄 **Updates:** after an update, Telly switches to the new version on its own once nothing is being shared.
 - 🧱 **Firewall:** open the ports by hand, see [Firewall](#-firewall).
-- 📁 **Debug logs:** in `~/.var/app/io.github.telly/.local/state/telly/`.
+- 📁 **Debug logs:** in `~/.var/app/io.github.onuralpszr.telly/.local/state/telly/`.
 
 ### 🎞️ Video encoder
 
