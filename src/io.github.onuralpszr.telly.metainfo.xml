@@ -6,26 +6,77 @@ SPDX-License-Identifier: CC0-1.0
 <component type="desktop-application">
   <id>io.github.onuralpszr.telly</id>
   <name>Telly</name>
-  <summary>Share your screen to a TV or another display</summary>
-  <developer id="io.github.onuralpszr.telly">
-    <name>Telly contributors</name>
+  <summary>Share your screen and media to TVs</summary>
+  <developer id="io.github.onuralpszr">
+    <name>Onuralp SEZER</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>Telly finds TVs and other displays on your home network and shows your screen or a single window on them.</p>
+    <p>Telly shows your screen, a window, your videos and your music on a TV, Chromecast or projector on your home network. There is nothing to install on the TV.</p>
     <ul>
-      <li>Pick the device first, then choose what to share</li>
-      <li>Share straight from the Plasma system tray without opening the window</li>
-      <li>Type an address when a device does not show up on its own</li>
-      <li>Sound from your computer plays on the TV too</li>
+      <li>Share the whole screen or one window, with the computer's sound</li>
+      <li>Play videos and music on the TV, one after another, with subtitles</li>
+      <li>Pause, skip and seek from Telly, or with the TV remote</li>
+      <li>Files the TV cannot play are converted on the fly</li>
+      <li>Start sharing from the system tray without opening the window</li>
+      <li>Add a device by its address when it does not show up on its own</li>
     </ul>
-    <p>Telly works with smart TVs and other players that support DLNA, and with Google Cast devices like Chromecast.</p>
+    <p>Telly works with smart TVs from Samsung, LG, Sony, Philips and others over DLNA, and with Chromecast and TVs with Google Cast built in.</p>
+    <p>Telly is in beta. Finding Miracast TVs over Wi-Fi Direct is an experimental option in the settings.</p>
   </description>
   <launchable type="desktop-id">io.github.onuralpszr.telly.desktop</launchable>
   <url type="homepage">https://github.com/onuralpszr/telly</url>
   <url type="bugtracker">https://github.com/onuralpszr/telly/issues</url>
   <url type="vcs-browser">https://github.com/onuralpszr/telly</url>
+  <url type="help">https://github.com/onuralpszr/telly#readme</url>
+  <url type="contribute">https://github.com/onuralpszr/telly#-contributing</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#ffd166</color>
+    <color type="primary" scheme_preference="dark">#1b2a41</color>
+  </branding>
+  <screenshots>
+    <screenshot type="default">
+      <caption>TVs and Chromecasts found on your network</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/devices-light.png</image>
+    </screenshot>
+    <screenshot environment="plasma:dark">
+      <caption>TVs and Chromecasts found on your network</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/devices-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Playing videos and music one after another</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/playlist-light.png</image>
+    </screenshot>
+    <screenshot environment="plasma:dark">
+      <caption>Playing videos and music one after another</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/playlist-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Choosing files to play on a TV</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/play-files-light.png</image>
+    </screenshot>
+    <screenshot environment="plasma:dark">
+      <caption>Choosing files to play on a TV</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/play-files-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Sharing from the Plasma system tray</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/widget-light.png</image>
+    </screenshot>
+    <screenshot environment="plasma:dark">
+      <caption>Sharing from the Plasma system tray</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/widget-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Settings for quality, debug logs and Miracast</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/settings-light.png</image>
+    </screenshot>
+    <screenshot environment="plasma:dark">
+      <caption>Settings for quality, debug logs and Miracast</caption>
+      <image>https://raw.githubusercontent.com/onuralpszr/telly/main/screenshots/settings-dark.png</image>
+    </screenshot>
+  </screenshots>
   <categories>
     <category>Network</category>
     <category>AudioVideo</category>
@@ -44,9 +95,13 @@ SPDX-License-Identifier: CC0-1.0
   <replaces>
     <id>io.github.telly</id>
   </replaces>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
   <supports>
     <control>pointing</control>
     <control>keyboard</control>
+    <control>touch</control>
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>

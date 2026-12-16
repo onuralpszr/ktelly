@@ -4,7 +4,7 @@
 Type=Application
 Name=Telly
 GenericName=Screen Sharing
-Comment=Share your screen to a TV or another display on your network
+Comment=Share your screen, videos and music to a TV or Chromecast
 Exec=telly %F
 Icon=io.github.onuralpszr.telly
 Terminal=false
