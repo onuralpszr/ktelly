@@ -8,7 +8,7 @@
 # COPR and home project builds use packaging/rpm/telly.spec.
 
 Name:           telly
-Version:        0.6.1
+Version:        0.6.2
 Release:        0
 Summary:        Share your screen, videos and music to a TV or Chromecast
 # The program is GPL-3.0-or-later. The icons, desktop entry, AppStream data,
