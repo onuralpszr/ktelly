@@ -6,24 +6,16 @@ SPDX-License-Identifier: CC0-1.0
 <component type="desktop-application">
   <id>io.github.onuralpszr.telly</id>
   <name>Telly</name>
-  <summary>Share your screen and media to TVs</summary>
+  <summary>Cast your screen to TVs</summary>
   <developer id="io.github.onuralpszr">
     <name>Onuralp SEZER</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>Telly shows your screen, a window, your videos and your music on a TV, Chromecast or projector on your home network. There is nothing to install on the TV.</p>
-    <ul>
-      <li>Share the whole screen or one window, with the computer's sound</li>
-      <li>Play videos and music on the TV, one after another, with subtitles</li>
-      <li>Pause, skip and seek from Telly, or with the TV remote</li>
-      <li>Files the TV cannot play are converted on the fly</li>
-      <li>Start sharing from the system tray without opening the window</li>
-      <li>Add a device by its address when it does not show up on its own</li>
-    </ul>
-    <p>Telly works with smart TVs from Samsung, LG, Sony, Philips and others over DLNA, and with Chromecast and TVs with Google Cast built in.</p>
-    <p>Telly is in beta. Finding Miracast TVs over Wi-Fi Direct is an experimental option in the settings.</p>
+    <p>Telly shows your screen, a window, your videos and your music on a smart TV, Chromecast or projector on your home network, with sound. Play files one after another with subtitles, and control them from Telly or the TV remote.</p>
+    <p>It works with TVs that support DLNA, like most Samsung, LG, Sony and Philips models, and with Google Cast devices. Telly is in beta.</p>
+    <p>If your computer uses a firewall, allow TCP port 47800 and UDP port 47801 so TVs can reach Telly.</p>
   </description>
   <launchable type="desktop-id">io.github.onuralpszr.telly.desktop</launchable>
   <url type="homepage">https://github.com/onuralpszr/telly</url>
@@ -32,8 +24,8 @@ SPDX-License-Identifier: CC0-1.0
   <url type="help">https://github.com/onuralpszr/telly#readme</url>
   <url type="contribute">https://github.com/onuralpszr/telly#-contributing</url>
   <branding>
-    <color type="primary" scheme_preference="light">#ffd166</color>
-    <color type="primary" scheme_preference="dark">#1b2a41</color>
+    <color type="primary" scheme_preference="light">#8fd3fe</color>
+    <color type="primary" scheme_preference="dark">#2d4a8a</color>
   </branding>
   <screenshots>
     <screenshot type="default">
