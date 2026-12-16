@@ -140,7 +140,7 @@ bool readName(const QByteArray &packet, qsizetype &pos, QString *name)
 
 quint16 read16(const QByteArray &packet, qsizetype pos)
 {
-    return qFromBigEndian<quint16>(packet.constData() + pos);
+    return quint16(uchar(packet.at(pos)) << 8 | uchar(packet.at(pos + 1)));
 }
 
 } // namespace
