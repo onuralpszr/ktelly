@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           telly
-Version:        0.5.4
+Version:        0.6.0
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -121,6 +121,9 @@ grep -l '<service name="ktelly"/>' /etc/firewalld/zones/*.xml 2>/dev/null | xarg
 %{_datadir}/plasma/plasmoids/io.github.onuralpszr.telly.applet/
 
 %changelog
+* Wed Dec 16 2026 Telly contributors - 0.6.0-1
+- New app ID io.github.onuralpszr.telly for Flathub, an experimental Miracast search, screenshots, and Flatpak updates that restart Telly on their own.
+
 * Wed Dec 16 2026 Telly contributors - 0.5.4-1
 - The telly firewall service shows up right after installing, and zones that allowed ktelly now allow telly.
 

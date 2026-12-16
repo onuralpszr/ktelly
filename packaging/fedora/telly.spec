@@ -4,7 +4,7 @@
 # The spec for Fedora itself. COPR and openSUSE use packaging/rpm/telly.spec.
 
 Name:           telly
-Version:        0.5.4
+Version:        0.6.0
 Release:        %autorelease
 Summary:        Share your screen, videos and music to a TV or Chromecast
 

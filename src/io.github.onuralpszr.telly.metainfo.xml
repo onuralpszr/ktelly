@@ -105,6 +105,11 @@ SPDX-License-Identifier: CC0-1.0
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.6.0" date="2026-12-16">
+      <description>
+        <p>New app ID io.github.onuralpszr.telly for Flathub, an experimental Miracast search, screenshots, and Flatpak updates that restart Telly on their own.</p>
+      </description>
+    </release>
     <release version="0.5.4" date="2026-12-16">
       <description>
         <p>The telly firewall service shows up right after installing, and zones that allowed ktelly now allow telly.</p>
