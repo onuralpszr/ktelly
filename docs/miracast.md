@@ -17,7 +17,7 @@ Finding TVs. `WifiDirectDiscovery` in `src/wfdiscovery.cpp` talks to NetworkMana
 4. Parses the WFD Device Information subelement (ID 0): device type, whether a session is possible right now, HDCP, the RTSP port and the max throughput.
 5. Reports peers that are a primary sink or dual role. `StopFind` when done.
 
-`telly --list` uses it when the machine has a Wi-Fi Direct device, and prints Miracast TVs next to the DLNA and Cast ones. `telly --debug --list` also logs every peer and its raw WFD bytes.
+In the app it is off until **Find Miracast TVs over Wi-Fi Direct** is turned on in Settings, Experimental. The TVs then show up under their own heading, without a Share button yet. `telly --list` uses it when the machine has a Wi-Fi Direct device, and prints Miracast TVs next to the DLNA and Cast ones. `telly --debug --list` also logs every peer and its raw WFD bytes.
 
 The parser is covered by `autotests/wfdtest.cpp`.
 

@@ -61,7 +61,24 @@ You always pick the device first and then what to share, so you know where your 
 | <img src="src/icons/devices/device-projector.svg" width="40" alt=""> | **Projectors** with network playback | DLNA |
 | <img src="src/icons/devices/device-display.svg" width="40" alt=""> | **Other screens and media players** | DLNA |
 
-🚧 **Miracast** (Screen Mirroring over Wi-Fi Direct) is in the works on the [`wifi-direct`](https://github.com/onuralpszr/telly/tree/wifi-direct) branch.
+### 🧪 Miracast (experimental)
+
+Miracast is the Screen Mirroring many TVs have, over Wi-Fi Direct instead of your home network. Telly can find Miracast TVs now, and sharing to them is the next step.
+
+- 🔘 **Turn it on:** Settings, Experimental, **Find Miracast TVs over Wi-Fi Direct**.
+- 📺 **On the TV:** open Source, then Screen Mirroring, and search again.
+- 📶 **Your Wi-Fi:** stays connected. Telly only looks, it does not connect yet.
+- 💻 **Needs:** NetworkManager and a Wi-Fi card that can do Wi-Fi Direct. If `iw list` shows `P2P-client` under the supported modes, yours can.
+
+#### 🙋 Help us test
+
+We only have a few TVs here, so every report helps. Turn on the debug log, turn on Miracast, search with the TV in Screen Mirroring mode, and [open an issue](https://github.com/onuralpszr/telly/issues) with:
+
+- 📺 the TV brand and model
+- 💻 your Wi-Fi card (`lspci` or `lsusb` shows it) and distribution
+- 📄 the debug log, and whether the TV showed up
+
+Ideas and pull requests for the Miracast part are welcome too. [docs/miracast.md](docs/miracast.md) has what is done and what is left.
 
 ### ⏱️ About the delay
 
@@ -126,6 +143,11 @@ Download `telly.flatpak` from the [latest release](https://github.com/onuralpszr
 ```bash
 flatpak install ./telly.flatpak
 ```
+
+- 📌 **Tray:** the Plasma widget cannot come with a Flatpak, so Telly shows a classic tray icon with the same menu.
+- 🔄 **Updates:** after an update, Telly switches to the new version on its own once nothing is being shared.
+- 🧱 **Firewall:** open the ports by hand, see [Firewall](#-firewall).
+- 📁 **Debug logs:** in `~/.var/app/io.github.telly/.local/state/telly/`.
 
 ### 🎞️ Video encoder
 
