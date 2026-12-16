@@ -22,12 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: fsfe/reuse-action@v6
+      # The reuse tool straight from PyPI, so the check does not depend on Docker Hub.
+      - name: REUSE
+        run: pipx run reuse lint
 
   build:
     name: Build and test on Fedora
     runs-on: ubuntu-latest
-    container: fedora:latest
+    container: registry.fedoraproject.org/fedora:latest
     steps:
       - name: Install tools
         run: |
@@ -72,9 +74,9 @@ jobs:
       matrix:
         include:
           - name: Fedora
-            image: fedora:latest
+            image: registry.fedoraproject.org/fedora:latest
           - name: openSUSE Tumbleweed
-            image: opensuse/tumbleweed
+            image: registry.opensuse.org/opensuse/tumbleweed:latest
     steps:
       - name: Install tools
         run: |
