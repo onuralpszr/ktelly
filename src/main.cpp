@@ -8,6 +8,7 @@
 #include "portal.h"
 #include "telly-version.h"
 #include "tray.h"
+#include "updatewatch.h"
 #include "wfdiscovery.h"
 
 #include <KAboutData>
@@ -25,7 +26,6 @@
 #include <QIcon>
 #include <QNetworkInterface>
 #include <QPointer>
-#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -43,8 +43,6 @@
 
 #include <csignal>
 
-#include <sys/stat.h>
-
 using namespace Qt::Literals::StringLiterals;
 
 namespace
@@ -58,38 +56,6 @@ bool hasPlasmaWidget()
     const bool plasma = qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"KDE"_s, Qt::CaseInsensitive);
     return plasma && !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"plasma/plasmoids/io.github.telly.applet/metadata.json"_s).isEmpty();
 }
-
-// Tells whether the program file was replaced since it started, as an update does.
-class UpdateWatch
-{
-public:
-    UpdateWatch()
-        : m_path(QCoreApplication::applicationFilePath())
-        , m_started(stamp())
-    {
-    }
-    QString path() const
-    {
-        return m_path;
-    }
-    bool replaced() const
-    {
-        const auto now = stamp();
-        return now.first != 0 && now != m_started;
-    }
-
-private:
-    // The file's inode and change time: a package update writes a new file in its place.
-    std::pair<ino_t, time_t> stamp() const
-    {
-        struct stat st{};
-        if (::stat(QFile::encodeName(m_path).constData(), &st) != 0)
-            return {0, 0};
-        return {st.st_ino, st.st_mtime};
-    }
-    QString m_path;
-    std::pair<ino_t, time_t> m_started;
-};
 
 // telly --list: search for a few seconds and print what answers.
 int listDevices(QApplication &app, int seconds)
@@ -423,13 +389,13 @@ int main(int argc, char *argv[])
     QTimer updateCheck;
     updateCheck.setInterval(30000);
     QObject::connect(&updateCheck, &QTimer::timeout, &backend, [&] {
-        if (!backend.idle() || !update.replaced())
+        if (!backend.idle() || !update.updated())
             return;
         updateCheck.stop();
         qCInfo(TELLY_APP) << "Telly was updated, starting the new version";
         const QStringList args = window && window->isVisible() ? QStringList() : QStringList{u"--hidden"_s};
         bus.unregisterService(APP_ID);
-        if (!QProcess::startDetached(update.path(), args)) {
+        if (!update.startNewVersion(args)) {
             qCWarning(TELLY_APP) << "could not start the new version, going on with this one";
             bus.registerService(APP_ID);
             return;

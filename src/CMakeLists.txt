@@ -18,6 +18,7 @@ add_library(tellycore STATIC
     stream.cpp stream.h
     subtitles.cpp subtitles.h
     tsscanner.cpp tsscanner.h
+    updatewatch.cpp updatewatch.h
     wfdiscovery.cpp wfdiscovery.h
 )
 target_include_directories(tellycore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
