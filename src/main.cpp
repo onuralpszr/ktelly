@@ -217,15 +217,11 @@ int main(int argc, char *argv[])
     about.setBugAddress("https://github.com/onuralpszr/telly/issues");
     about.setDesktopFileName(APP_ID);
     about.setOrganizationDomain("github.io");
-    QApplication::setWindowIcon(QIcon::fromTheme(u"io.github.onuralpszr.telly"_s, QIcon(u":/qt/qml/io/github/telly/icons/io.github.onuralpszr.telly.svg"_s)));
+    QApplication::setWindowIcon(
+        QIcon::fromTheme(u"io.github.onuralpszr.telly"_s, QIcon(u":/qt/qml/io/github/onuralpszr/telly/icons/io.github.onuralpszr.telly.svg"_s)));
     // The About page shows the logo too.
     about.setProgramLogo(QApplication::windowIcon());
     KAboutData::setApplicationData(about);
-
-    // Telly used to be called Ktelly. Keep the saved devices and settings from back then.
-    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (!QFile::exists(configDir + u"/tellyrc"_s))
-        QFile::copy(configDir + u"/ktellyrc"_s, configDir + u"/tellyrc"_s);
 
     QCommandLineParser parser;
     about.setupCommandLine(&parser);

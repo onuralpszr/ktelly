@@ -49,7 +49,7 @@ void Tray::updateIcon()
     if (QIcon::hasThemeIcon(trayIcon)) {
         m_item->setIconByName(trayIcon);
     } else {
-        m_item->setIconByPixmap(QIcon(QStringLiteral(":/qt/qml/io/github/telly/icons/io.github.onuralpszr.telly-symbolic.svg")));
+        m_item->setIconByPixmap(QIcon(QStringLiteral(":/qt/qml/io/github/onuralpszr/telly/icons/io.github.onuralpszr.telly-symbolic.svg")));
     }
     m_item->setOverlayIconByName(casting ? QStringLiteral("media-playback-start") : QString());
     m_item->setToolTip(QStringLiteral("io.github.onuralpszr.telly"),
