@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: telly\n"
 "Report-Msgid-Bugs-To: https://github.com/onuralpszr/telly/issues\n"
-"POT-Creation-Date: 2026-12-16 22:10+0300\n"
+"POT-Creation-Date: 2026-12-16 22:14+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -114,7 +114,7 @@ msgstr ""
 msgid "Finished playing %1"
 msgstr ""
 
-#: src/backend.cpp:879 src/main.cpp:204 src/tray.cpp:23 src/tray.cpp:55
+#: src/backend.cpp:879 src/main.cpp:205 src/tray.cpp:23 src/tray.cpp:56
 msgid "Telly"
 msgstr ""
 
@@ -146,133 +146,133 @@ msgstr ""
 msgid "The device could not play the video"
 msgstr ""
 
-#: src/main.cpp:66 src/tray.cpp:73
+#: src/main.cpp:67 src/tray.cpp:75
 msgid "Looking for devices..."
 msgstr ""
 
-#: src/main.cpp:87
+#: src/main.cpp:88
 msgid "busy or not in screen mirroring mode"
 msgstr ""
 
-#: src/main.cpp:87
+#: src/main.cpp:88
 msgid "ready"
 msgstr ""
 
-#: src/main.cpp:88
+#: src/main.cpp:89
 msgid "Miracast %1, %2"
 msgstr ""
 
-#: src/main.cpp:206
+#: src/main.cpp:207
 msgid "Share your screen, videos and music to a TV or Chromecast"
 msgstr ""
 
-#: src/main.cpp:208
+#: src/main.cpp:209
 msgid "© 2026 Onuralp SEZER and Telly contributors"
 msgstr ""
 
-#: src/main.cpp:210
+#: src/main.cpp:211
 msgid ""
 "Telly finds TVs, Chromecasts and other screens on your home network and "
 "shows your screen, a single window, or a video or music file on them, over "
 "DLNA and Google Cast."
 msgstr ""
 
-#: src/main.cpp:212
+#: src/main.cpp:213
 msgid "Author and maintainer"
 msgstr ""
 
-#: src/main.cpp:212
+#: src/main.cpp:213
 msgid "Onuralp SEZER"
 msgstr ""
 
-#: src/main.cpp:213
+#: src/main.cpp:214
 msgid "Code, testing and ideas"
 msgstr ""
 
-#: src/main.cpp:213
+#: src/main.cpp:214
 msgid "Telly contributors"
 msgstr ""
 
-#: src/main.cpp:214
+#: src/main.cpp:215
 msgctxt "EMAIL OF TRANSLATORS"
 msgid "Your emails"
 msgstr ""
 
-#: src/main.cpp:214
+#: src/main.cpp:215
 msgctxt "NAME OF TRANSLATORS"
 msgid "Your names"
 msgstr ""
 
-#: src/main.cpp:231
+#: src/main.cpp:232
 msgid "Start in the tray without opening the window."
 msgstr ""
 
-#: src/main.cpp:232
+#: src/main.cpp:233
 msgid "Print the devices found on the network and exit."
 msgstr ""
 
-#: src/main.cpp:234
+#: src/main.cpp:235
 msgid ""
 "Share to the device at this address without the window. Use cast://address "
 "for a Google Cast device."
 msgstr ""
 
-#: src/main.cpp:236
+#: src/main.cpp:237
 msgid "Send a test picture with a clock instead of the screen."
 msgstr ""
 
-#: src/main.cpp:237
+#: src/main.cpp:238
 msgid ""
 "Log everything Telly does and save it to a file, to attach to a bug report."
 msgstr ""
 
-#: src/main.cpp:238
+#: src/main.cpp:239
 msgid ""
 "With --cast and a file: show these subtitles instead of the ones next to the "
 "file."
 msgstr ""
 
-#: src/main.cpp:239
+#: src/main.cpp:240
 msgid "With --cast and a file: play without subtitles."
 msgstr ""
 
-#: src/main.cpp:243
+#: src/main.cpp:244
 msgid ""
 "Video or music files to play on a TV, one after another. With --cast they "
 "play right away, otherwise the window asks where."
 msgstr ""
 
-#: src/main.cpp:252
+#: src/main.cpp:253
 msgid "Saving a debug log to %1"
 msgstr ""
 
-#: src/main.cpp:252
+#: src/main.cpp:253
 msgid "nowhere, the file could not be opened"
 msgstr ""
 
-#: src/main.cpp:281
+#: src/main.cpp:282
 msgid "Closing the Telly that is already running..."
 msgstr ""
 
-#: src/main.cpp:356
+#: src/main.cpp:357
 msgid "Could not save a debug log"
 msgstr ""
 
-#: src/main.cpp:356
+#: src/main.cpp:357
 msgid "The file %1 could not be opened."
 msgstr ""
 
-#: src/main.cpp:360
+#: src/main.cpp:361
 msgid "Saving a debug log"
 msgstr ""
 
-#: src/main.cpp:361
+#: src/main.cpp:362
 msgid ""
 "Telly now writes everything it does to %1. Attach this file to your bug "
 "report."
 msgstr ""
 
-#: src/main.cpp:362
+#: src/main.cpp:363
 msgid "Open Folder"
 msgstr ""
 
@@ -354,57 +354,57 @@ msgstr ""
 msgid "No subtitles found in %1"
 msgstr ""
 
-#: src/tray.cpp:55
+#: src/tray.cpp:57
 msgid "Share your screen to a TV or another display"
 msgstr ""
 
-#: src/tray.cpp:67
+#: src/tray.cpp:69
 msgid "Stop sharing"
 msgstr ""
 
-#: src/tray.cpp:71
+#: src/tray.cpp:73
 msgctxt "@title:menu followed by a list of devices"
 msgid "Share to"
 msgstr ""
 
-#: src/tray.cpp:73
+#: src/tray.cpp:75
 msgid "No devices found yet"
 msgstr ""
 
-#: src/tray.cpp:80
+#: src/tray.cpp:82
 msgctxt "@action:inmenu a device that did not answer the last search"
 msgid "%1 (not seen)"
 msgstr ""
 
-#: src/tray.cpp:91
+#: src/tray.cpp:93
 msgid "Search for devices"
 msgstr ""
 
-#: src/tray.cpp:91
+#: src/tray.cpp:93
 msgid "Searching..."
 msgstr ""
 
-#: src/tray.cpp:96
+#: src/tray.cpp:98
 msgid "Remember what I share"
 msgstr ""
 
-#: src/tray.cpp:99
+#: src/tray.cpp:101
 msgid "Skip the screen picker next time and share the same screen or window"
 msgstr ""
 
-#: src/tray.cpp:102
+#: src/tray.cpp:104
 msgid "Save a debug log"
 msgstr ""
 
-#: src/tray.cpp:107
+#: src/tray.cpp:109
 msgid "Open Log Folder"
 msgstr ""
 
-#: src/tray.cpp:111
+#: src/tray.cpp:113
 msgid "Open Telly"
 msgstr ""
 
-#: src/tray.cpp:114
+#: src/tray.cpp:116
 msgid "Quit"
 msgstr ""
 
