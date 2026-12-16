@@ -5,6 +5,7 @@
 
 #include "discovery.h"
 #include "mediainfo.h"
+#include "wfdiscovery.h"
 
 #include <QObject>
 #include <QPointer>
@@ -42,6 +43,9 @@ class Backend : public QObject
     Q_PROPERTY(int quality READ quality WRITE setQuality NOTIFY videoSettingsChanged)
     Q_PROPERTY(bool debugLog READ debugLog WRITE setDebugLog NOTIFY debugLogChanged)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
+    Q_PROPERTY(bool miracast READ miracast WRITE setMiracast NOTIFY miracastChanged)
+    Q_PROPERTY(bool miracastAvailable READ miracastAvailable CONSTANT)
+    Q_PROPERTY(QVariantList miracastDevices READ miracastDevices NOTIFY miracastChanged)
     // Playing a file instead of sharing the screen.
     Q_PROPERTY(bool playingFile READ playingFile NOTIFY stateChanged)
     Q_PROPERTY(QString mediaTitle READ mediaTitle NOTIFY stateChanged)
@@ -135,6 +139,15 @@ public:
     // Whether the settings ask for a debug log, for the start of the app.
     static bool debugLogWanted();
 
+    // Experimental: find Miracast TVs over Wi-Fi Direct. They are listed, sharing to them comes later.
+    bool miracast() const;
+    void setMiracast(bool on);
+    bool miracastAvailable() const
+    {
+        return m_miracast.isAvailable();
+    }
+    QVariantList miracastDevices() const;
+
     bool playingFile() const
     {
         return m_fileMode;
@@ -204,6 +217,7 @@ Q_SIGNALS:
     void rememberChoiceChanged();
     void videoSettingsChanged();
     void debugLogChanged();
+    void miracastChanged();
     void progressChanged();
     void offeredFilesChanged();
     void queueChanged();
@@ -231,6 +245,8 @@ private:
     void cleanup(bool keepFile = false);
 
     Discovery m_discovery;
+    WifiDirectDiscovery m_miracast;
+    QList<MiracastPeer> m_miracastPeers;
     QList<Device> m_devices;
     QSet<QString> m_online; // locations that answered in this session
     State m_state = State::Idle;

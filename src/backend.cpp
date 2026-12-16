@@ -18,6 +18,7 @@
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KSharedConfig>
+#include <kconfig_version.h>
 
 #include <algorithm>
 #include <numeric>
@@ -73,6 +74,16 @@ KConfigGroup group(const QString &name)
     return KSharedConfig::openConfig(QStringLiteral("tellyrc"))->group(name);
 }
 
+// Writes the settings to disk right away.
+void saveNow(KConfigGroup &settings)
+{
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+    settings.syncNow();
+#else
+    settings.sync();
+#endif
+}
+
 QString hostOf(const QString &text)
 {
     const QString t = text.trimmed();
@@ -87,6 +98,24 @@ Backend::Backend(bool keepDevices, QObject *parent)
     , m_keepDevices(keepDevices)
 {
     connect(&m_discovery, &Discovery::found, this, &Backend::addDevice);
+    connect(&m_miracast, &WifiDirectDiscovery::found, this, [this](const MiracastPeer &peer) {
+        qCInfo(TELLY_APP) << "Miracast TV found:" << peer.name << peer.model << peer.info.typeName() << "available" << peer.info.available;
+        for (MiracastPeer &p : m_miracastPeers) {
+            if (p.path == peer.path) {
+                p = peer;
+                Q_EMIT miracastChanged();
+                return;
+            }
+        }
+        m_miracastPeers.append(peer);
+        Q_EMIT miracastChanged();
+    });
+    connect(&m_miracast, &WifiDirectDiscovery::lost, this, [this](const QString &path) {
+        m_miracastPeers.removeIf([&path](const MiracastPeer &p) {
+            return p.path == path;
+        });
+        Q_EMIT miracastChanged();
+    });
     connect(&m_discovery, &Discovery::searchingChanged, this, &Backend::searchingChanged);
     connect(&m_discovery, &Discovery::lookupDone, this, [this](bool ok, const Device &dev, const QString &ip) {
         if (ok) {
@@ -185,7 +214,7 @@ void Backend::setRememberChoice(bool on)
     sharing.writeEntry("RememberChoice", on);
     if (!on)
         sharing.deleteEntry("RestoreToken");
-    sharing.sync();
+    saveNow(sharing);
     Q_EMIT rememberChoiceChanged();
 }
 
@@ -219,7 +248,7 @@ void Backend::setEncoder(const QString &id)
 {
     KConfigGroup video = group(QStringLiteral("Video"));
     video.writeEntry("Encoder", id);
-    video.sync();
+    saveNow(video);
     Q_EMIT videoSettingsChanged();
 }
 
@@ -232,7 +261,7 @@ void Backend::setFrameRate(int fps)
 {
     KConfigGroup video = group(QStringLiteral("Video"));
     video.writeEntry("FrameRate", fps > 30 ? 60 : 30);
-    video.sync();
+    saveNow(video);
     Q_EMIT videoSettingsChanged();
 }
 
@@ -245,7 +274,7 @@ void Backend::setQuality(int quality)
 {
     KConfigGroup video = group(QStringLiteral("Video"));
     video.writeEntry("Quality", std::clamp(quality, int(Low), int(High)));
-    video.sync();
+    saveNow(video);
     Q_EMIT videoSettingsChanged();
 }
 
@@ -258,7 +287,7 @@ void Backend::setDebugLog(bool on)
 {
     KConfigGroup debug = group(QStringLiteral("Debug"));
     debug.writeEntry("SaveLog", on);
-    debug.sync();
+    saveNow(debug);
     if (on == DebugLog::isOn())
         return;
     if (on) {
@@ -303,7 +332,7 @@ void Backend::save() const
         g.writeEntry("Model", d.model);
         g.writeEntry("Icon", d.icon);
     }
-    devices.sync();
+    saveNow(devices);
 }
 
 void Backend::setState(State state, const QString &message, bool warning)
@@ -323,6 +352,39 @@ void Backend::search()
     m_online.clear();
     Q_EMIT devicesChanged();
     m_discovery.search(SEARCH_SECONDS);
+    if (miracast())
+        m_miracast.search(SEARCH_SECONDS);
+}
+
+bool Backend::miracast() const
+{
+    return m_miracast.isAvailable() && group(QStringLiteral("Experimental")).readEntry("Miracast", false);
+}
+
+void Backend::setMiracast(bool on)
+{
+    KConfigGroup experimental = group(QStringLiteral("Experimental"));
+    experimental.writeEntry("Miracast", on);
+    saveNow(experimental);
+    if (on) {
+        m_miracast.search(SEARCH_SECONDS);
+    } else {
+        m_miracast.stop();
+        m_miracastPeers.clear();
+    }
+    Q_EMIT miracastChanged();
+}
+
+QVariantList Backend::miracastDevices() const
+{
+    QVariantList list;
+    for (const MiracastPeer &p : m_miracastPeers) {
+        list.append(QVariantMap{{QStringLiteral("name"), p.name.isEmpty() ? p.hwAddress : p.name},
+                                {QStringLiteral("model"), p.model},
+                                {QStringLiteral("address"), p.hwAddress},
+                                {QStringLiteral("ready"), p.info.available}});
+    }
+    return list;
 }
 
 void Backend::addDevice(const Device &dev)
@@ -395,7 +457,7 @@ void Backend::cast(int index)
         if (rememberChoice() && !token.isEmpty()) {
             KConfigGroup sharing = group(QStringLiteral("Sharing"));
             sharing.writeEntry("RestoreToken", token);
-            sharing.sync();
+            saveNow(sharing);
         }
         startStream(fd, node);
     });

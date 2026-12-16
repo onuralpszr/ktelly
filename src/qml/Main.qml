@@ -518,10 +518,65 @@ Kirigami.ApplicationWindow {
                 }
             }
 
+            // Experimental: Miracast TVs found over Wi-Fi Direct. Sharing to them comes later.
+            footer: ColumnLayout {
+                width: ListView.view.width
+                visible: telly.miracast
+                spacing: 0
+
+                Kirigami.ListSectionHeader {
+                    Layout.fillWidth: true
+                    text: i18n("Miracast TVs (experimental)")
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.largeSpacing
+                    visible: telly.miracastDevices.length === 0
+                    wrapMode: Text.WordWrap
+                    color: Kirigami.Theme.disabledTextColor
+                    text: i18n("None found yet. On the TV, open Screen Mirroring and search again.")
+                }
+                Repeater {
+                    model: telly.miracastDevices
+
+                    delegate: RowLayout {
+                        id: mira
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.margins: Kirigami.Units.largeSpacing
+                        spacing: Kirigami.Units.largeSpacing
+
+                        Kirigami.Icon {
+                            source: "video-television"
+                            Layout.preferredWidth: root.narrow ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.large
+                            Layout.preferredHeight: Layout.preferredWidth
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Kirigami.Heading {
+                                level: 3
+                                text: mira.modelData.name
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            QQC2.Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: Kirigami.Theme.disabledTextColor
+                                text: mira.modelData.ready
+                                    ? i18n("Found over Wi-Fi Direct. Sharing to Miracast TVs is not ready yet.")
+                                    : i18n("Found over Wi-Fi Direct, but not in Screen Mirroring mode.")
+                            }
+                        }
+                    }
+                }
+            }
+
             Kirigami.PlaceholderMessage {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: list.count === 0
+                visible: list.count === 0 && !telly.miracast
                 icon.name: telly.searching ? "network-wireless" : "video-display"
                 text: telly.searching ? i18n("Searching...") : i18n("Nothing found")
                 explanation: telly.searching
@@ -631,6 +686,28 @@ Kirigami.ApplicationWindow {
                     text: i18n("Open Log Folder")
                     icon.name: "folder-open"
                     onClicked: telly.openLogFolder()
+                }
+
+                Kirigami.Separator {
+                    Kirigami.FormData.isSection: true
+                    Kirigami.FormData.label: i18n("Experimental")
+                }
+
+                QQC2.Switch {
+                    Kirigami.FormData.label: i18n("Miracast:")
+                    text: i18n("Find Miracast TVs over Wi-Fi Direct")
+                    enabled: telly.miracastAvailable
+                    checked: telly.miracast
+                    onToggled: telly.miracast = checked
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+                    wrapMode: Text.WordWrap
+                    color: Kirigami.Theme.disabledTextColor
+                    text: telly.miracastAvailable
+                        ? i18n("Lists TVs that support Miracast. Sharing to them is not ready yet. Your Wi-Fi connection is not changed. With the debug log on, what Telly finds helps us add support for more TVs.")
+                        : i18n("This computer has no Wi-Fi Direct device, or NetworkManager cannot be reached.")
                 }
             }
         }
