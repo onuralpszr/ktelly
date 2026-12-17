@@ -96,6 +96,16 @@ public:
     {
         return m_state == State::Idle;
     }
+    // The Miracast TV whose name contains target or whose address is target, or -1.
+    int miracastIndexOf(const QString &target) const
+    {
+        for (int i = 0; i < m_miracastPeers.size(); ++i) {
+            const MiracastPeer &p = m_miracastPeers.at(i);
+            if (p.hwAddress.compare(target, Qt::CaseInsensitive) == 0 || p.name.contains(target, Qt::CaseInsensitive))
+                return i;
+        }
+        return -1;
+    }
     bool sharing() const
     {
         return m_state == State::Sharing;
@@ -201,6 +211,8 @@ public Q_SLOTS:
     void cast(int index);
     // Share the screen to a Miracast TV from miracastDevices.
     void castMiracast(int index);
+    // Looks for Miracast TVs even when the setting is off, for telly --miracast.
+    void searchMiracast();
     void stop();
     // Hides the last message, like a warning about sharing that failed.
     void dismissMessage();

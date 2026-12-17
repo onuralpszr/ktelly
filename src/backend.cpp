@@ -477,6 +477,12 @@ void Backend::castMiracast(int index)
     pickScreen();
 }
 
+void Backend::searchMiracast()
+{
+    if (!m_wfd)
+        m_miracast.search(SEARCH_SECONDS);
+}
+
 void Backend::pickScreen()
 {
     if (m_testPattern) {

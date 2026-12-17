@@ -94,6 +94,48 @@ int listDevices(QApplication &app, int seconds)
     return app.exec();
 }
 
+// telly --miracast NAME: find a Miracast TV over Wi-Fi Direct and share to it without the window,
+// until Ctrl+C or the TV stops.
+int miracastTo(QApplication &app, Backend &backend, const QString &target)
+{
+    QTextStream out(stdout);
+    bool started = false;
+    QObject::connect(&backend, &Backend::stateChanged, &backend, [&] {
+        if (!backend.message().isEmpty())
+            out << backend.message() << Qt::endl;
+        if (!backend.idle())
+            started = true;
+        else if (started || backend.messageIsWarning())
+            app.exit(backend.messageIsWarning() ? 1 : 0);
+    });
+    QObject::connect(&backend, &Backend::miracastChanged, &backend, [&] {
+        if (started || !backend.idle())
+            return;
+        const int index = backend.miracastIndexOf(target);
+        if (index >= 0)
+            backend.castMiracast(index);
+    });
+    for (int signal : {SIGINT, SIGTERM}) {
+        g_unix_signal_add(
+            signal,
+            [](gpointer data) -> gboolean {
+                static_cast<Backend *>(data)->stop();
+                QTimer::singleShot(500, qApp, &QCoreApplication::quit);
+                return G_SOURCE_REMOVE;
+            },
+            &backend);
+    }
+    QTimer::singleShot(30000, &app, [&] {
+        if (!started) {
+            out << i18n("No Miracast TV matching \"%1\" was found.", target) << Qt::endl;
+            app.exit(1);
+        }
+    });
+    out << i18n("Looking for %1 over Wi-Fi Direct...", target) << Qt::endl;
+    backend.searchMiracast();
+    return app.exec();
+}
+
 // telly --cast IP: share without the window, until Ctrl+C or the screen stops.
 // file plays that video or music file instead of sharing the screen.
 int castTo(QApplication &app, Backend &backend, const QString &ip, const QList<QUrl> &files, const QUrl &subtitles, bool withSubtitles)
@@ -230,11 +272,14 @@ int main(int argc, char *argv[])
     const QCommandLineOption cast(u"cast"_s,
                                   i18n("Share to the device at this address without the window. Use cast://address for a Google Cast device."),
                                   u"address"_s);
+    const QCommandLineOption miracast(u"miracast"_s,
+                                      i18n("Share to the Miracast TV with this name or address over Wi-Fi Direct, without the window. Experimental."),
+                                      u"name"_s);
     const QCommandLineOption test(u"test"_s, i18n("Send a test picture with a clock instead of the screen."));
     const QCommandLineOption debug(u"debug"_s, i18n("Log everything Telly does and save it to a file, to attach to a bug report."));
     const QCommandLineOption subtitles(u"subtitles"_s, i18n("With --cast and a file: show these subtitles instead of the ones next to the file."), u"file"_s);
     const QCommandLineOption noSubtitles(u"no-subtitles"_s, i18n("With --cast and a file: play without subtitles."));
-    parser.addOptions({hidden, list, cast, test, debug, subtitles, noSubtitles});
+    parser.addOptions({hidden, list, cast, miracast, test, debug, subtitles, noSubtitles});
     parser.addPositionalArgument(
         u"files"_s,
         i18n("Video or music files to play on a TV, one after another. With --cast they play right away, otherwise the window asks where."),
@@ -259,13 +304,15 @@ int main(int argc, char *argv[])
         return listDevices(app, 8);
     }
 
-    Backend backend(!parser.isSet(cast));
+    Backend backend(!parser.isSet(cast) && !parser.isSet(miracast));
     backend.setTestPattern(parser.isSet(test));
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &backend, &Backend::stop);
 
     QList<QUrl> files;
     for (const QString &arg : parser.positionalArguments())
         files << QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile);
+    if (parser.isSet(miracast))
+        return miracastTo(app, backend, parser.value(miracast));
     if (parser.isSet(cast)) {
         const QUrl subtitleFile = parser.isSet(subtitles) ? QUrl::fromUserInput(parser.value(subtitles), QDir::currentPath(), QUrl::AssumeLocalFile) : QUrl();
         return castTo(app, backend, parser.value(cast), files, subtitleFile, !parser.isSet(noSubtitles));
