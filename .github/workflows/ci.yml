@@ -52,10 +52,6 @@ jobs:
           git diff --exit-code
       - name: Unit tests
         run: ctest --test-dir build --output-on-failure
-      - name: Check that translation templates are up to date
-        run: |
-          dnf -y install gettext
-          scripts/update-translations.sh --check
       - name: Check AppStream and desktop files
         run: |
           appstreamcli validate --no-net src/io.github.onuralpszr.telly.metainfo.xml

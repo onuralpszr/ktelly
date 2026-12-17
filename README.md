@@ -245,8 +245,6 @@ telly --list --debug   # only searching, for a device that does not show up
 
 Bug reports and pull requests are welcome. The code follows the KDE style, and `cmake --build build --target clang-format` formats it for you. Every file carries an SPDX license header, which the [REUSE](https://reuse.software) check in CI looks for.
 
-Releases and packaging are described in [docs/releasing.md](docs/releasing.md).
-
 ## 📄 License
 
 Telly is free software under the [GNU General Public License v3.0 or later](LICENSES/GPL-3.0-or-later.txt).

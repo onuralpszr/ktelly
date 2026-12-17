@@ -84,7 +84,6 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %license LICENSES/GPL-3.0-or-later.txt LICENSES/CC0-1.0.txt
 %doc README.md
 %{_bindir}/telly
-%{_mandir}/man1/telly.1%{?ext_man}
 %{_datadir}/applications/io.github.onuralpszr.telly.desktop
 %{_datadir}/metainfo/io.github.onuralpszr.telly.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/io.github.onuralpszr.telly.svg

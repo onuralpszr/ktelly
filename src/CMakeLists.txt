@@ -54,7 +54,6 @@ target_link_libraries(telly PRIVATE
 
 install(TARGETS telly ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(FILES io.github.onuralpszr.telly.desktop DESTINATION ${KDE_INSTALL_APPDIR})
-install(FILES ${PROJECT_SOURCE_DIR}/docs/telly.1 DESTINATION ${KDE_INSTALL_MANDIR}/man1)
 install(FILES io.github.onuralpszr.telly.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 install(FILES icons/io.github.onuralpszr.telly.svg icons/io.github.onuralpszr.telly-symbolic.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
 
