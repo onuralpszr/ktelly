@@ -304,7 +304,11 @@ void WifiDirectDiscovery::readPeer(const QString &path)
     peer.name = name;
     peer.hwAddress = nmProperty(path, NM_P2P_PEER, u"HwAddress"_s).toString();
     const QString manufacturer = nmProperty(path, NM_P2P_PEER, u"Manufacturer"_s).toString();
-    const QString model = nmProperty(path, NM_P2P_PEER, u"Model"_s).toString();
+    QString model = nmProperty(path, NM_P2P_PEER, u"Model"_s).toString();
+    // Samsung TVs leave the model name empty and only fill in the model number.
+    if (model.isEmpty()) {
+        model = nmProperty(path, NM_P2P_PEER, u"ModelNumber"_s).toString();
+    }
     peer.model = QStringList{manufacturer, model}.join(u' ').trimmed();
     peer.strength = nmProperty(path, NM_P2P_PEER, u"Strength"_s).toInt();
     peer.info = *info;

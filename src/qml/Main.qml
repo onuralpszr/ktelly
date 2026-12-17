@@ -565,8 +565,8 @@ Kirigami.ApplicationWindow {
                                 wrapMode: Text.WordWrap
                                 color: Kirigami.Theme.disabledTextColor
                                 text: mira.modelData.ready
-                                    ? i18n("Found over Wi-Fi Direct. Sharing to Miracast TVs is not ready yet.")
-                                    : i18n("Found over Wi-Fi Direct, but not in Screen Mirroring mode.")
+                                    ? i18n("Found over Wi-Fi Direct. Telly can't share to Miracast TVs yet, that comes in a later version.")
+                                    : i18n("Found over Wi-Fi Direct, but the TV is busy right now.")
                             }
                         }
                     }
@@ -706,7 +706,7 @@ Kirigami.ApplicationWindow {
                     wrapMode: Text.WordWrap
                     color: Kirigami.Theme.disabledTextColor
                     text: telly.miracastAvailable
-                        ? i18n("Lists TVs that support Miracast. Sharing to them is not ready yet. Your Wi-Fi connection is not changed. With the debug log on, what Telly finds helps us add support for more TVs.")
+                        ? i18n("Lists TVs that support Miracast. Telly can't share to them yet. Your Wi-Fi connection is not changed. With the debug log on, what Telly finds helps us add support for more TVs.")
                         : i18n("This computer has no Wi-Fi Direct device, or NetworkManager cannot be reached.")
                 }
             }

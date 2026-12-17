@@ -57,6 +57,19 @@ private Q_SLOTS:
         QCOMPARE(info->maxThroughput, quint16(200));
     }
 
+    void readsASamsungTv()
+    {
+        // What a 2018 Samsung UE55NU7300 sends while its Screen Mirroring is waiting.
+        const auto info = parseWfdIes(QByteArray("\x00\x00\x06\x01\x11\x1c\x44\x00\x36", 9));
+        QVERIFY(info);
+        QCOMPARE(info->type, WfdDeviceInfo::PrimarySink);
+        QVERIFY(info->isSink());
+        QVERIFY(info->available);
+        QVERIFY(info->hdcp);
+        QCOMPARE(info->rtspPort, quint16(7236));
+        QCOMPARE(info->maxThroughput, quint16(54));
+    }
+
     void readsABusyDualRoleDevice()
     {
         const auto info = parseWfdIes(deviceInfo(0x0403, 554));
