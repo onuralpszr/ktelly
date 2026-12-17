@@ -52,6 +52,8 @@ Kirigami.ApplicationWindow {
         // The one asked for, else the first that answered the search, else the first known.
         const online = telly.devices.find(d => d.online)
         playDialog.device = device >= 0 ? device : online ? online.index : (telly.devices.length > 0 ? telly.devices[0].index : -1)
+        // Opened from a TV's own button: that TV is the choice, so no need to ask again.
+        playDialog.deviceChosen = device >= 0
         playDialog.setFiles(files)
         playDialog.open()
     }
@@ -104,6 +106,7 @@ Kirigami.ApplicationWindow {
         padding: Kirigami.Units.largeSpacing
 
         property int device: -1
+        property bool deviceChosen: false
         property var files: []
         // Subtitles can be picked by hand when there is one file; more files use the ones next to each.
         property url subtitles: ""
@@ -158,8 +161,16 @@ Kirigami.ApplicationWindow {
         ]
 
         Kirigami.FormLayout {
+            QQC2.Label {
+                Kirigami.FormData.label: i18n("Play on:")
+                visible: playDialog.deviceChosen
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: telly.devices.find(d => d.index === playDialog.device)?.name ?? ""
+            }
             QQC2.ComboBox {
                 Kirigami.FormData.label: i18n("Play on:")
+                visible: !playDialog.deviceChosen
                 Layout.fillWidth: true
                 model: telly.devices
                 textRole: "name"
@@ -383,12 +394,21 @@ Kirigami.ApplicationWindow {
                 visible: !telly.sharing && telly.message !== ""
                 type: telly.messageIsWarning ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
                 text: telly.message
-                actions: Kirigami.Action {
-                    visible: !telly.idle
-                    text: i18n("Cancel")
-                    icon.name: "dialog-cancel"
-                    onTriggered: telly.stop()
-                }
+                actions: [
+                    Kirigami.Action {
+                        visible: !telly.idle
+                        text: i18n("Cancel")
+                        icon.name: "dialog-cancel"
+                        onTriggered: telly.stop()
+                    },
+                    Kirigami.Action {
+                        visible: telly.idle
+                        text: i18n("Dismiss")
+                        icon.name: "dialog-close"
+                        displayHint: Kirigami.DisplayHint.IconOnly
+                        onTriggered: telly.dismissMessage()
+                    }
+                ]
             }
 
             RowLayout {
@@ -542,6 +562,7 @@ Kirigami.ApplicationWindow {
                     delegate: RowLayout {
                         id: mira
                         required property var modelData
+                        required property int index
                         Layout.fillWidth: true
                         Layout.margins: Kirigami.Units.largeSpacing
                         spacing: Kirigami.Units.largeSpacing
@@ -565,9 +586,17 @@ Kirigami.ApplicationWindow {
                                 wrapMode: Text.WordWrap
                                 color: Kirigami.Theme.disabledTextColor
                                 text: mira.modelData.ready
-                                    ? i18n("Found over Wi-Fi Direct. Telly can't share to Miracast TVs yet, that comes in a later version.")
-                                    : i18n("Found over Wi-Fi Direct, but the TV is busy right now.")
+                                    ? (mira.modelData.model || i18n("Miracast over Wi-Fi Direct"))
+                                    : i18n("Busy right now")
                             }
+                        }
+                        QQC2.Button {
+                            text: i18nc("@action:button share the screen to this device", "Share")
+                            icon.name: "media-playback-start"
+                            display: root.narrow ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextBesideIcon
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: root.narrow && hovered
+                            onClicked: telly.castMiracast(mira.index)
                         }
                     }
                 }
@@ -706,7 +735,7 @@ Kirigami.ApplicationWindow {
                     wrapMode: Text.WordWrap
                     color: Kirigami.Theme.disabledTextColor
                     text: telly.miracastAvailable
-                        ? i18n("Lists TVs that support Miracast. Telly can't share to them yet. Your Wi-Fi connection is not changed. With the debug log on, what Telly finds helps us add support for more TVs.")
+                        ? i18n("Lists TVs that support Miracast. Your Wi-Fi connection is not changed. With the debug log on, what Telly finds helps us add support for more TVs.")
                         : i18n("This computer has no Wi-Fi Direct device, or NetworkManager cannot be reached.")
                 }
             }

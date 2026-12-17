@@ -75,6 +75,12 @@ public:
         return !m_device.isEmpty();
     }
 
+    // The Wi-Fi Direct device in use.
+    QString device() const
+    {
+        return m_device;
+    }
+
     // Look for peers for a while. found() fires for each Miracast sink, and again when it changes.
     void search(int seconds);
     void stop();

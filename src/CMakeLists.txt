@@ -11,6 +11,7 @@ add_library(tellycore STATIC
     fileserver.cpp fileserver.h
     logging.cpp logging.h
     mediainfo.cpp mediainfo.h
+    miracast.cpp miracast.h
     ports.h
     player.h
     portal.cpp portal.h

@@ -21,6 +21,8 @@ class FileServer;
 class Portal;
 class Player;
 class Stream;
+class MiracastSession;
+struct MiracastFormat;
 struct Media;
 struct StreamOptions;
 
@@ -197,7 +199,11 @@ public Q_SLOTS:
     void addAddress(const QString &text);
     void forget(int index);
     void cast(int index);
+    // Share the screen to a Miracast TV from miracastDevices.
+    void castMiracast(int index);
     void stop();
+    // Hides the last message, like a warning about sharing that failed.
+    void dismissMessage();
     void openLogFolder();
     // Play a video or music file on a screen. subtitles empty finds them next to the file,
     // unless withSubtitles is off.
@@ -226,11 +232,17 @@ Q_SIGNALS:
     // Something the user should hear about even when the window is closed.
     void notify(const QString &title, const QString &text);
 
+private Q_SLOTS:
+    // Ends Miracast before the computer sleeps, so no Wi-Fi Direct link is left over on wake up.
+    void onPrepareForSleep(bool sleeping);
+
 private:
     void addDevice(const Device &dev);
     void save() const;
     void setState(State state, const QString &message = {}, bool warning = false);
+    void pickScreen();
     void startStream(int fd, uint node);
+    void startMiracast(int fd, uint node);
     void launchStream(const StreamOptions &options, const QString &title);
     Player *makePlayer();
     void startFile(bool convert);
@@ -255,6 +267,8 @@ private:
     Device m_current;
     QPointer<Portal> m_portal;
     QPointer<Stream> m_stream;
+    QPointer<MiracastSession> m_wfd;
+    QString m_miracastPeer; // NetworkManager path of the Miracast TV we share to
     QPointer<Player> m_player;
     QTimer m_gone; // fires when the screen stopped reading for a while
     bool m_testPattern = false;

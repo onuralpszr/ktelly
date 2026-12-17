@@ -22,6 +22,7 @@ Q_LOGGING_CATEGORY(TELLY_DISCOVERY, "io.github.onuralpszr.telly.discovery", QtIn
 Q_LOGGING_CATEGORY(TELLY_RENDERER, "io.github.onuralpszr.telly.renderer", QtInfoMsg)
 Q_LOGGING_CATEGORY(TELLY_STREAM, "io.github.onuralpszr.telly.stream", QtInfoMsg)
 Q_LOGGING_CATEGORY(TELLY_PORTAL, "io.github.onuralpszr.telly.portal", QtInfoMsg)
+Q_LOGGING_CATEGORY(TELLY_MIRACAST, "io.github.onuralpszr.telly.miracast", QtInfoMsg)
 
 namespace
 {

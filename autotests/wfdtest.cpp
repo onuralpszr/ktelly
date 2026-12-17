@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Telly contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "miracast.h"
 #include "wfdiscovery.h"
 
 #include <QTest>
@@ -32,6 +33,37 @@ class WfdTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void picks1080pWhenTheTvTakesIt()
+    {
+        const QString video = QStringLiteral("00 00 02 10 0001FFFF 3FFFFFFF 00000FFF 00 0000 0000 11 none none");
+        const MiracastFormat f = Wfd::pickFormat(video, QStringLiteral("LPCM 00000003 00, AAC 00000007 00"));
+        QCOMPARE(f.width, 1920);
+        QCOMPARE(f.height, 1080);
+        QCOMPARE(f.fps, 30);
+        QVERIFY(f.audio);
+        QCOMPARE(Wfd::videoFormatsFor(f, video), QStringLiteral("00 00 02 10 00000080 00000000 00000000 00 0000 0000 00 none none"));
+    }
+
+    void fallsBackTo480pWithoutAac()
+    {
+        const QString video = QStringLiteral("00 00 01 01 00000001 00000000 00000000 00 0000 0000 00 none none");
+        const MiracastFormat f = Wfd::pickFormat(video, QStringLiteral("LPCM 00000002 00"));
+        QCOMPARE(f.width, 640);
+        QCOMPARE(f.height, 480);
+        QVERIFY(!f.audio);
+        QCOMPARE(Wfd::videoFormatsFor(f, video), QStringLiteral("00 00 01 01 00000001 00000000 00000000 00 0000 0000 00 none none"));
+    }
+
+    void readsTheRtpPortAndParameters()
+    {
+        QCOMPARE(Wfd::rtpPort(QStringLiteral("RTP/AVP/UDP;unicast 1028 0 mode=play")), quint16(1028));
+        QCOMPARE(Wfd::rtpPort(QStringLiteral("RTP/AVP/UDP;unicast 19000 0 mode=play")), quint16(19000));
+        QCOMPARE(Wfd::rtpPort(QStringLiteral("nonsense")), quint16(1028));
+        const auto params = Wfd::parameters("wfd_audio_codecs: AAC 00000001 00\r\nwfd_client_rtp_ports: RTP/AVP/UDP;unicast 1028 0 mode=play\r\n");
+        QCOMPARE(params.value(QStringLiteral("wfd_audio_codecs")), QStringLiteral("AAC 00000001 00"));
+        QCOMPARE(Wfd::rtpPort(params.value(QStringLiteral("wfd_client_rtp_ports"))), quint16(1028));
+    }
+
     void readsAnAvailableSink()
     {
         // Primary sink, session available, HDCP 2, like a Samsung TV in screen mirroring mode.

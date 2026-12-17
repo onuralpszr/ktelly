@@ -380,11 +380,11 @@ bool Stream::start(QString *error)
         }
     }
 
-    // Use the fixed port when it is free, so a firewall rule for it works.
-    if (!m_server.listen(QHostAddress::AnyIPv4, Ports::Stream)) {
+    // Use the fixed port when it is free, so a firewall rule for it works. Miracast needs no server.
+    if (o.rtpHost.isEmpty() && !m_server.listen(QHostAddress::AnyIPv4, Ports::Stream)) {
         qCWarning(TELLY_STREAM) << "port" << Ports::Stream << "is busy, using a random port that a firewall may block";
     }
-    if (!m_server.isListening() && !m_server.listen(QHostAddress::AnyIPv4, 0)) {
+    if (o.rtpHost.isEmpty() && !m_server.isListening() && !m_server.listen(QHostAddress::AnyIPv4, 0)) {
         if (error)
             *error = m_server.errorString();
         return false;
@@ -468,6 +468,9 @@ bool Stream::launch(QString *error)
                    .arg(HLS_PLAYLIST_LENGTH)
                    .arg(HLS_PLAYLIST_LENGTH * 3)
                    .arg(m_hlsDir->path());
+    } else if (!o.rtpHost.isEmpty()) {
+        // Miracast: seven TS packets in each RTP packet, as the TV expects.
+        sink = QStringLiteral("mpegtsmux name=mux alignment=7 ! rtpmp2tpay ! udpsink host=%1 port=%2 sync=false async=false ").arg(o.rtpHost).arg(o.rtpPort);
     } else {
         sink = QStringLiteral("mpegtsmux name=mux ! appsink name=out sync=false max-buffers=200 drop=true ");
     }

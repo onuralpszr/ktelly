@@ -44,6 +44,9 @@ struct StreamOptions {
     qint64 fileDurationMs = 0;
     // Subtitles in UTF-8 SRT to draw into the picture of the file.
     QString subtitleFile;
+    // Miracast: send MPEG-TS over RTP to this address and port instead of serving HTTP.
+    QString rtpHost;
+    quint16 rtpPort = 0;
 };
 
 // Encodes the screen to MPEG-TS and serves it over HTTP for the screen to play.

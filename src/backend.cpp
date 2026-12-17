@@ -5,11 +5,13 @@
 #include "castplayer.h"
 #include "fileserver.h"
 #include "logging.h"
+#include "miracast.h"
 #include "portal.h"
 #include "renderer.h"
 #include "stream.h"
 #include "subtitles.h"
 
+#include <QDBusConnection>
 #include <QFile>
 #include <QFileInfo>
 #include <QThread>
@@ -98,6 +100,12 @@ Backend::Backend(bool keepDevices, QObject *parent)
     , m_keepDevices(keepDevices)
 {
     connect(&m_discovery, &Discovery::found, this, &Backend::addDevice);
+    QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.login1"),
+                                         QStringLiteral("/org/freedesktop/login1"),
+                                         QStringLiteral("org.freedesktop.login1.Manager"),
+                                         QStringLiteral("PrepareForSleep"),
+                                         this,
+                                         SLOT(onPrepareForSleep(bool)));
     connect(&m_miracast, &WifiDirectDiscovery::found, this, [this](const MiracastPeer &peer) {
         qCInfo(TELLY_APP) << "Miracast TV found:" << peer.name << peer.model << peer.info.typeName() << "available" << peer.info.available;
         for (MiracastPeer &p : m_miracastPeers) {
@@ -352,7 +360,8 @@ void Backend::search()
     m_online.clear();
     Q_EMIT devicesChanged();
     m_discovery.search(SEARCH_SECONDS);
-    if (miracast())
+    // Never search over Wi-Fi Direct while a Miracast link is up or being made.
+    if (miracast() && !m_wfd)
         m_miracast.search(SEARCH_SECONDS);
 }
 
@@ -367,8 +376,11 @@ void Backend::setMiracast(bool on)
     experimental.writeEntry("Miracast", on);
     saveNow(experimental);
     if (on) {
-        m_miracast.search(SEARCH_SECONDS);
+        if (!m_wfd)
+            m_miracast.search(SEARCH_SECONDS);
     } else {
+        if (m_wfd)
+            stop();
         m_miracast.stop();
         m_miracastPeers.clear();
     }
@@ -446,7 +458,27 @@ void Backend::cast(int index)
     m_current = m_devices[index];
     DebugLog::setDevice(m_current.name, m_current.address);
     qCInfo(TELLY_APP).noquote() << "sharing to" << m_current.name << m_current.model << m_current.location;
+    pickScreen();
+}
 
+void Backend::castMiracast(int index)
+{
+    if (m_state != State::Idle || index < 0 || index >= m_miracastPeers.size())
+        return;
+    const MiracastPeer &peer = m_miracastPeers.at(index);
+    m_current = Device();
+    m_current.name = peer.name.isEmpty() ? peer.hwAddress : peer.name;
+    m_current.model = peer.model;
+    m_current.address = peer.hwAddress;
+    m_current.location = QStringLiteral("miracast:") + peer.hwAddress;
+    m_miracastPeer = peer.path;
+    DebugLog::setDevice(m_current.name, m_current.address);
+    qCInfo(TELLY_APP).noquote() << "sharing over Miracast to" << m_current.name << m_current.model << peer.hwAddress;
+    pickScreen();
+}
+
+void Backend::pickScreen()
+{
     if (m_testPattern) {
         startStream(-1, 0);
         return;
@@ -475,6 +507,10 @@ void Backend::cast(int index)
 
 void Backend::startStream(int fd, uint node)
 {
+    if (!m_miracastPeer.isEmpty()) {
+        startMiracast(fd, node);
+        return;
+    }
     setState(State::Connecting, i18n("Connecting to %1...", m_current.name));
 
     StreamOptions options;
@@ -488,6 +524,51 @@ void Backend::startStream(int fd, uint node)
     const int kbps[] = {4000, 8000, 14000};
     options.bitrate = kbps[quality()] * (options.fps > 30 ? 3 : 2) / 2;
     launchStream(options, QStringLiteral("Telly"));
+}
+
+void Backend::startMiracast(int fd, uint node)
+{
+    setState(State::Connecting, i18n("Connecting to %1 over Wi-Fi Direct...", m_current.name));
+    // A search would get in the way of joining the TV.
+    m_miracast.stop();
+    m_wfd = new MiracastSession(m_miracast.device(), m_miracastPeer, this);
+    connect(m_wfd, &MiracastSession::status, this, [this](const QString &text) {
+        if (m_state == State::Connecting)
+            setState(State::Connecting, i18nc("@info TV name: what happens now", "%1: %2", m_current.name, text));
+    });
+    connect(m_wfd, &MiracastSession::failed, this, [this](const QString &error) {
+        fail(i18n("Could not share to %1: %2", m_current.name, error));
+    });
+    connect(m_wfd, &MiracastSession::ended, this, [this] {
+        fail(i18n("%1 stopped playing", m_current.name));
+    });
+    connect(m_wfd, &MiracastSession::play, this, [this, fd, node](const QString &host, quint16 port, const MiracastFormat &format) {
+        if (m_stream)
+            return;
+        StreamOptions options;
+        options.pipewireFd = fd;
+        options.pipewireNode = node;
+        options.width = format.width;
+        options.height = format.height;
+        options.fps = format.fps;
+        options.audio = format.audio;
+        options.encoder = encoder();
+        const int kbps[] = {4000, 8000, 14000};
+        options.bitrate = kbps[quality()] * (options.fps > 30 ? 3 : 2) / 2;
+        options.rtpHost = host;
+        options.rtpPort = port;
+        m_stream = new Stream(options, this);
+        connect(m_stream, &Stream::failed, this, [this](const QString &error) {
+            fail(error);
+        });
+        QString error;
+        if (!m_stream->start(&error)) {
+            fail(i18n("Could not start the video: %1", error));
+            return;
+        }
+        setState(State::Sharing, i18n("Showing on %1", m_current.name));
+    });
+    m_wfd->start();
 }
 
 Player *Backend::makePlayer()
@@ -889,6 +970,26 @@ void Backend::stop()
     setState(State::Idle);
 }
 
+void Backend::onPrepareForSleep(bool sleeping)
+{
+    if (!sleeping)
+        return;
+    m_miracast.stop();
+    if (m_wfd) {
+        qCInfo(TELLY_APP) << "the computer goes to sleep, ending Miracast";
+        if (m_player)
+            m_player->stop();
+        cleanup();
+        setState(State::Idle, i18n("Sharing to %1 ended because the computer went to sleep", m_current.name));
+    }
+}
+
+void Backend::dismissMessage()
+{
+    if (m_state == State::Idle)
+        setState(State::Idle);
+}
+
 void Backend::cleanup(bool keepFile)
 {
     m_gone.stop();
@@ -914,6 +1015,12 @@ void Backend::cleanup(bool keepFile)
         m_stream->stop();
         m_stream->deleteLater();
     }
+    if (m_wfd) {
+        m_wfd->stop();
+        m_wfd->disconnect(this);
+        m_wfd->deleteLater();
+    }
+    m_miracastPeer.clear();
     if (m_portal) {
         m_portal->close();
         m_portal->deleteLater();
