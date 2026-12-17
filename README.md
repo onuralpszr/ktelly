@@ -85,7 +85,7 @@ We only have a few TVs here, so every report helps. Turn on the debug log, turn 
 - 💻 your Wi-Fi card (`lspci` or `lsusb` shows it) and distribution
 - 📄 the debug log, and whether the TV showed up
 
-Ideas and pull requests for the Miracast part are welcome too. [docs/miracast.md](docs/miracast.md) has what is done and what is left.
+Ideas and pull requests for the Miracast part are welcome too.
 
 ### ⏱️ About the delay
 
