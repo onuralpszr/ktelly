@@ -47,6 +47,8 @@ struct StreamOptions {
     // Miracast: send MPEG-TS over RTP to this address and port instead of serving HTTP.
     QString rtpHost;
     quint16 rtpPort = 0;
+    // Ask the encoder for H.264 Constrained Baseline, the one profile every Miracast TV decodes.
+    bool baseline = false;
 };
 
 // Encodes the screen to MPEG-TS and serves it over HTTP for the screen to play.

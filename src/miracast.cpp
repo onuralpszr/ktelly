@@ -160,7 +160,7 @@ void MiracastSession::start()
 {
     // Listen first: the TV may connect the moment the group is up.
     if (!m_server.listen(QHostAddress::AnyIPv4, RTSP_PORT)) {
-        finish(i18n("Port %1 is in use, so the TV cannot reach Telly: %2", RTSP_PORT, m_server.errorString()));
+        finish(i18n("Port %1 is in use, so the TV cannot reach Telly: %2", QString::number(RTSP_PORT), m_server.errorString()));
         return;
     }
 

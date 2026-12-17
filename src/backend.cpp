@@ -563,6 +563,7 @@ void Backend::startMiracast(int fd, uint node)
         options.bitrate = kbps[quality()] * (options.fps > 30 ? 3 : 2) / 2;
         options.rtpHost = host;
         options.rtpPort = port;
+        options.baseline = true;
         m_stream = new Stream(options, this);
         connect(m_stream, &Stream::failed, this, [this](const QString &error) {
             fail(error);

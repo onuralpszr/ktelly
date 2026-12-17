@@ -128,8 +128,12 @@ constexpr EncoderInfo ENCODERS[] = {
 
 // The pipeline part for one encoder. format gets the raw format it takes, codec the
 // RFC 6381 name of what it makes, for the HLS playlist.
-QString encoderPipeline(const QString &element, int kbps, int fps, QString *format, QString *codec)
+QString encoderPipeline(const QString &element, int kbps, int fps, QString *format, QString *codec, bool baseline = false)
 {
+    // An encoder that cannot make the profile fails to start, and the next one is tried.
+    const auto profile = [baseline](const char *usual) {
+        return baseline ? QStringLiteral("constrained-baseline") : QLatin1String(usual);
+    };
     // Every encoder makes a keyframe each second and no B-frames, so screens can start
     // quickly and nothing waits for frames from the future.
     if (element.startsWith(QLatin1String("vah264"))) {
@@ -137,10 +141,11 @@ QString encoderPipeline(const QString &element, int kbps, int fps, QString *form
         *codec = QStringLiteral("avc1.4d0028"); // Main profile, level 4.0
         return QStringLiteral(
                    "%1 name=enc bitrate=%2 key-int-max=%3 rate-control=cbr target-usage=7 b-frames=0 "
-                   "! video/x-h264,profile=main,stream-format=byte-stream")
+                   "! video/x-h264,profile=%4,stream-format=byte-stream")
             .arg(element)
             .arg(kbps)
-            .arg(fps);
+            .arg(fps)
+            .arg(profile("main"));
     }
     if (element == QLatin1String("nvh264enc")) {
         *format = QStringLiteral("NV12");
@@ -148,9 +153,10 @@ QString encoderPipeline(const QString &element, int kbps, int fps, QString *form
         // The fastest preset, tuned for the least delay.
         return QStringLiteral(
                    "nvh264enc name=enc bitrate=%1 gop-size=%2 rc-mode=cbr bframes=0 preset=p1 tune=ultra-low-latency zerolatency=true "
-                   "! video/x-h264,profile=high,stream-format=byte-stream")
+                   "! video/x-h264,profile=%3,stream-format=byte-stream")
             .arg(kbps)
-            .arg(fps);
+            .arg(fps)
+            .arg(profile("high"));
     }
     if (element == QLatin1String("x264enc")) {
         *format = QStringLiteral("I420");
@@ -158,10 +164,11 @@ QString encoderPipeline(const QString &element, int kbps, int fps, QString *form
         // At 60 frames a second the processor has half the time per frame.
         return QStringLiteral(
                    "x264enc name=enc tune=zerolatency speed-preset=%3 bitrate=%1 key-int-max=%2 "
-                   "! video/x-h264,profile=high,stream-format=byte-stream")
+                   "! video/x-h264,profile=%4,stream-format=byte-stream")
             .arg(kbps)
             .arg(fps)
-            .arg(fps > 30 ? QStringLiteral("ultrafast") : QStringLiteral("superfast"));
+            .arg(fps > 30 ? QStringLiteral("ultrafast") : QStringLiteral("superfast"))
+            .arg(profile("high"));
     }
     *format = QStringLiteral("I420");
     *codec = QStringLiteral("avc1.42c028"); // Constrained Baseline, level 4.0
@@ -452,7 +459,7 @@ bool Stream::launch(QString *error)
     }
 
     QString format;
-    const QString encoder = encoderPipeline(m_candidates.at(m_candidate), o.bitrate, o.fps, &format, &m_videoCodec);
+    const QString encoder = encoderPipeline(m_candidates.at(m_candidate), o.bitrate, o.fps, &format, &m_videoCodec, o.baseline);
     m_bitrate = o.bitrate;
     m_sinceSlowdown.start();
     qCInfo(TELLY_STREAM).noquote() << "video encoder:" << m_candidates.at(m_candidate) << "audio encoder:"
@@ -475,8 +482,9 @@ bool Stream::launch(QString *error)
         sink = QStringLiteral("mpegtsmux name=mux ! appsink name=out sync=false max-buffers=200 drop=true ");
     }
     // hlssink2 takes its video and sound on pads of their own; mpegtsmux picks pads itself.
-    const QString videoPad = o.hls ? QStringLiteral("mux.video") : QStringLiteral("mux.");
-    const QString audioPad = o.hls ? QStringLiteral("mux.audio") : QStringLiteral("mux.");
+    // Miracast TVs look for the video and sound on the PIDs the standard names: 0x1011 and 0x1100.
+    const QString videoPad = o.hls ? QStringLiteral("mux.video") : !o.rtpHost.isEmpty() ? QStringLiteral("mux.sink_4113") : QStringLiteral("mux.");
+    const QString audioPad = o.hls ? QStringLiteral("mux.audio") : !o.rtpHost.isEmpty() ? QStringLiteral("mux.sink_4352") : QStringLiteral("mux.");
 
     // Drop surplus frames first, so only the frames we send get converted. videoconvertscale
     // converts and scales in one pass on all cores; older GStreamer has the two steps apart.
