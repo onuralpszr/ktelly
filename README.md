@@ -150,21 +150,13 @@ flatpak install ./telly.flatpak
 
 ### 🎞️ Video encoder
 
-Telly needs an H.264 encoder for GStreamer. It picks the fastest one that works: your graphics card first, then x264, then OpenH264, which Fedora and openSUSE ship by default. You can choose one yourself in Settings.
+Telly needs an H.264 encoder for GStreamer. It picks the fastest one that works: your graphics card first, then x264, then OpenH264, which most distributions ship. You can choose one yourself in Settings.
 
 #### Faster sharing with your graphics card
 
-Encoding on the graphics card keeps the delay low and the computer cool. It needs a driver that can encode H.264:
+Encoding on the graphics card keeps the delay low and the computer cool. Telly uses it when your graphics driver can encode H.264: VA-API on AMD and Intel, NVENC on NVIDIA. Some distributions leave H.264 encoding out of their default drivers, so you may need your distribution's full multimedia or codec packages.
 
-| Graphics card | Fedora |
-|---|---|
-| NVIDIA | the NVIDIA driver and `gstreamer1-plugins-bad-free` |
-| AMD | `mesa-va-drivers-freeworld` from [RPM Fusion](https://rpmfusion.org) |
-| Intel | `intel-media-driver` from [RPM Fusion](https://rpmfusion.org) |
-
-On openSUSE, `sudo zypper install opi && opi codecs` sets up Packman, which has the full AMD and Intel drivers.
-
-Fedora's own AMD driver leaves H.264 encoding out, which is why it comes from RPM Fusion. If your graphics card is not listed in Settings after installing, run `rm ~/.cache/gstreamer-1.0/registry.*.bin` and start Telly again.
+If your graphics card is not listed in Settings after installing them, run `rm ~/.cache/gstreamer-1.0/registry.*.bin` and start Telly again.
 
 ## 🛠️ Build from source
 
