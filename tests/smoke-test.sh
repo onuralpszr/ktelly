@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Telly contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Shares a test picture to a pretend DLNA TV and a pretend Chromecast on this machine and
-# checks that real video arrives at both.
+# Shares a test picture to a pretend DLNA TV, a pretend Chromecast and a pretend Miracast TV
+# on this machine and checks that real video arrives at each.
 # Usage: tests/smoke-test.sh path/to/telly [encoder]
 
 set -euo pipefail
@@ -104,3 +104,14 @@ sed 's/^/  /' "$WORK/telly-cast-file.log" "$WORK/cast-file.log"
 grep -q "subtitles: text/vtt cors: \* WEBVTT" "$WORK/cast-file.log" || { echo "The Cast device did not get WebVTT subtitles it may load"; exit 1; }
 cmp -s "$WORK/film.mp4" "$WORK/film-cast.mp4" || { echo "The Cast device got a different file"; exit 1; }
 echo "The file arrived as it is at the pretend Chromecast"
+
+echo "== Miracast"
+# The pretend TV answers like a Samsung and decodes what arrives. TELLY_MIRACAST_LOCAL skips Wi-Fi Direct.
+TELLY_MIRACAST_LOCAL=1 TELLY_ENCODER=$ENCODER timeout 25 "$TELLY" --miracast "Test TV" --test > "$WORK/telly-miracast.log" 2>&1 &
+TELLY_PID=$!
+python3 "$HERE/fake-miracast-sink.py" 5 > "$WORK/miracast.log" 2>&1 || MIRACAST_FAILED=1
+kill -INT $TELLY_PID 2>/dev/null || true
+wait $TELLY_PID 2>/dev/null || true
+sed 's/^/  /' "$WORK/telly-miracast.log" "$WORK/miracast.log"
+[ -z "${MIRACAST_FAILED:-}" ] || { echo "No Constrained Baseline video arrived at the pretend Miracast TV"; exit 1; }
+echo "Video arrived fine at the pretend Miracast TV"

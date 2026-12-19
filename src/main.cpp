@@ -132,7 +132,10 @@ int miracastTo(QApplication &app, Backend &backend, const QString &target)
         }
     });
     out << i18n("Looking for %1 over Wi-Fi Direct...", target) << Qt::endl;
-    backend.searchMiracast();
+    if (qEnvironmentVariableIntValue("TELLY_MIRACAST_LOCAL") == 1)
+        backend.addTestMiracastPeer(target);
+    else
+        backend.searchMiracast();
     return app.exec();
 }
 

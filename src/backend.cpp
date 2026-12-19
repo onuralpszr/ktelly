@@ -11,6 +11,7 @@
 #include "stream.h"
 #include "subtitles.h"
 
+#include <QCoreApplication>
 #include <QDBusConnection>
 #include <QFile>
 #include <QFileInfo>
@@ -472,9 +473,29 @@ void Backend::castMiracast(int index)
     m_current.address = peer.hwAddress;
     m_current.location = QStringLiteral("miracast:") + peer.hwAddress;
     m_miracastPeer = peer.path;
+    // Miracast is experimental: always keep a full log of it, to learn from what each TV does.
+    if (!DebugLog::isOn()) {
+        const QString path = DebugLog::start();
+        DebugLog::forwardGStreamer();
+        qCInfo(TELLY_APP).noquote() << "Telly" << QCoreApplication::applicationVersion() << "debug log started for Miracast, saved to" << path;
+        Q_EMIT debugLogChanged();
+    }
     DebugLog::setDevice(m_current.name, m_current.address);
     qCInfo(TELLY_APP).noquote() << "sharing over Miracast to" << m_current.name << m_current.model << peer.hwAddress;
     pickScreen();
+}
+
+void Backend::addTestMiracastPeer(const QString &name)
+{
+    MiracastPeer peer;
+    peer.path = QStringLiteral("/test");
+    peer.name = name;
+    peer.hwAddress = QStringLiteral("00:00:00:00:00:00");
+    peer.model = QStringLiteral("Test TV");
+    peer.info.type = WfdDeviceInfo::PrimarySink;
+    peer.info.available = true;
+    m_miracastPeers.append(peer);
+    Q_EMIT miracastChanged();
 }
 
 void Backend::searchMiracast()

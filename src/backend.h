@@ -213,6 +213,8 @@ public Q_SLOTS:
     void castMiracast(int index);
     // Looks for Miracast TVs even when the setting is off, for telly --miracast.
     void searchMiracast();
+    // For tests with TELLY_MIRACAST_LOCAL: lists a pretend Miracast TV with this name.
+    void addTestMiracastPeer(const QString &name);
     void stop();
     // Hides the last message, like a warning about sharing that failed.
     void dismissMessage();

@@ -7,6 +7,7 @@
 
 #include <KLocalizedString>
 
+#include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusMetaType>
@@ -26,6 +27,55 @@ namespace
 const QString NM_SERVICE = u"org.freedesktop.NetworkManager"_s;
 const QString NM_PATH = u"/org/freedesktop/NetworkManager"_s;
 const QString NM_ACTIVE = u"org.freedesktop.NetworkManager.Connection.Active"_s;
+const QString NM_DEVICE = u"org.freedesktop.NetworkManager.Device"_s;
+const QString DBUS_PROPERTIES = u"org.freedesktop.DBus.Properties"_s;
+
+QVariant nmProperty(const QString &path, const QString &interface, const QString &name)
+{
+    const QDBusMessage reply = QDBusConnection::systemBus().call(
+        QDBusMessage::createMethodCall(u"org.freedesktop.NetworkManager"_s, path, DBUS_PROPERTIES, u"Get"_s) << interface << name,
+        QDBus::Block,
+        2000);
+    return reply.arguments().value(0).value<QDBusVariant>().variant();
+}
+
+QString objectPath(const QVariant &value)
+{
+    return value.value<QDBusObjectPath>().path();
+}
+
+// NetworkManager's device states, for the log.
+QString deviceStateName(uint state)
+{
+    switch (state) {
+    case 10:
+        return u"unmanaged"_s;
+    case 20:
+        return u"unavailable"_s;
+    case 30:
+        return u"disconnected"_s;
+    case 40:
+        return u"prepare"_s;
+    case 50:
+        return u"config"_s;
+    case 60:
+        return u"need-auth"_s;
+    case 70:
+        return u"ip-config"_s;
+    case 80:
+        return u"ip-check"_s;
+    case 90:
+        return u"secondaries"_s;
+    case 100:
+        return u"activated"_s;
+    case 110:
+        return u"deactivating"_s;
+    case 120:
+        return u"failed"_s;
+    default:
+        return QString::number(state);
+    }
+}
 
 // The Miracast RTSP port. The TV connects to it once it joined the group.
 constexpr quint16 RTSP_PORT = 7236;
@@ -158,12 +208,22 @@ MiracastSession::~MiracastSession()
 
 void MiracastSession::start()
 {
+    m_clock.start();
+    reached(u"start"_s);
     // Listen first: the TV may connect the moment the group is up.
     if (!m_server.listen(QHostAddress::AnyIPv4, RTSP_PORT)) {
         finish(i18n("Port %1 is in use, so the TV cannot reach Telly: %2", QString::number(RTSP_PORT), m_server.errorString()));
         return;
     }
+    // For tests: a pretend TV on this computer connects by itself, so there is no Wi-Fi Direct link to make.
+    if (qEnvironmentVariableIntValue("TELLY_MIRACAST_LOCAL") == 1) {
+        qCInfo(TELLY_MIRACAST) << "TELLY_MIRACAST_LOCAL is set, waiting for a TV on this computer";
+        m_timeout.start();
+        Q_EMIT status(i18n("Waiting for the TV"));
+        return;
+    }
 
+    logSetup();
     const QString hwAddress = QDBusConnection::systemBus()
                                   .call(QDBusMessage::createMethodCall(NM_SERVICE, m_peer, u"org.freedesktop.DBus.Properties"_s, u"Get"_s)
                                         << u"org.freedesktop.NetworkManager.WifiP2PPeer"_s << u"HwAddress"_s)
@@ -191,14 +251,18 @@ void MiracastSession::start()
     m_active = reply.arguments().value(1).value<QDBusObjectPath>().path();
     qCInfo(TELLY_MIRACAST) << "joining" << hwAddress << "over Wi-Fi Direct, active connection" << m_active;
     QDBusConnection::systemBus().connect(NM_SERVICE, m_active, NM_ACTIVE, u"StateChanged"_s, this, SLOT(onConnectionState(uint, uint)));
+    QDBusConnection::systemBus().connect(NM_SERVICE, m_device, NM_DEVICE, u"StateChanged"_s, this, SLOT(onDeviceState(uint, uint, uint)));
+    reached(u"joining"_s);
     m_timeout.start();
     Q_EMIT status(i18n("Allow Telly on the TV if it asks"));
 }
 
 void MiracastSession::onConnectionState(uint state, uint reason)
 {
-    qCDebug(TELLY_MIRACAST) << "Wi-Fi Direct connection state" << state << "reason" << reason;
+    qCInfo(TELLY_MIRACAST) << "Wi-Fi Direct connection state" << state << "reason" << reason;
     if (state == Activated) {
+        reached(u"link up"_s);
+        logGroup();
         Q_EMIT status(i18n("Connected, waiting for the TV"));
     } else if (state == Deactivated) {
         m_active.clear();
@@ -221,7 +285,8 @@ void MiracastSession::onTvConnected()
     m_tv = socket;
     m_tv->setParent(this);
     m_tv->setSocketOption(QAbstractSocket::LowDelayOption, 1);
-    qCInfo(TELLY_MIRACAST) << "TV connected from" << m_tv->peerAddress().toString();
+    qCInfo(TELLY_MIRACAST) << "TV connected from" << m_tv->peerAddress().toString() << "to" << m_tv->localAddress().toString();
+    reached(u"TV connected"_s);
     connect(m_tv, &QTcpSocket::readyRead, this, &MiracastSession::onReadyRead);
     connect(m_tv, &QTcpSocket::disconnected, this, [this] {
         qCInfo(TELLY_MIRACAST) << "TV closed the connection";
@@ -255,7 +320,7 @@ void MiracastSession::onReadyRead()
         const QByteArray body = m_buffer.mid(end + 4, length);
         m_buffer.remove(0, end + 4 + length);
         const QByteArray first = lines.value(0).trimmed();
-        qCDebug(TELLY_MIRACAST).noquote() << "<<" << first << body.trimmed();
+        qCInfo(TELLY_MIRACAST).noquote() << "<<" << first << body.trimmed();
         handle(first, headers, body);
         if (m_done)
             return;
@@ -277,6 +342,7 @@ void MiracastSession::handle(const QByteArray &firstLine, const QHash<QByteArray
         // M2
         reply(cseq, "Public: org.wfa.wfd1.0, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n");
     } else if (method == "SETUP") {
+        reached(u"setup"_s);
         // M6: the TV may name its RTP port here as well.
         const QByteArray transport = headers.value("transport");
         const QRegularExpression clientPort(u"client_port=(\\d+)"_s);
@@ -291,6 +357,7 @@ void MiracastSession::handle(const QByteArray &firstLine, const QHash<QByteArray
         reply(cseq, "Session: " + m_session + "\r\nRange: npt=now-\r\n");
         if (!m_playing) {
             m_playing = true;
+            reached(u"playing"_s);
             m_timeout.stop();
             m_keepAlive.start();
             const quint16 port = Wfd::rtpPort(m_clientPorts);
@@ -323,6 +390,7 @@ void MiracastSession::onReply(Step step, const QByteArray &status, const QByteAr
         m_videoFormats = params.value(u"wfd_video_formats"_s);
         m_clientPorts = params.value(u"wfd_client_rtp_ports"_s, u"RTP/AVP/UDP;unicast 1028 0 mode=play"_s);
         m_format = Wfd::pickFormat(m_videoFormats, params.value(u"wfd_audio_codecs"_s));
+        reached(u"formats read"_s);
         // M4: what we will send.
         QByteArray set = "wfd_video_formats: " + Wfd::videoFormatsFor(m_format, m_videoFormats).toLatin1() + "\r\n";
         if (m_format.audio)
@@ -356,7 +424,7 @@ void MiracastSession::request(const QByteArray &method, Step step, const QByteAr
     if (!body.isEmpty())
         msg += "Content-Type: text/parameters\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n";
     msg += "\r\n" + body;
-    qCDebug(TELLY_MIRACAST).noquote() << ">>" << method << body.trimmed();
+    qCInfo(TELLY_MIRACAST).noquote() << ">>" << method << body.trimmed();
     m_tv->write(msg);
 }
 
@@ -390,12 +458,13 @@ void MiracastSession::leaveGroup()
     if (m_active.isEmpty())
         return;
     QDBusConnection::systemBus().disconnect(NM_SERVICE, m_active, NM_ACTIVE, u"StateChanged"_s, this, SLOT(onConnectionState(uint, uint)));
+    QDBusConnection::systemBus().disconnect(NM_SERVICE, m_device, NM_DEVICE, u"StateChanged"_s, this, SLOT(onDeviceState(uint, uint, uint)));
     QDBusMessage call = QDBusMessage::createMethodCall(NM_SERVICE, NM_PATH, NM_SERVICE, u"DeactivateConnection"_s);
     call << QVariant::fromValue(QDBusObjectPath(m_active));
     // Wait for the answer, so the link is gone even when Telly is quitting.
     const QDBusMessage reply = QDBusConnection::systemBus().call(call, QDBus::Block, 3000);
     if (reply.type() == QDBusMessage::ErrorMessage)
-        qCDebug(TELLY_MIRACAST) << "leaving the Wi-Fi Direct group:" << reply.errorMessage();
+        qCInfo(TELLY_MIRACAST) << "leaving the Wi-Fi Direct group:" << reply.errorMessage();
     else
         qCInfo(TELLY_MIRACAST) << "left the Wi-Fi Direct group";
     m_active.clear();
@@ -405,9 +474,74 @@ void MiracastSession::finish(const QString &error)
 {
     if (m_done)
         return;
+    qCInfo(TELLY_MIRACAST).noquote() << "session ended after" << m_clock.elapsed() / 1000.0 << "s, last step:" << m_stage
+                                     << (error.isEmpty() ? u"(no error)"_s : error);
     stop();
     if (error.isEmpty())
         Q_EMIT ended();
     else
         Q_EMIT failed(error);
+}
+
+void MiracastSession::reached(const QString &stage)
+{
+    m_stage = stage;
+    qCInfo(TELLY_MIRACAST).noquote() << "step:" << stage << "at" << m_clock.elapsed() / 1000.0 << "s";
+}
+
+void MiracastSession::onDeviceState(uint state, uint oldState, uint reason)
+{
+    qCInfo(TELLY_MIRACAST).noquote() << "Wi-Fi Direct device" << deviceStateName(oldState) << "to" << deviceStateName(state) << "reason" << reason;
+}
+
+// What the logs need to tell a driver problem from a TV problem: the TV as NetworkManager sees it,
+// and the home Wi-Fi channel the Wi-Fi card also has to serve.
+void MiracastSession::logSetup()
+{
+    const QString peer = u"org.freedesktop.NetworkManager.WifiP2PPeer"_s;
+    qCInfo(TELLY_MIRACAST).noquote() << "TV:" << nmProperty(m_peer, peer, u"Name"_s).toString() << "model" << nmProperty(m_peer, peer, u"Model"_s).toString()
+                                     << nmProperty(m_peer, peer, u"ModelNumber"_s).toString() << "address"
+                                     << nmProperty(m_peer, peer, u"HwAddress"_s).toString() << "signal" << nmProperty(m_peer, peer, u"Strength"_s).toUInt()
+                                     << "WFD" << nmProperty(m_peer, peer, u"WfdIEs"_s).toByteArray().toHex(' ');
+    qCInfo(TELLY_MIRACAST).noquote() << "Wi-Fi Direct device" << m_device << nmProperty(m_device, NM_DEVICE, u"Interface"_s).toString() << "driver"
+                                     << nmProperty(m_device, NM_DEVICE, u"Driver"_s).toString()
+                                     << nmProperty(m_device, NM_DEVICE, u"FirmwareVersion"_s).toString();
+
+    const QDBusMessage devices =
+        QDBusConnection::systemBus().call(QDBusMessage::createMethodCall(NM_SERVICE, NM_PATH, NM_SERVICE, u"GetDevices"_s), QDBus::Block, 2000);
+    const QDBusArgument list = devices.arguments().value(0).value<QDBusArgument>();
+    QList<QDBusObjectPath> paths;
+    list >> paths;
+    for (const QDBusObjectPath &path : std::as_const(paths)) {
+        if (nmProperty(path.path(), NM_DEVICE, u"DeviceType"_s).toUInt() != 2) // Wi-Fi
+            continue;
+        const QString name = nmProperty(path.path(), NM_DEVICE, u"Interface"_s).toString();
+        const QString ap = objectPath(nmProperty(path.path(), u"org.freedesktop.NetworkManager.Device.Wireless"_s, u"ActiveAccessPoint"_s));
+        if (ap.isEmpty() || ap == u"/"_s) {
+            qCInfo(TELLY_MIRACAST).noquote() << "home Wi-Fi" << name << "is not connected";
+            continue;
+        }
+        const QString apInterface = u"org.freedesktop.NetworkManager.AccessPoint"_s;
+        qCInfo(TELLY_MIRACAST).noquote() << "home Wi-Fi" << name << "on" << nmProperty(ap, apInterface, u"Frequency"_s).toUInt() << "MHz, signal"
+                                         << nmProperty(ap, apInterface, u"Strength"_s).toUInt() << "max bitrate"
+                                         << nmProperty(ap, apInterface, u"MaxBitrate"_s).toUInt() << "kb/s";
+    }
+}
+
+void MiracastSession::logGroup()
+{
+    const QVariant devices = nmProperty(m_active, NM_ACTIVE, u"Devices"_s);
+    QList<QDBusObjectPath> paths;
+    devices.value<QDBusArgument>() >> paths;
+    for (const QDBusObjectPath &path : std::as_const(paths))
+        qCInfo(TELLY_MIRACAST).noquote() << "group interface" << nmProperty(path.path(), NM_DEVICE, u"IpInterface"_s).toString();
+    const QString ip4 = objectPath(nmProperty(m_active, NM_ACTIVE, u"Ip4Config"_s));
+    if (ip4.isEmpty() || ip4 == u"/"_s)
+        return;
+    const QString config = u"org.freedesktop.NetworkManager.IP4Config"_s;
+    QList<QVariantMap> addresses;
+    nmProperty(ip4, config, u"AddressData"_s).value<QDBusArgument>() >> addresses;
+    for (const QVariantMap &address : std::as_const(addresses))
+        qCInfo(TELLY_MIRACAST).noquote() << "our address" << address.value(u"address"_s).toString() << "/" << address.value(u"prefix"_s).toUInt();
+    qCInfo(TELLY_MIRACAST).noquote() << "gateway (the TV)" << nmProperty(ip4, config, u"Gateway"_s).toString();
 }

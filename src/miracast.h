@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
 #include <QPointer>
@@ -58,6 +59,7 @@ Q_SIGNALS:
 
 private Q_SLOTS:
     void onConnectionState(uint state, uint reason);
+    void onDeviceState(uint state, uint oldState, uint reason);
 
 private:
     enum class Step {
@@ -75,6 +77,10 @@ private:
     void reply(const QByteArray &cseq, const QByteArray &extraHeaders = {});
     void leaveGroup();
     void finish(const QString &error);
+    // Writes a step of the session to the log, with the time since it started.
+    void reached(const QString &stage);
+    void logSetup();
+    void logGroup();
 
     QString m_device;
     QString m_peer;
@@ -92,4 +98,6 @@ private:
     QTimer m_timeout;
     bool m_playing = false;
     bool m_done = false;
+    QElapsedTimer m_clock;
+    QString m_stage;
 };
