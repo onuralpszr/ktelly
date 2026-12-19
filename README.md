@@ -70,20 +70,22 @@ You always pick the device first and then what to share, so you know where your 
 
 ### 🧪 Miracast (experimental)
 
-Miracast is the Screen Mirroring many TVs have, over Wi-Fi Direct instead of your home network. Telly can find Miracast TVs now, and sharing to them is the next step.
+Miracast is the Screen Mirroring many TVs have, over Wi-Fi Direct instead of your home network. Telly can find Miracast TVs and share the screen to them. This part is still experimental: it depends a lot on the Wi-Fi card and its driver, and does not connect with every card yet.
 
 - 🔘 **Turn it on:** Settings, Experimental, **Find Miracast TVs over Wi-Fi Direct**.
-- 📺 **On the TV:** open Source, then Screen Mirroring, and search again.
-- 📶 **Your Wi-Fi:** stays connected. Telly only looks, it does not connect yet.
+- 📺 **On the TV:** open Source, then Screen Mirroring, then press **Share** next to the TV in Telly and allow it on the TV.
+- ⌨️ **From a terminal:** `telly --miracast "TV name"` shares the screen, add `--test` for a test picture with a clock.
+- 📶 **Your Wi-Fi:** stays connected while Telly shares.
+- 🔥 **Firewall:** the TV connects back to Telly on TCP port 7236.
 - 💻 **Needs:** NetworkManager and a Wi-Fi card that can do Wi-Fi Direct. If `iw list` shows `P2P-client` under the supported modes, yours can.
 
 #### 🙋 Help us test
 
-We only have a few TVs here, so every report helps. Turn on the debug log, turn on Miracast, search with the TV in Screen Mirroring mode, and [open an issue](https://github.com/onuralpszr/telly/issues) with:
+We only have a few TVs here, so every report helps. Telly saves a debug log of every Miracast try by itself. Try sharing to your TV, then [open an issue](https://github.com/onuralpszr/telly/issues) with:
 
 - 📺 the TV brand and model
 - 💻 your Wi-Fi card (`lspci` or `lsusb` shows it) and distribution
-- 📄 the debug log, and whether the TV showed up
+- 📄 the debug log, and how far it got: found, connecting, or a picture on the TV
 
 Ideas and pull requests for the Miracast part are welcome too.
 

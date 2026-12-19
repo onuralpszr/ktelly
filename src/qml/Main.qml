@@ -538,7 +538,7 @@ Kirigami.ApplicationWindow {
                 }
             }
 
-            // Experimental: Miracast TVs found over Wi-Fi Direct. Sharing to them comes later.
+            // Experimental: Miracast TVs found over Wi-Fi Direct, each with a Share button.
             footer: ColumnLayout {
                 width: ListView.view.width
                 visible: telly.miracast
@@ -735,7 +735,7 @@ Kirigami.ApplicationWindow {
                     wrapMode: Text.WordWrap
                     color: Kirigami.Theme.disabledTextColor
                     text: telly.miracastAvailable
-                        ? i18n("Lists TVs that support Miracast. Your Wi-Fi connection is not changed. With the debug log on, what Telly finds helps us add support for more TVs.")
+                        ? i18n("Lists TVs that support Miracast, and shares the screen to them. This is still experimental and does not connect with every Wi-Fi card yet. Your home Wi-Fi stays connected. Telly saves a debug log of every Miracast try.")
                         : i18n("This computer has no Wi-Fi Direct device, or NetworkManager cannot be reached.")
                 }
             }
