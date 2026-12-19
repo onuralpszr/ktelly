@@ -97,6 +97,18 @@ SPDX-License-Identifier: CC0-1.0
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.7.0" date="2026-12-19">
+      <description>
+        <p>Experimental: Telly can share the screen to Miracast TVs over Wi-Fi Direct, and home Wi-Fi stays connected while it does. It depends on the Wi-Fi card and its driver, and does not connect with every card yet.</p>
+        <ul>
+          <li>Share to a Miracast TV from a terminal with telly --miracast</li>
+          <li>Every Miracast try is saved in a debug log, to help add support for more TVs and Wi-Fi cards</li>
+          <li>Warnings have a Dismiss button</li>
+          <li>Playing a file from a TV's own button no longer asks which TV to play it on</li>
+          <li>The Wi-Fi Direct search finds the Wi-Fi card again after it comes back, and never runs twice at once</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.3" date="2026-12-17">
       <description>
         <p>Same as 0.6.2, released again because the GitHub release could not be built.</p>

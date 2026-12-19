@@ -4,7 +4,7 @@
 # One spec for Fedora, COPR and openSUSE (OBS).
 
 Name:           telly
-Version:        0.6.3
+Version:        0.7.0
 Release:        1%{?dist}
 Summary:        Share your screen to a TV or another display
 License:        GPL-3.0-or-later
@@ -115,6 +115,12 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/plasma/plasmoids/io.github.onuralpszr.telly.applet/
 
 %changelog
+* Sat Dec 19 2026 Telly contributors - 0.7.0-1
+- Experimental: share the screen to Miracast TVs over Wi-Fi Direct, with home Wi-Fi kept connected.
+- telly --miracast shares to a Miracast TV from a terminal.
+- Every Miracast try is saved in a debug log.
+- Warnings have a Dismiss button, and playing a file from a TV no longer asks which TV.
+
 * Thu Dec 17 2026 Telly contributors - 0.6.3-1
 - Same as 0.6.2, released again because the GitHub release could not be built.
 
